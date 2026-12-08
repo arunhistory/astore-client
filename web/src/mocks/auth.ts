@@ -148,7 +148,17 @@ export const authHandlers = [
   http.get('/v1/me/sessions',wrap(state => auth(state) ?? HttpResponse.json({items:[
     {id:id(40),device_label:'模擬ブラウザ',last_seen_at:now(),country:'JP',current:true},
   ]}))),
-  http.delete('/v1/me/sessions/:id',wrap(state => auth(state) ?? error(404,'not_found','見つかりません'))),
+  http.delete('/v1/me/sessions/:id',async ({request,params}) => {
+    const denied = guard(request);
+    if (denied) return denied;
+    const state = await readState();
+    const blocked = auth(state);
+    if (blocked) return blocked;
+    if (params.id !== id(40)) return error(404,'not_found','見つかりません');
+    state.logged = false;
+    save(state);
+    return new HttpResponse(null,{status:204});
+  }),
   http.post('/v1/me/sessions/revoke-others',wrap(state => auth(state) ?? new HttpResponse(null,{status:204}))),
   http.post('/v1/me/delete',wrap(state => {
     const denied=reauth(state);

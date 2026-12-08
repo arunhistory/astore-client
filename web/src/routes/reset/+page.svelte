@@ -1,7 +1,5 @@
 <script lang="ts">
-  import { page } from '$app/stores';
   import { json } from '$lib/api';
-  import { validPassword } from '$lib/model';
   import { request, errorMessage } from '$lib/session';
   let email = '';
   let error = '';

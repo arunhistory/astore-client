@@ -20,10 +20,17 @@
         if (!next?.release_file_id || next.status !== 'available') throw Error('配信状況が変わりました');
         ticket = await issueDownload(next.release_file_id, request);
       }
+      if (import.meta.env.MODE === 'mock') {
+        const { saveMockDownload } = await import('../mocks/navigation');
+        await saveMockDownload(ticket);
+        return;
+      }
       const link = document.createElement('a');
       link.href = ticket.url;
       link.download = ticket.filename;
+      document.body.append(link);
       link.click();
+      link.remove();
     } catch (e) {
       error = errorMessage(e);
     } finally {

@@ -14,11 +14,13 @@
   let busy = false;
   let resolved = false;
   async function run(action: () => Promise<void>) {
+    if (busy) return;
     busy = true;
     error = '';
     try { await action(); } catch (e) { error = errorMessage(e); } finally { busy = false; }
   }
   async function suggest() {
+    if (!subject.trim() || !body.trim() || [...body].length > 4000) throw Error('件名と本文を確認してください');
     suggestions = (await request<{items:Pick<Faq,'slug'|'title'>[]}>('/v1/support/suggest',json('POST',{
       subject,body,...(appSlug ? {app_slug:appSlug} : {}),
     }))).items;

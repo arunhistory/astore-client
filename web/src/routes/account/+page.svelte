@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import { navigateAuth } from '$lib/navigation';
   import { json } from '$lib/api';
   import { request, me, refreshMe, errorMessage } from '$lib/session';
   import { validEmail, validName, validPassword } from '$lib/model';
@@ -28,7 +29,7 @@
   async function reauth() {
     if ($me?.reauth_valid_until && Date.parse($me.reauth_valid_until) > Date.now()) return;
     if (!$me?.has_password) {
-      location.href = '/v1/auth/google/start?reauth=1&return_to=/account';
+      await navigateAuth('/v1/auth/google/start?reauth=1&return_to=/account');
       throw Error('Google再認証に移動します');
     }
     const value = password;
@@ -69,12 +70,16 @@
   <section><h2>端末・セッション</h2>
     {#each sessions as session}
       <p>{session.device_label} / {session.country ?? '不明'} / {session.last_seen_at}</p>
-      {#if session.current}<p>現在の端末</p>{:else}
+      {#if session.current}<p>現在の端末</p>{/if}
         <button disabled={busy} on:click={() => run(async () => {
           await request('/v1/me/sessions/' + session.id,json('DELETE'));
-          await reloadSessions();
+          if (session.current) {
+            me.set(null);
+            await goto('/login');
+          } else {
+            await reloadSessions();
+          }
         })}>ログアウト</button>
-      {/if}
     {/each}
     <button disabled={busy} on:click={() => run(async () => {
       await request('/v1/me/sessions/revoke-others',json('POST'));
@@ -83,7 +88,7 @@
   </section>
   <section><h2>重要操作</h2>
     {#if $me.has_password}<label>再認証パスワード<input type="password" bind:value={password} /></label>
-    {:else}<a href="/v1/auth/google/start?reauth=1&return_to=/account" data-sveltekit-reload>Google再認証</a>{/if}
+    {:else}<button on:click={() => navigateAuth('/v1/auth/google/start?reauth=1&return_to=/account')}>Google再認証</button>{/if}
     <label>新メール<input type="email" bind:value={newEmail} /></label>
     <button disabled={busy} on:click={() => run(async () => {
       if (!validEmail(newEmail)) throw Error('メールを確認してください');
@@ -92,8 +97,9 @@
     <label>新パスワード<input type="password" bind:value={newPassword} /></label>
     <button disabled={busy} on:click={() => run(async () => {
       if (!validPassword(newPassword)) throw Error('パスワードは10〜128文字です');
-      await update('/v1/me/password',{new_password:newPassword});
+      const value = newPassword;
       newPassword = '';
+      await update('/v1/me/password',{new_password:value});
     })}>パスワード変更</button>
     <h3>Google連携</h3>
     {#if $me.identities.includes('google')}
@@ -104,7 +110,7 @@
       })}>連携解除</button>
     {:else}<button disabled={busy} on:click={() => run(async () => {
       await reauth();
-      location.href = '/v1/me/identities/google/link?return_to=/account';
+      await navigateAuth('/v1/me/identities/google/link?return_to=/account');
     })}>Google連携追加</button>{/if}
     <h3>アカウント削除</h3>
     {#if $me.status === 'delete_pending'}

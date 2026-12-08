@@ -21,7 +21,7 @@ export async function detail(owned: boolean): Promise<AppDetail> {
   return {
     ...demo,
     description_md:'## 30日王国\n開発用の模擬情報です。',
-    media: [],
+    media: [{kind:'screenshot',url:'/mock-image.svg',platform:null}],
     builds: (['android','windows'] as Platform[]).map(platform => ({
       platform, status:'available', release_file_id:fileIds[platform],
       version_name:'0.0.0', size_bytes:dummyFile.length, sha256:hash,

@@ -5,7 +5,7 @@
   import { me, request, errorMessage } from '$lib/session';
   import Markdown from '$lib/Markdown.svelte';
   import Download from '$lib/Download.svelte';
-  import type { AppDetail, Build, ChangelogEntry, Page } from '$lib/types';
+  import type { AppDetail, Build, ChangelogEntry, Page, Product, Me } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
   $: app = data.app;
@@ -14,12 +14,12 @@
   let busy = false;
   let error = '';
   const preferred = detectOS(navigator.userAgent);
-  function state(b: Build) {
-    const product = app.products.find(p => p.platforms.includes(b.platform) && p.owned)
-      ?? app.products.find(p => p.platforms.includes(b.platform) && p.kind === 'free')
-      ?? app.products.find(p => p.platforms.includes(b.platform));
+  function state(b: Build, products: Product[], user: Me | null) {
+    const product = products.find(p => p.platforms.includes(b.platform) && p.owned)
+      ?? products.find(p => p.platforms.includes(b.platform) && p.kind === 'free')
+      ?? products.find(p => p.platforms.includes(b.platform));
     return buttonState({
-      loggedIn: !!$me,
+      loggedIn: !!user,
       owned: !!product?.owned,
       free: product?.kind === 'free',
       available: b.status === 'available',
@@ -83,16 +83,16 @@
     <p>動作環境 {build.min_os ?? '—'} / 更新日 {build.updated_at ?? '—'}</p>
     <p>必要な権限 {build.permissions.join('、')} / {build.channel ?? '—'}</p>
     <p>SHA-256: {build.sha256 ?? '—'}</p>
-    {#if state(build) === 'login' || state(build) === 'acquire'}
+    {#if state(build, app.products, $me) === 'login' || state(build, app.products, $me) === 'acquire'}
       <button disabled={busy} on:click={() => acquire(build)}>入手する</button>
-    {:else if state(build) === 'download'}
+    {:else if state(build, app.products, $me) === 'download'}
       <Download {build} reload={() => reload(build.platform)} />
-    {:else if state(build) === 'unsupported'}
+    {:else if state(build, app.products, $me) === 'unsupported'}
       <button disabled>この OS には未対応</button>
-    {:else if state(build) === 'halted'}
+    {:else if state(build, app.products, $me) === 'halted'}
       <button disabled>現在配信を停止しています</button>
     {:else}
-      <button disabled>購入機能は後日対応</button>
+      <button disabled>¥{app.products.find(p => p.platforms.includes(build.platform) && p.kind === 'paid_app')?.price_jpy ?? '—'}で購入（後日対応）</button>
     {/if}
   </article>
 {/each}

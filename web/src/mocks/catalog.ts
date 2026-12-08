@@ -3,6 +3,7 @@ import { demo,detail,legal,notices,faq,readState } from './data';
 import { guard,error,paged } from './http';
 
 export const catalogHandlers = [
+  http.get('/mock-image.svg', () => new HttpResponse('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#ddd"/></svg>', {headers:{'Content-Type':'image/svg+xml'}})),
   http.get('/v1/apps/featured',({request}) => guard(request) ?? HttpResponse.json({
     featured:[demo],new_arrivals:[demo],
   })),

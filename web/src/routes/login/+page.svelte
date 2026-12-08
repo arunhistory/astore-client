@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import { navigateAuth } from '$lib/navigation';
   import { page } from '$app/stores';
   import { json } from '$lib/api';
   import { safeReturn } from '$lib/model';
@@ -33,5 +34,5 @@
   <label>パスワード<input type="password" bind:value={password} required /></label>
   <button disabled={busy}>ログイン</button>
 </form>
-<a href={'/v1/auth/google/start?return_to=' + encodeURIComponent(returnTo)} data-sveltekit-reload>Googleでログイン</a>
+<button on:click={() => navigateAuth('/v1/auth/google/start?return_to=' + encodeURIComponent(returnTo))}>Googleでログイン</button>
 <p><a href="/signup">新規登録</a> / <a href="/reset">パスワード再設定</a></p>

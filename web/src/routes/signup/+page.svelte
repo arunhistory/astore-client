@@ -1,5 +1,6 @@
 <script lang="ts">
   import { json } from '$lib/api';
+  import { navigateAuth } from '$lib/navigation';
   import { validEmail, validName, validPassword } from '$lib/model';
   import { request, me, errorMessage } from '$lib/session';
   import Markdown from '$lib/Markdown.svelte';
@@ -54,5 +55,5 @@
     <label><input type="checkbox" bind:checked={marketing} />宣伝メールを受け取る</label>
     <button disabled={busy}>登録する</button>
   </form>
-  <a href="/v1/auth/google/start?return_to=/" data-sveltekit-reload>Googleで登録</a>
+  <button on:click={() => navigateAuth('/v1/auth/google/start?return_to=/')}>Googleで登録</button>
 {/if}

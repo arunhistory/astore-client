@@ -1,0 +1,9 @@
+import {it,expect,vi} from 'vitest';
+import {safeReturn,validateDownloadURL} from './model';
+import {api,requestDeletion,issueDownload} from './api';
+it('WP4-X01 外部・管理画面への戻り先を拒否',()=>{for(const p of ['//outside.example','/\\outside.example','/admin','/apps/../admin','/\noutside.example'])expect(safeReturn(p)).toBe('/');expect(safeReturn('/apps/kingdom30?q=a')).toBe('/apps/kingdom30?q=a')});
+it('WP4-X02 ダウンロード券以外のURLを拒否',()=>{expect(validateDownloadURL('/dl/test_123')).toBe('/dl/test_123');for(const p of ['https://outside.example','//outside.example','/dl/../admin','/dl/test?other=1'])expect(()=>validateDownloadURL(p)).toThrow()});
+it('WP4-X03 再認証の後に削除予約する',async()=>{const send=vi.fn(async()=>undefined) as unknown as typeof api;await requestDeletion('fixture-only',send);expect(send).toHaveBeenNthCalledWith(1,'/v1/auth/reauth',{method:'POST',body:JSON.stringify({password:'fixture-only'})});expect(send).toHaveBeenNthCalledWith(2,'/v1/me/delete',{method:'POST'})});
+it('WP4-X04 再認証に失敗したら削除要求を送らない',async()=>{const send=vi.fn(async()=>{throw Error('再認証失敗')});await expect(requestDeletion('fixture-only',send as unknown as typeof api)).rejects.toThrow();expect(send).toHaveBeenCalledTimes(1)});
+it('WP4-X05 管理APIへのパス逸脱を拒否',async()=>{const fetcher=vi.fn();await expect(api('/v1/../admin/v1/users',{}, {fetcher})).rejects.toThrow();expect(fetcher).not.toHaveBeenCalled()});
+it('WP4-X06 ダウンロード要求の応答URLを検証',async()=>{const send=vi.fn(async()=>({url:'//outside.example',expires_at:'',sha256:'',size_bytes:1}));await expect(issueDownload('test',send as unknown as typeof api)).rejects.toThrow();expect(send).toHaveBeenCalledWith('/v1/downloads',{method:'POST',body:JSON.stringify({release_file_id:'test'})})});

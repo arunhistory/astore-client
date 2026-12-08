@@ -231,7 +231,10 @@ test('WP5-X11 別行の保存中・一覧再取得後も未保存の入力が残
   const addFaq = faq.locator('form').filter({
     has: page.getByRole('heading', { name: 'FAQ追加', exact: true }),
   });
-  for (const [slug, title] of [['faq-a', 'FAQ A'], ['faq-b', 'FAQ B']]) {
+  for (const [slug, title] of [
+    ['faq-a', 'FAQ A'],
+    ['faq-b', 'FAQ B'],
+  ]) {
     await addFaq.getByLabel('Slug', { exact: true }).fill(slug);
     await addFaq.getByLabel('タイトル').fill(title);
     await addFaq.getByLabel('本文').fill('初期本文');
@@ -270,9 +273,7 @@ test('WP5-X11 別行の保存中・一覧再取得後も未保存の入力が残
   await expect(faqB.getByLabel('本文')).toHaveValue('A保存中に入力した本文');
   await expect(addFaq.getByLabel('Slug', { exact: true })).toHaveValue('faq-unsaved');
   await faqB.getByRole('button', { name: '保存', exact: true }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Bの未保存タイトル', exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bの未保存タイトル', exact: true })).toBeVisible();
 
   const known = page.locator('section').filter({
     has: page.getByRole('heading', { name: '既知の不具合', exact: true }),

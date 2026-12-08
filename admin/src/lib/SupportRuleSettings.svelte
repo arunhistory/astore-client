@@ -49,19 +49,19 @@
 
   function applyRows(items: SupportRule[], saved = false) {
     const used = new Set<string>();
-    rows = [...items].sort((a, b) => a.sort_order - b.sort_order).map((value) => {
-      // 保存時は送信した並び順、再取得時はサーバーのIDを優先する。
-      const match = value.id
-        ? rows.find((row) => row.value.id === value.id)
-        : undefined;
-      const fallback = saved
-        ? rows[value.sort_order]
-        : rows.find((row) => !row.value.id && row.value.sort_order === value.sort_order);
-      const current = match ?? fallback;
-      if (!current || used.has(current.key)) return draft(value);
-      used.add(current.key);
-      return { key: current.key, value: { ...value }, words: value.keywords.join('\n') };
-    });
+    rows = [...items]
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((value) => {
+        // 保存時は送信した並び順、再取得時はサーバーのIDを優先する。
+        const match = value.id ? rows.find((row) => row.value.id === value.id) : undefined;
+        const fallback = saved
+          ? rows[value.sort_order]
+          : rows.find((row) => !row.value.id && row.value.sort_order === value.sort_order);
+        const current = match ?? fallback;
+        if (!current || used.has(current.key)) return draft(value);
+        used.add(current.key);
+        return { key: current.key, value: { ...value }, words: value.keywords.join('\n') };
+      });
     ready = true;
     dirty = false;
   }

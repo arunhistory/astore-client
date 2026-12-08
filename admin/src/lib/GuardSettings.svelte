@@ -41,10 +41,12 @@
   }
 
   function applyRows(items: GuardRule[]) {
-    rows = [...items].sort((a, b) => a.kind.localeCompare(b.kind)).map((value) => {
-      const current = rows.find((row) => row.value.kind === value.kind);
-      return current ? { key: current.key, value: { ...value } } : draft(value);
-    });
+    rows = [...items]
+      .sort((a, b) => a.kind.localeCompare(b.kind))
+      .map((value) => {
+        const current = rows.find((row) => row.value.kind === value.kind);
+        return current ? { key: current.key, value: { ...value } } : draft(value);
+      });
     ready = true;
     dirty = false;
   }

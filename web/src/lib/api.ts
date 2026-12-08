@@ -2,15 +2,21 @@ import type { ErrorBody, DownloadTicket } from './types';
 import { validateDownloadURL } from './model';
 
 export class ApiError extends Error {
-  constructor(public status: number, public detail: ErrorBody['error']) {
+  constructor(
+    public status: number,
+    public detail: ErrorBody['error'],
+  ) {
     super(detail.message);
     this.name = 'ApiError';
   }
 }
 
 export const csrfToken = (cookie: string) =>
-  cookie.split(';').map(v => v.trim())
-    .find(v => v.startsWith('__Host-astore_csrf='))?.slice('__Host-astore_csrf='.length);
+  cookie
+    .split(';')
+    .map((v) => v.trim())
+    .find((v) => v.startsWith('__Host-astore_csrf='))
+    ?.slice('__Host-astore_csrf='.length);
 export const retryDelay = (seconds: number, random = Math.random) =>
   Math.max(0, seconds) * 1000 * (1 + 0.2 * random());
 
@@ -23,20 +29,26 @@ type Options = {
 };
 
 export async function api<T>(path: string, init: RequestInit = {}, opts: Options = {}): Promise<T> {
-  if (!path.startsWith('/v1/') || /[\\\u0000-\u0020\u007f]/.test(path)
-      || !new URL(path, 'https://astore.invalid').pathname.startsWith('/v1/')) {
+  if (
+    !path.startsWith('/v1/') ||
+    /[\\\u0000-\u0020\u007f]/.test(path) ||
+    !new URL(path, 'https://astore.invalid').pathname.startsWith('/v1/')
+  ) {
     throw new Error('APIパスが不正です');
   }
   const headers = new Headers(init.headers);
   const method = (init.method ?? 'GET').toUpperCase();
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
-    const token = csrfToken(opts.cookie?.() ?? (typeof document === 'undefined' ? '' : document.cookie));
+    const token = csrfToken(
+      opts.cookie?.() ?? (typeof document === 'undefined' ? '' : document.cookie),
+    );
     headers.delete('X-CSRF-Token');
     if (token) headers.set('X-CSRF-Token', token);
   }
-  if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json');
+  if (init.body && !(init.body instanceof FormData))
+    headers.set('Content-Type', 'application/json');
   const request = opts.fetcher ?? fetch;
-  const sleep = opts.sleep ?? (ms => new Promise(resolve => setTimeout(resolve, ms)));
+  const sleep = opts.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   for (let attempt = 0; ; attempt++) {
     if (init.signal?.aborted) throw init.signal.reason;
     const res = await request(path, { ...init, method, headers, credentials: 'same-origin' });
@@ -52,9 +64,13 @@ export async function api<T>(path: string, init: RequestInit = {}, opts: Options
       detail = { code: '', message: '通信エラー (' + res.status + ')', retry_after: null };
     }
     const h = res.headers.get('Retry-After');
-    const parsed = h === null ? NaN : /^\d+$/.test(h)
-      ? Number(h) : Math.max(0, (Date.parse(h) - Date.now()) / 1000);
-    const seconds = Number.isFinite(parsed) ? parsed : detail.retry_after ?? 5;
+    const parsed =
+      h === null
+        ? NaN
+        : /^\d+$/.test(h)
+          ? Number(h)
+          : Math.max(0, (Date.parse(h) - Date.now()) / 1000);
+    const seconds = Number.isFinite(parsed) ? parsed : (detail.retry_after ?? 5);
     if ((res.status === 429 || res.status === 503) && attempt < 5) {
       const ms = retryDelay(seconds, opts.random);
       opts.onRetry?.(Math.ceil(ms / 1000));
@@ -73,12 +89,15 @@ export const json = (method: string, body?: unknown): RequestInit => ({
 export async function requestDeletion(password: string, send: typeof api = api) {
   if (!password) throw Error('再認証パスワードを入力してください');
   await send('/v1/auth/reauth', json('POST', { password }));
-  return send<{status: 'delete_pending'; purge_at: string}>('/v1/me/delete', json('POST'));
+  return send<{ status: 'delete_pending'; purge_at: string }>('/v1/me/delete', json('POST'));
 }
 
 export async function issueDownload(releaseFileId: string, send: typeof api = api) {
   if (!releaseFileId) throw Error('ダウンロードIDがありません');
-  const result = await send<DownloadTicket>('/v1/downloads', json('POST', {release_file_id: releaseFileId}));
+  const result = await send<DownloadTicket>(
+    '/v1/downloads',
+    json('POST', { release_file_id: releaseFileId }),
+  );
   validateDownloadURL(result.url);
   return result;
 }

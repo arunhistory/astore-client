@@ -3,6 +3,7 @@
   import type { PageData } from './$types';
   export let data: PageData;
 </script>
+
 <h1>規約</h1>
 <article>
   <h2>{data.result.kind}</h2>

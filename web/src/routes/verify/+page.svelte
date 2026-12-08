@@ -8,7 +8,12 @@
   let error = '';
   onMount(async () => {
     try {
-      me.set(await request<Me>('/v1/auth/verify-email', json('POST', {token:$page.url.searchParams.get('token')})));
+      me.set(
+        await request<Me>(
+          '/v1/auth/verify-email',
+          json('POST', { token: $page.url.searchParams.get('token') }),
+        ),
+      );
       message = 'メール確認が完了しました';
     } catch (e) {
       error = errorMessage(e);
@@ -16,6 +21,7 @@
     }
   });
 </script>
+
 <h1>メール確認</h1>
 {#if error}<p role="alert">{error}</p>{/if}
 <p role="status">{message}</p>

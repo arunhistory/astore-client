@@ -15,9 +15,10 @@
   let error = '';
   const preferred = detectOS(navigator.userAgent);
   function state(b: Build, products: Product[], user: Me | null) {
-    const product = products.find(p => p.platforms.includes(b.platform) && p.owned)
-      ?? products.find(p => p.platforms.includes(b.platform) && p.kind === 'free')
-      ?? products.find(p => p.platforms.includes(b.platform));
+    const product =
+      products.find((p) => p.platforms.includes(b.platform) && p.owned) ??
+      products.find((p) => p.platforms.includes(b.platform) && p.kind === 'free') ??
+      products.find((p) => p.platforms.includes(b.platform));
     return buttonState({
       loggedIn: !!user,
       owned: !!product?.owned,
@@ -28,7 +29,7 @@
   }
   async function reload(platform: Build['platform']) {
     app = await request<AppDetail>('/v1/apps/' + app.slug);
-    return app.builds.find(b => b.platform === platform);
+    return app.builds.find((b) => b.platform === platform);
   }
   async function acquire(b: Build) {
     if (!$me) {
@@ -39,9 +40,11 @@
     busy = true;
     error = '';
     try {
-      const product = app.products.find(p => p.kind === 'free' && p.platforms.includes(b.platform));
+      const product = app.products.find(
+        (p) => p.kind === 'free' && p.platforms.includes(b.platform),
+      );
       if (!product) throw Error('対象の商品がありません');
-      await request('/v1/acquire', json('POST', {product_id: product.id}));
+      await request('/v1/acquire', json('POST', { product_id: product.id }));
       await reload(b.platform);
     } catch (e) {
       error = errorMessage(e);
@@ -51,16 +54,21 @@
   }
   async function more() {
     try {
-      const result = await request<Page<ChangelogEntry>>('/v1/apps/' + app.slug + '/changelog?'
-        + new URLSearchParams(cursor ? {cursor} : {}));
-      const keys = new Set(history.map(x => x.platform + ':' + x.version_name));
-      history = [...history, ...result.items.filter(x => !keys.has(x.platform + ':' + x.version_name))];
+      const result = await request<Page<ChangelogEntry>>(
+        '/v1/apps/' + app.slug + '/changelog?' + new URLSearchParams(cursor ? { cursor } : {}),
+      );
+      const keys = new Set(history.map((x) => x.platform + ':' + x.version_name));
+      history = [
+        ...history,
+        ...result.items.filter((x) => !keys.has(x.platform + ':' + x.version_name)),
+      ];
       cursor = result.next_cursor;
     } catch (e) {
       error = errorMessage(e);
     }
   }
 </script>
+
 <h1>{app.name}</h1>
 {#if app.icon_url}<img src={app.icon_url} alt={app.name + 'のアイコン'} />{/if}
 <p>{app.summary} · {app.genre} · 年齢区分 {app.age_rating}</p>
@@ -73,10 +81,10 @@
   {/if}
 {/each}
 {#if error}<p role="alert" class="error">{error}</p>{/if}
-{#if !app.builds.some(b => b.platform === preferred && b.status !== 'none')}
+{#if !app.builds.some((b) => b.platform === preferred && b.status !== 'none')}
   <p>この OS には未対応</p>
 {/if}
-{#each [...app.builds].sort((a,b) => Number(b.platform === preferred) - Number(a.platform === preferred)) as build (build.platform)}
+{#each [...app.builds].sort((a, b) => Number(b.platform === preferred) - Number(a.platform === preferred)) as build (build.platform)}
   <article>
     <h2>{build.platform}</h2>
     <p>バージョン {build.version_name ?? '—'} · {build.size_bytes ?? '—'} bytes</p>
@@ -92,14 +100,20 @@
     {:else if state(build, app.products, $me) === 'halted'}
       <button disabled>現在配信を停止しています</button>
     {:else}
-      <button disabled>¥{app.products.find(p => p.platforms.includes(build.platform) && p.kind === 'paid_app')?.price_jpy ?? '—'}で購入（後日対応）</button>
+      <button disabled
+        >¥{app.products.find((p) => p.platforms.includes(build.platform) && p.kind === 'paid_app')
+          ?.price_jpy ?? '—'}で購入（後日対応）</button
+      >
     {/if}
   </article>
 {/each}
 <h2>更新履歴</h2>
 {#each history as entry}
-  <article><h3>{entry.version_name} / {entry.platform}</h3><p>{entry.released_at}</p>
-    <Markdown body={entry.body} /></article>
+  <article>
+    <h3>{entry.version_name} / {entry.platform}</h3>
+    <p>{entry.released_at}</p>
+    <Markdown body={entry.body} />
+  </article>
 {/each}
 {#if cursor !== null}<button on:click={more}>もっと見る</button>{/if}
 {#if app.help_url}<a href={app.help_url}>アプリのヘルプ</a>{/if}

@@ -30,7 +30,12 @@ export function validName(value: string) {
   return [...value].length >= 1 && [...value].length <= 40;
 }
 export function safeReturn(value: string | null): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || /[\\\u0000-\u0020\u007f]/.test(value)) {
+  if (
+    !value ||
+    !value.startsWith('/') ||
+    value.startsWith('//') ||
+    /[\\\u0000-\u0020\u007f]/.test(value)
+  ) {
     return '/';
   }
   return value;

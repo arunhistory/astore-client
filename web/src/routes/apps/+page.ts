@@ -5,7 +5,7 @@ export const load: PageLoad = async ({ url, parent }) => {
   await parent();
   return {
     apps: await request<Page<AppSummary>>('/v1/apps?' + url.searchParams),
-    genres: await request<{items: {id: string; name: string}[]}>('/v1/genres'),
+    genres: await request<{ items: { id: string; name: string }[] }>('/v1/genres'),
     query: Object.fromEntries(url.searchParams),
   };
 };

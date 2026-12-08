@@ -15,7 +15,7 @@
     busy = true;
     error = '';
     try {
-      me.set(await request<Me>('/v1/auth/login', json('POST', {email, password})));
+      me.set(await request<Me>('/v1/auth/login', json('POST', { email, password })));
       notice.set('');
       await goto(returnTo);
     } catch (e) {
@@ -26,13 +26,19 @@
     }
   }
 </script>
+
 <h1>ログイン</h1>
 {#if error}<p role="alert" class="error">{error}</p>{/if}
-{#if $page.url.searchParams.get('error') === 'email_exists'}<p role="alert">既存アカウントでログインしてください。</p>{/if}
+{#if $page.url.searchParams.get('error') === 'email_exists'}<p role="alert">
+    既存アカウントでログインしてください。
+  </p>{/if}
 <form on:submit|preventDefault={submit}>
   <label>メール<input type="email" bind:value={email} required /></label>
   <label>パスワード<input type="password" bind:value={password} required /></label>
   <button disabled={busy}>ログイン</button>
 </form>
-<button on:click={() => navigateAuth('/v1/auth/google/start?return_to=' + encodeURIComponent(returnTo))}>Googleでログイン</button>
+<button
+  on:click={() => navigateAuth('/v1/auth/google/start?return_to=' + encodeURIComponent(returnTo))}
+  >Googleでログイン</button
+>
 <p><a href="/signup">新規登録</a> / <a href="/reset">パスワード再設定</a></p>

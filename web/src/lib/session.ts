@@ -5,7 +5,10 @@ import type { Me } from './types';
 export const me = writable<Me | null>(null);
 export const notice = writable('');
 export const request: typeof api = (path, init, options) =>
-  api(path, init, { onRetry: seconds => notice.set('混雑しています。' + seconds + '秒後に自動で再試行します'), ...options });
+  api(path, init, {
+    onRetry: (seconds) => notice.set('混雑しています。' + seconds + '秒後に自動で再試行します'),
+    ...options,
+  });
 
 export async function refreshMe() {
   try {

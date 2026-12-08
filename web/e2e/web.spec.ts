@@ -1,67 +1,67 @@
 import { test, expect } from '@playwright/test';
 
 async function login(page: import('@playwright/test').Page, destination: string) {
-  await page.goto('/login?return_to='+encodeURIComponent(destination));
-  await page.getByLabel('メール',{exact:true}).fill('library@example.test');
-  await page.getByLabel('パスワード',{exact:true}).fill('fixture-only-pass');
-  await page.getByRole('button',{name:'ログイン',exact:true}).click();
-  await expect(page).toHaveURL(new RegExp(destination+'$'));
+  await page.goto('/login?return_to=' + encodeURIComponent(destination));
+  await page.getByLabel('メール', { exact: true }).fill('library@example.test');
+  await page.getByLabel('パスワード', { exact: true }).fill('fixture-only-pass');
+  await page.getByRole('button', { name: 'ログイン', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(destination + '$'));
 }
-test('WP4-E01 登録→確認→入手→ダウンロード',async ({page}) => {
+test('WP4-E01 登録→確認→入手→ダウンロード', async ({ page }) => {
   await page.goto('/signup');
-  await page.getByLabel('メール',{exact:true}).fill('signup@example.test');
+  await page.getByLabel('メール', { exact: true }).fill('signup@example.test');
   await page.getByLabel('表示名').fill('模擬登録');
-  await page.getByLabel('パスワード',{exact:true}).fill('fixture-new-pass');
-  await page.getByLabel('利用規約に同意',{exact:true}).check();
+  await page.getByLabel('パスワード', { exact: true }).fill('fixture-new-pass');
+  await page.getByLabel('利用規約に同意', { exact: true }).check();
   await page.getByLabel('プライバシーポリシーに同意').check();
-  await page.getByRole('button',{name:'登録する'}).click();
-  await expect(page.getByText('確認メールを送信しました。',{exact:false})).toBeVisible();
+  await page.getByRole('button', { name: '登録する' }).click();
+  await expect(page.getByText('確認メールを送信しました。', { exact: false })).toBeVisible();
   await page.goto('/verify?token=mock-verify');
   await expect(page.getByText('メール確認が完了しました')).toBeVisible();
   await page.goto('/apps/kingdom30');
-  await page.getByRole('button',{name:'入手する'}).first().click();
-  const button=page.getByRole('button',{name:'ダウンロード（Android）'});
+  await page.getByRole('button', { name: '入手する' }).first().click();
+  const button = page.getByRole('button', { name: 'ダウンロード（Android）' });
   await expect(button).toBeVisible();
-  const download=page.waitForEvent('download');
+  const download = page.waitForEvent('download');
   await button.click();
   expect((await download).suggestedFilename()).toBe('astore-mock.txt');
 });
-test('WP4-E02 ログイン失敗表示',async ({page}) => {
+test('WP4-E02 ログイン失敗表示', async ({ page }) => {
   await page.goto('/login');
-  await page.getByLabel('メール',{exact:true}).fill('unknown@example.test');
-  await page.getByLabel('パスワード',{exact:true}).fill('wrong-fixture');
-  await page.getByRole('button',{name:'ログイン',exact:true}).click();
+  await page.getByLabel('メール', { exact: true }).fill('unknown@example.test');
+  await page.getByLabel('パスワード', { exact: true }).fill('wrong-fixture');
+  await page.getByRole('button', { name: 'ログイン', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('違います');
 });
-test('WP4-E03 混雑時の自動再試行表示',async ({page}) => {
+test('WP4-E03 混雑時の自動再試行表示', async ({ page }) => {
   await page.goto('/login');
-  await page.getByLabel('メール',{exact:true}).fill('busy@example.test');
-  await page.getByLabel('パスワード',{exact:true}).fill('fixture-only-pass');
-  await page.getByRole('button',{name:'ログイン',exact:true}).click();
+  await page.getByLabel('メール', { exact: true }).fill('busy@example.test');
+  await page.getByLabel('パスワード', { exact: true }).fill('fixture-only-pass');
+  await page.getByRole('button', { name: 'ログイン', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('自動で再試行します');
   await expect(page.getByRole('alert')).toContainText('違います');
 });
-test('WP4-E04 ライブラリ',async ({page}) => {
-  await login(page,'/library');
-  await expect(page.getByRole('link',{name:'30日王国'})).toBeVisible();
-  await expect(page.getByRole('button',{name:'ダウンロード（Windows）'})).toBeVisible();
+test('WP4-E04 ライブラリ', async ({ page }) => {
+  await login(page, '/library');
+  await expect(page.getByRole('link', { name: '30日王国' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'ダウンロード（Windows）' })).toBeVisible();
 });
-test('WP4-E05 アカウント削除予約',async ({page}) => {
-  await login(page,'/account');
+test('WP4-E05 アカウント削除予約', async ({ page }) => {
+  await login(page, '/account');
   await page.getByLabel('再認証パスワード').fill('fixture-only-pass');
   await page.getByLabel('削除予約の内容を確認しました').check();
-  await page.getByRole('button',{name:'削除を予約する'}).click();
-  await expect(page.getByText('削除予約済み：',{exact:false})).toBeVisible();
-  await page.getByRole('button',{name:'削除予約を取り消す'}).click();
-  await expect(page.getByRole('button',{name:'削除を予約する'})).toBeVisible();
+  await page.getByRole('button', { name: '削除を予約する' }).click();
+  await expect(page.getByText('削除予約済み：', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: '削除予約を取り消す' }).click();
+  await expect(page.getByRole('button', { name: '削除を予約する' })).toBeVisible();
 });
-test('WP4-E06 問い合わせでFAQ候補表示',async ({page}) => {
+test('WP4-E06 問い合わせでFAQ候補表示', async ({ page }) => {
   await page.goto('/contact');
-  await page.getByLabel('メール',{exact:true}).fill('guest@example.test');
+  await page.getByLabel('メール', { exact: true }).fill('guest@example.test');
   await page.getByLabel('件名').fill('ログイン');
-  await page.getByLabel('本文',{exact:true}).fill('ログインできません');
-  await page.getByRole('button',{name:'FAQ候補を確認'}).click();
-  await expect(page.getByRole('link',{name:'ログインできない場合'})).toBeVisible();
-  await page.getByRole('button',{name:'はい',exact:true}).click();
-  await expect(page.getByText('問い合わせは送信していません。',{exact:false})).toBeVisible();
+  await page.getByLabel('本文', { exact: true }).fill('ログインできません');
+  await page.getByRole('button', { name: 'FAQ候補を確認' }).click();
+  await expect(page.getByRole('link', { name: 'ログインできない場合' })).toBeVisible();
+  await page.getByRole('button', { name: 'はい', exact: true }).click();
+  await expect(page.getByText('問い合わせは送信していません。', { exact: false })).toBeVisible();
 });

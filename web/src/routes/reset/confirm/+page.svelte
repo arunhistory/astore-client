@@ -12,9 +12,13 @@
     error = '';
     try {
       if (!validPassword(password)) throw Error('パスワードは10〜128文字です');
-      await request('/v1/auth/password-reset/confirm', json('POST', {
-        token: $page.url.searchParams.get('token'), password
-      }));
+      await request(
+        '/v1/auth/password-reset/confirm',
+        json('POST', {
+          token: $page.url.searchParams.get('token'),
+          password,
+        }),
+      );
       message = '再設定しました';
     } catch (e) {
       error = errorMessage(e);
@@ -24,6 +28,7 @@
     }
   }
 </script>
+
 <h1>パスワード再設定</h1>
 {#if error}<p role="alert">{error}</p>{/if}
 {#if message}<p role="status">{message}</p>{/if}

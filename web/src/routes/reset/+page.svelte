@@ -9,19 +9,21 @@
     busy = true;
     error = '';
     try {
-      
-      await request('/v1/auth/password-reset/request', json('POST', {
-        email
-      }));
+      await request(
+        '/v1/auth/password-reset/request',
+        json('POST', {
+          email,
+        }),
+      );
       message = '再設定の案内を送信しました';
     } catch (e) {
       error = errorMessage(e);
     } finally {
-      
       busy = false;
     }
   }
 </script>
+
 <h1>パスワード再設定</h1>
 {#if error}<p role="alert">{error}</p>{/if}
 {#if message}<p role="status">{message}</p>{/if}

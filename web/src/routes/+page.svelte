@@ -3,6 +3,7 @@
   import type { PageData } from './$types';
   export let data: PageData;
 </script>
+
 <h1>A Store</h1>
 <p><a href="/apps">アプリを探す</a></p>
 <h2>特集</h2>

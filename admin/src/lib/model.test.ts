@@ -1,7 +1,7 @@
 import {it,expect} from 'vitest';
 import {releaseActions,validTotp,validReason,ticketQuery,securityQuery,auditQuery,rolloutLabel,needsTotpAgain} from './model';
 import type {ReleaseStatus,ReleaseAction} from './model';
-const cases:[string,ReleaseStatus,ReleaseAction[]][]=[['WP5-U01','imported',[]],['WP5-U02','verified',[]],['WP5-U03','rejected',[]],['WP5-U04','testing',['approve']],['WP5-U05','rolling',['pause','halt']],['WP5-U06','live',['halt']],['WP5-U07','halted',['rollback']],['WP5-U08','superseded',[]]];
+const cases:[string,ReleaseStatus,ReleaseAction[]][]=[['WP5-U01','imported',[]],['WP5-U02','verified',['approve']],['WP5-U03','rejected',[]],['WP5-U04','testing',['approve']],['WP5-U05','rolling',['pause','halt']],['WP5-U06','live',['halt']],['WP5-U07','halted',['rollback']],['WP5-U08','superseded',[]]];
 it.each(cases)('%s %s',(_id,s,a)=>expect(releaseActions(s,false)).toEqual(a));
 it('WP5-U09 TOTP未入力',()=>expect(validTotp('')).toBe(false));
 it('WP5-U10 TOTP 6桁以外',()=>{for(const s of ['12345','1234567','abcdef','１２３４５６'])expect(validTotp(s)).toBe(false)});

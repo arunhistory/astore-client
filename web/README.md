@@ -3,7 +3,7 @@
 Node.js 22を使用します。
 
 ```sh
-npm install
+npm ci
 npm run format
 npm run format:check
 npm run lint
@@ -26,6 +26,5 @@ API契約の正本はサーバー側の詳細API仕様書です。
 CSRF Cookieは名前・Path・SameSiteを実装に合わせています。
 本番のCookie属性と認証・認可は段B・Cの実サーバーで検証してください。
 
-今回の環境では npm registry への接続が EAI_AGAIN で失敗したため、
-Prettier・ESLint・型検査・Vitest・Playwright・本番ビルドは未実行です。
-依存ロックファイルも未生成です。レビュー時に上記の手順で確認してください。
+依存関係はコミット済みの package-lock.json に従って npm ci で復元します。
+変更を加えた後は上記の整形・静的検査・テスト・ビルドを実行してください。

@@ -30,9 +30,10 @@ it.each([
   ['WP4-U06', 409, 'conflict'],
   ['WP4-U07', 429, 'rate_limited'],
   ['WP4-U08', 503, 'busy'],
-] as const)('%s', async (_id, status, code) => {
+] as const)('%s', async (id, status, code) => {
   await expect(
     api('/v1/me', {}, { fetcher: async () => response(status, code), sleep }),
+    id,
   ).rejects.toMatchObject({ status, detail: { code, message: 'エラー' } });
 });
 it('WP4-U09 再試行最大5回', async () => {

@@ -1,7 +1,7 @@
 export type ReleaseStatus='imported'|'verified'|'rejected'|'testing'|'rolling'|'live'|'halted'|'superseded';
 export type ReleaseAction='approve'|'pause'|'resume'|'halt'|'rollback';
 export const actionNames:Record<ReleaseAction,string>={approve:'本番承認',pause:'一時停止',resume:'再開',halt:'停止',rollback:'戻す'};
-export function releaseActions(status:ReleaseStatus,paused?:boolean):ReleaseAction[]{switch(status){case 'testing':return ['approve'];case 'rolling':return [...(paused===undefined?[]:paused?['resume' as const]:['pause' as const]),'halt'];case 'live':return ['halt'];case 'halted':return ['rollback'];default:return [];}}
+export function releaseActions(status:ReleaseStatus,paused?:boolean):ReleaseAction[]{switch(status){case 'verified':case 'testing':return ['approve'];case 'rolling':return [...(paused===undefined?[]:paused?['resume' as const]:['pause' as const]),'halt'];case 'live':return ['halt'];case 'halted':return ['rollback'];default:return [];}}
 export function validTotp(code:string){return /^[0-9]{6}$/.test(code)}
 export function requiresTotp(action:ReleaseAction){return ['approve','halt','rollback'].includes(action)}
 export function validReason(reason:string){return reason.trim().length>0}

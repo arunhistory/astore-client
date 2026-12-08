@@ -1,14 +1,15 @@
 <script lang="ts">
+  import GuardSettings from '$lib/GuardSettings.svelte';
   import { page } from '$app/stores';
   import { request, errorMessage } from '$lib/session';
   import type { PageData } from './$types';
   import type { SecurityEvent } from '$lib/types';
   export let data: PageData;
-  $: rows = data.result.items;
+  let updates = new Map<number, SecurityEvent>();
+  $: rows = data.result.items.map((row) => updates.get(row.id) ?? row);
   let note = '';
   let error = '';
   let busy = false;
-  let rulesText = '';
   async function handle(id: number, lift: boolean) {
     if (!note.trim() || busy) return;
     busy = true;
@@ -18,22 +19,11 @@
         'POST',
         { note, lift_action: lift },
       );
-      rows = rows.map((r) => (r.id === id ? row : r));
+      updates = new Map(updates).set(id, row);
     } catch (e) {
       error = errorMessage(e);
     } finally {
       busy = false;
-    }
-  }
-  async function rules(save = false) {
-    try {
-      if (save) {
-        if (!confirm('検知ルールを全件置き換えますか？')) return;
-        await request('/admin/v1/guard-rules', 'PUT', JSON.parse(rulesText));
-      }
-      rulesText = JSON.stringify(await request('/admin/v1/guard-rules'), null, 2);
-    } catch (e) {
-      error = errorMessage(e);
     }
   }
 </script>
@@ -75,9 +65,4 @@
         cursor: data.result.next_cursor,
       })}>次のページ</a
   >{/if}
-<section>
-  <h2>検知ルール</h2>
-  <button on:click={() => rules()}>取得</button>
-  <label>ルールJSON<textarea bind:value={rulesText} rows="12"></textarea></label>
-  <button disabled={!rulesText} on:click={() => rules(true)}>全件保存</button>
-</section>
+<GuardSettings />

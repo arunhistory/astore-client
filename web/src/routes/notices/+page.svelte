@@ -6,7 +6,7 @@
 
 <h1>お知らせ</h1>
 
-{#each data.result.items as item}
+{#each data.result.items as item (item.id)}
   <article>
     <h2><a href={'/notices/' + item.id}>{item.title}</a></h2>
     <Markdown body={item.body_md} />

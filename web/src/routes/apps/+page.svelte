@@ -19,7 +19,7 @@
   <label
     >ジャンル<select bind:value={genre}>
       <option value="">すべて</option>
-      {#each data.genres.items as g}<option value={g.id}>{g.name}</option>{/each}
+      {#each data.genres.items as g (g.id)}<option value={g.id}>{g.name}</option>{/each}
     </select></label
   >
   <label

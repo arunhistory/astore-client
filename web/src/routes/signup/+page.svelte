@@ -60,7 +60,7 @@
     <label>メール<input type="email" bind:value={email} required /></label>
     <label>表示名<input bind:value={displayName} required /></label>
     <label>パスワード<input type="password" bind:value={password} required /></label>
-    {#each data.docs as doc}
+    {#each data.docs as doc (doc.document_id)}
       <details>
         <summary>{doc.kind === 'terms' ? '利用規約' : 'プライバシーポリシー'} {doc.version}</summary
         >

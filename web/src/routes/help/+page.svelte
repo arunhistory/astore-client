@@ -11,7 +11,7 @@
     >対象アプリ<input name="app" value={$page.url.searchParams.get('app') ?? ''} /></label
   ><button>検索</button>
 </form>
-{#each data.result.items as item}
+{#each data.result.items as item (item.slug)}
   <article>
     <h2><a href={'/help/' + item.slug}>{item.title}</a></h2>
     <Markdown body={item.body_md} />

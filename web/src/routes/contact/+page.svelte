@@ -63,7 +63,7 @@
 {:else if resolved}<p role="status">解決済み。問い合わせは送信していません。</p>
 {:else if suggestions}
   <h2>FAQ候補</h2>
-  {#each suggestions as faq}<p>
+  {#each suggestions as faq (faq.slug)}<p>
       <a href={'/help/' + faq.slug} target="_blank" rel="noreferrer">{faq.title}</a>
     </p>{/each}
   <p>解決しましたか？</p>

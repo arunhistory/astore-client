@@ -19,6 +19,7 @@ test('WP4-E01 登録→確認→入手→ダウンロード', async ({ page }) =
   await page.goto('/verify?token=mock-verify');
   await expect(page.getByText('メール確認が完了しました')).toBeVisible();
   await page.goto('/apps/kingdom30');
+  await expect(page.getByText('ゲーム', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: '入手する' }).first().click();
   const button = page.getByRole('button', { name: 'ダウンロード（Android）' });
   await expect(button).toBeVisible();

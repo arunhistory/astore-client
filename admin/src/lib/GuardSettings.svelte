@@ -40,11 +40,18 @@
     dirty = true;
   }
 
-  async function load() {
-    const response = await request<{ items: GuardRule[] }>(root);
-    rows = response.items.map(draft);
+  function applyRows(items: GuardRule[]) {
+    rows = [...items].sort((a, b) => a.kind.localeCompare(b.kind)).map((value) => {
+      const current = rows.find((row) => row.value.kind === value.kind);
+      return current ? { key: current.key, value: { ...value } } : draft(value);
+    });
     ready = true;
     dirty = false;
+  }
+
+  async function load() {
+    const response = await request<{ items: GuardRule[] }>(root);
+    applyRows(response.items);
   }
 
   async function run(save = false) {
@@ -71,11 +78,7 @@
           throw Error('同じ種類の検知ルールが重複しています');
         }
         const response = await request<{ items: GuardRule[] }>(root, 'PUT', { items });
-        rows = response.items.map((value) => {
-          const current = rows.find((row) => row.value.kind === value.kind);
-          return current ? { key: current.key, value: { ...value } } : draft(value);
-        });
-        dirty = false;
+        applyRows(response.items);
       } else {
         await load();
       }

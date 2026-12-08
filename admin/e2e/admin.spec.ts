@@ -266,10 +266,13 @@ test('WP5-X11 別行の保存中・一覧再取得後も未保存の入力が残
   await expect(addFaq.getByLabel('本文')).toHaveValue('追加フォームの未保存本文');
   await faq.getByRole('button', { name: 'FAQ一覧取得' }).click();
   await expect(faq.getByRole('button', { name: 'FAQ一覧取得' })).toBeEnabled();
+  await expect(faqA.getByLabel('並び順')).toHaveValue('5');
   await expect(faqB.getByLabel('本文')).toHaveValue('A保存中に入力した本文');
+  await expect(addFaq.getByLabel('Slug', { exact: true })).toHaveValue('faq-unsaved');
   await faqB.getByRole('button', { name: '保存', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Bの未保存タイトル', exact: true }))
-    .toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Bの未保存タイトル', exact: true }),
+  ).toBeVisible();
 
   const known = page.locator('section').filter({
     has: page.getByRole('heading', { name: '既知の不具合', exact: true }),
@@ -306,6 +309,7 @@ test('WP5-X11 別行の保存中・一覧再取得後も未保存の入力が残
   await expect(addIssue.getByLabel('返信文')).toHaveValue('追加の未保存返信');
   await known.getByRole('button', { name: '既知不具合一覧取得' }).click();
   await expect(known.getByRole('button', { name: '既知不具合一覧取得' })).toBeEnabled();
+  await expect(issueA.getByLabel('返信文')).toHaveValue('Aの保存する返信');
   await expect(issueB.getByLabel('返信文')).toHaveValue('A保存中に入力した返信');
   await expect(addIssue.getByLabel('返信文')).toHaveValue('追加の未保存返信');
 });

@@ -10,6 +10,7 @@
   let draft = { ...row };
   let dirty = false;
   let saving = false;
+  $: valid = !!draft.slug.trim() && !!draft.title.trim() && !!draft.body_md.trim();
 
   function sync(next: AdminFaq) {
     if (!dirty && !saving) draft = { ...next };
@@ -43,11 +44,7 @@
     <label>
       並び順<input type="number" min="0" step="1" bind:value={draft.sort_order} required />
     </label>
-    <button
-      disabled={busy || saving || !draft.slug.trim() || !draft.title.trim() || !draft.body_md.trim()}
-    >
-      保存
-    </button>
+    <button disabled={busy || saving || !valid}>保存</button>
     {#if remove}
       <button type="button" disabled={busy || saving} on:click={remove}>削除</button>
     {/if}

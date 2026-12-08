@@ -71,7 +71,7 @@
 <section>
   <h2>権利</h2>
   <label>停止理由<input bind:value={revokeReason} /></label>
-  {#each user.entitlements as entitlement}<article>
+  {#each user.entitlements as entitlement (entitlement.id)}<article>
       <p>{entitlement.product.name} / {entitlement.status}</p>
       <button
         disabled={busy || !validReason(revokeReason) || entitlement.status !== 'active'}
@@ -82,7 +82,8 @@
     </article>{/each}
   <label
     >付与商品<select bind:value={productId}
-      ><option value="">選択</option>{#each data.products as product}<option value={product.id}
+      ><option value="">選択</option>{#each data.products as product (product.id)}
+        <option value={product.id}
           >{product.name}</option
         >{/each}</select
     ></label
@@ -96,7 +97,7 @@
 </section>
 <section>
   <h2>セッション</h2>
-  {#each user.sessions as row}<p>
+  {#each user.sessions as row (row.id)}<p>
       {row.device_label} / {row.last_seen_at} / {row.ip ?? '—'}
     </p>{/each}
   <button disabled={busy} on:click={() => run(root + '/sessions/revoke-all')}
@@ -105,5 +106,6 @@
 </section>
 <section>
   <h2>最近のセキュリティイベント</h2>
-  {#each user.recent_security_events as row}<p>{row.at} / {row.kind} / {row.severity}</p>{/each}
+  {#each user.recent_security_events as row (row.id)}
+    <p>{row.at} / {row.kind} / {row.severity}</p>{/each}
 </section>

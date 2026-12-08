@@ -69,12 +69,14 @@
 >
   <label
     >状態<select bind:value={status}
-      >{#each ['open', 'waiting', 'closed'] as value}<option {value}>{value}</option>{/each}</select
+      >{#each ['open', 'waiting', 'closed'] as value (value)}
+        <option {value}>{value}</option>{/each}</select
     ></label
   >
   <label
     >優先度<select bind:value={priority}
-      >{#each ['low', 'normal', 'high'] as value}<option {value}>{value}</option>{/each}</select
+      >{#each ['low', 'normal', 'high'] as value (value)}
+        <option {value}>{value}</option>{/each}</select
     ></label
   >
   <label>種別<input bind:value={category} /></label><button disabled={busy}>状態変更</button>

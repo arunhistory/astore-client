@@ -45,7 +45,7 @@
 
 <h1>規約管理</h1>
 {#if error}<p role="alert">{error}</p>{/if}
-{#each rows as row}<article>
+{#each rows as row (row.document_id)}<article>
     <h2>{row.kind} / {row.version}</h2>
     <p>{row.published_at} / 同意 {row.consent_count}件</p>
     <p>{row.body_md}</p>
@@ -53,7 +53,8 @@
   </article>{/each}
 {#if consentPage}<section>
     <h2>同意履歴</h2>
-    {#each consentPage.items as row}<p>{row.email} / {row.consented_at}</p>{/each}
+    {#each consentPage.items as row (row.user_id)}
+      <p>{row.email} / {row.consented_at}</p>{/each}
     {#if consentPage.next_cursor}<button
         on:click={() => consents(selected, consentPage?.next_cursor ?? '')}>次のページ</button
       >{/if}
@@ -62,7 +63,8 @@
   <h2>規約版登録</h2>
   <label
     >種類<select bind:value={kind}
-      >{#each ['terms', 'privacy', 'tokushoho', 'refund', 'license'] as value}<option {value}
+      >{#each ['terms', 'privacy', 'tokushoho', 'refund', 'license'] as value (value)}
+        <option {value}
           >{value}</option
         >{/each}</select
     ></label

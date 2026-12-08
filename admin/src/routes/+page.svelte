@@ -32,12 +32,12 @@
   </article>
 </div>
 <h2>警告</h2>
-{#each data.result.alerts as alert}<article>
+{#each data.result.alerts as alert, i (i)}<article>
     <p>{alert.level} / {alert.at}</p>
     <p>{alert.message}</p>
   </article>
 {:else}<p>警告なし</p>{/each}
 <h2>公開処理中</h2>
-{#each data.result.releases_in_progress as release}<p>
+{#each data.result.releases_in_progress as release (release.release_id)}<p>
     {release.app_slug} / {release.platform} / {release.state} / {release.rollout_percent}%
   </p>{/each}

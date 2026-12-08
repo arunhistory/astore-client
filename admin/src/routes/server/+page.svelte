@@ -17,7 +17,7 @@
 <h1>サーバー状態</h1>
 <a href="/admin/server?range=24h">24時間</a> / <a href="/admin/server?range=7d">7日</a>
 <dl>
-  {#each Object.entries(data.result.now) as [key, value]}<dt>{key}</dt>
+  {#each Object.entries(data.result.now) as [key, value] (key)}<dt>{key}</dt>
     <dd>{value}</dd>{/each}
 </dl>
 {#each metrics as [key, label] (key)}

@@ -3,6 +3,7 @@
   import type { AdminNotice, NoticeKind, Platform, Page } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
+  const noticeKinds = ['new', 'update', 'sale', 'incident', 'maintenance', 'important'];
   let rows = data.result;
   let id = '';
   let kind: NoticeKind = 'new';
@@ -61,7 +62,7 @@
 
 <h1>お知らせ</h1>
 {#if error}<p role="alert">{error}</p>{/if}
-{#each rows.items as row}<article>
+{#each rows.items as row (row.id)}<article>
     <h2>{row.title}</h2>
     <p>{row.publish_at}</p>
     <button on:click={() => edit(row)}>編集</button><button on:click={() => remove(row.id)}
@@ -75,7 +76,8 @@
   <h2>{id ? '編集' : '作成・予約公開'}</h2>
   <label
     >種類<select bind:value={kind}
-      >{#each ['new', 'update', 'sale', 'incident', 'maintenance', 'important'] as value}<option
+      >{#each noticeKinds as value (value)}
+        <option
           {value}>{value}</option
         >{/each}</select
     ></label

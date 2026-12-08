@@ -65,12 +65,14 @@
   <label>ジャンル<input bind:value={app.genre} required /></label>
   <label
     >年齢区分<select bind:value={app.age_rating}
-      >{#each ['all', '12', '15', '18'] as age}<option value={age}>{age}</option>{/each}</select
+      >{#each ['all', '12', '15', '18'] as age (age)}
+        <option value={age}>{age}</option>{/each}</select
     ></label
   >
   <label
     >公開状態<select bind:value={app.status}
-      >{#each ['draft', 'published', 'hidden'] as status}<option value={status}>{status}</option
+      >{#each ['draft', 'published', 'hidden'] as status (status)}
+        <option value={status}>{status}</option
         >{/each}</select
     ></label
   >
@@ -97,7 +99,7 @@
 <AppMedia bind:app />
 <section>
   <h2>署名証明書</h2>
-  {#each app.signing_certs as cert, i}<p>
+  {#each app.signing_certs as cert, i (cert.platform + ':' + cert.cert_sha256)}<p>
       {cert.platform} / {cert.cert_sha256} / {cert.note ?? ''}
     </p>
     <button

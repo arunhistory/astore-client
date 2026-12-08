@@ -30,8 +30,7 @@ it.each([
   ['WP4-U06', 409, 'conflict'],
   ['WP4-U07', 429, 'rate_limited'],
   ['WP4-U08', 503, 'busy'],
-] as const)('%s', async (id, status, code) => {
-  expect(id).toMatch(/^WP4-U0[3-8]$/);
+] as const)('%s', async (_id, status, code) => {
   await expect(
     api('/v1/me', {}, { fetcher: async () => response(status, code), sleep }),
   ).rejects.toMatchObject({ status, detail: { code, message: 'エラー' } });

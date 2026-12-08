@@ -11,8 +11,8 @@ describe('取得ボタン', () => {
     ['WP4-U16', { supported: false }, 'unsupported'],
     ['WP4-U17', { available: false }, 'halted'],
     ['WP4-U18', { supported: false, owned: true }, 'unsupported'],
-  ] as const)('%s', (_id, patch, expected) => {
-    expect(buttonState({ ...base, ...patch })).toBe(expected);
+  ] as const)('%s', (id, patch, expected) => {
+    expect(buttonState({ ...base, ...patch }), id).toBe(expected);
   });
 });
 it.each([
@@ -21,16 +21,16 @@ it.each([
   ['WP4-U21', 'Macintosh', 'mac'],
   ['WP4-U22', 'iPhone', 'iphone'],
   ['WP4-U23', 'Linux', 'unknown'],
-] as const)('%s', (_id, ua, os) => {
-  expect(detectOS(ua)).toBe(os);
+] as const)('%s', (id, ua, os) => {
+  expect(detectOS(ua), id).toBe(os);
 });
 it.each([
   ['WP4-U24', 9, false],
   ['WP4-U25', 10, true],
   ['WP4-U26', 128, true],
   ['WP4-U27', 129, false],
-] as const)('%s', (_id, n, result) => {
-  expect(validPassword('a'.repeat(n))).toBe(result);
+] as const)('%s', (id, n, result) => {
+  expect(validPassword('a'.repeat(n)), id).toBe(result);
 });
 it('WP4-U28 正しいメール', () => expect(validEmail('a@example.test')).toBe(true));
 it('WP4-U29 不正メール', () => expect(validEmail('abc')).toBe(false));

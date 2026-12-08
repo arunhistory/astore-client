@@ -17,7 +17,7 @@
   $: app = detailOverride?.source === data.app ? detailOverride.value : data.app;
   $: history = historyOverride?.source === data.app ? historyOverride.items : app.changelog;
   $: cursor = historyOverride?.source === data.app ? historyOverride.cursor : undefined;
-  $: genreName = data.genres.find((genre) => genre.id === app.genre)?.name ?? app.genre;
+  $: genreName = data.genres.find((genre) => genre.id === app.genre)?.name ?? '不明なジャンル';
   $: builds = [...app.builds].sort(
     (a, b) => Number(b.platform === preferred) - Number(a.platform === preferred),
   );

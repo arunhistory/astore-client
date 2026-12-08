@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SupportSettings from '$lib/SupportSettings.svelte';
   import type { PageData } from './$types';
   import { page } from '$app/stores';
   export let data:PageData;
@@ -17,3 +18,5 @@
   </article>
 {/each}
 {#if data.result.next_cursor}<a href={'/admin/tickets?'+new URLSearchParams({...Object.fromEntries($page.url.searchParams),cursor:data.result.next_cursor})}>次のページ</a>{/if}
+
+<SupportSettings />

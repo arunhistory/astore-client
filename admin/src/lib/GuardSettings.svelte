@@ -70,9 +70,15 @@
         if (new Set(items.map((row) => row.kind)).size !== items.length) {
           throw Error('同じ種類の検知ルールが重複しています');
         }
-        await request(root, 'PUT', { items });
+        const response = await request<{ items: GuardRule[] }>(root, 'PUT', { items });
+        rows = response.items.map((value) => {
+          const current = rows.find((row) => row.value.kind === value.kind);
+          return current ? { key: current.key, value: { ...value } } : draft(value);
+        });
+        dirty = false;
+      } else {
+        await load();
       }
-      await load();
       message = save ? '保存しました' : '取得しました';
     } catch (e) {
       error = errorMessage(e);

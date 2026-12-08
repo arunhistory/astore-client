@@ -102,6 +102,7 @@ test('WP5-X09 360pxでFAQと既知不具合を行編集', async ({ page }) => {
   });
   await editFaq.getByLabel('並び順').fill('1');
   await editFaq.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(editFaq.getByRole('button', { name: '削除', exact: true })).toBeEnabled();
   await expect(editFaq.getByLabel('並び順')).toHaveValue('1');
   page.once('dialog', (dialog) => dialog.accept());
   await editFaq.getByRole('button', { name: '削除', exact: true }).click();
@@ -116,13 +117,14 @@ test('WP5-X09 360pxでFAQと既知不具合を行編集', async ({ page }) => {
   await addIssue.getByLabel('キーワード（1行に1件）').fill('起動\n停止');
   await addIssue.getByLabel('返信文').fill('試験用返信');
   await addIssue.getByRole('button', { name: '保存', exact: true }).click();
-  // 追加の保存と再読み込みが終わってから編集する（入力中に行が再生成されるのを避ける）
+  // 追加成功により追加フォームだけが初期化されたことを確認する。
   await expect(addIssue.getByLabel('返信文')).toHaveValue('');
   const editIssue = known.locator('form').filter({
     has: page.getByRole('heading', { name: '起動 / 停止', exact: true }),
   });
   await editIssue.getByLabel('返信文').fill('編集後の返信');
   await editIssue.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(editIssue.getByRole('button', { name: '削除', exact: true })).toBeEnabled();
   await expect(editIssue.getByLabel('返信文')).toHaveValue('編集後の返信');
   page.once('dialog', (dialog) => dialog.accept());
   await editIssue.getByRole('button', { name: '削除', exact: true }).click();
@@ -192,4 +194,118 @@ test('WP5-X10 360pxで分類ルールの並び替えと検知ルールの全件�
   await expect.poll(values).not.toContain('mock-event');
   await expect(kinds).toHaveCount(count - 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+// MSWを通る実際のPATCHを、ブラウザ側で解放されるまで止める。
+// 固定時間のsleepではなく、通信開始と入力完了を同期させる。
+async function holdNextPatch(page: Page, prefix: string) {
+  await page.evaluate((target) => {
+    const original = window.fetch;
+    window.fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+      const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
+      if (method === 'PATCH' && url.pathname.startsWith(target)) {
+        window.fetch = original;
+        document.documentElement.dataset.wp5SavePending = 'true';
+        await new Promise<void>((resolve) => {
+          window.addEventListener('wp5-x11-release', () => resolve(), { once: true });
+        });
+        delete document.documentElement.dataset.wp5SavePending;
+      }
+      return original.call(window, input, init);
+    };
+  }, prefix);
+}
+
+async function releasePatch(page: Page) {
+  await page.evaluate(() => window.dispatchEvent(new Event('wp5-x11-release')));
+}
+
+test('WP5-X11 別行の保存中・一覧再取得後も未保存の入力が残る', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page);
+  await page.getByRole('link', { name: '問い合わせ', exact: true }).click();
+  const faq = page.locator('section').filter({
+    has: page.getByRole('heading', { name: 'FAQ管理', exact: true }),
+  });
+  const addFaq = faq.locator('form').filter({
+    has: page.getByRole('heading', { name: 'FAQ追加', exact: true }),
+  });
+  for (const [slug, title] of [['faq-a', 'FAQ A'], ['faq-b', 'FAQ B']]) {
+    await addFaq.getByLabel('Slug', { exact: true }).fill(slug);
+    await addFaq.getByLabel('タイトル').fill(title);
+    await addFaq.getByLabel('本文').fill('初期本文');
+    await addFaq.getByRole('button', { name: '保存', exact: true }).click();
+    await expect(addFaq.getByLabel('Slug', { exact: true })).toHaveValue('');
+  }
+  const faqA = faq.locator('form').filter({
+    has: page.getByRole('heading', { name: 'FAQ A', exact: true }),
+  });
+  const faqB = faq.locator('form').filter({
+    has: page.getByRole('heading', { name: 'FAQ B', exact: true }),
+  });
+  await faqB.getByLabel('タイトル').fill('Bの未保存タイトル');
+  await addFaq.getByLabel('Slug', { exact: true }).fill('faq-unsaved');
+  await faqA.getByLabel('並び順').fill('5');
+  await holdNextPatch(page, '/admin/v1/faqs/faq-a');
+  await faqA.getByRole('button', { name: '保存', exact: true }).click();
+  try {
+    await expect(page.locator('html')).toHaveAttribute('data-wp5-save-pending', 'true');
+    await expect(faqB.getByLabel('本文')).toBeEditable();
+    await faqB.getByLabel('本文').fill('A保存中に入力した本文');
+    await addFaq.getByLabel('本文').fill('追加フォームの未保存本文');
+    await expect(faqB.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
+  } finally {
+    await releasePatch(page);
+  }
+  await expect(faqA.getByRole('button', { name: '削除', exact: true })).toBeEnabled();
+  await expect(faqA.getByLabel('並び順')).toHaveValue('5');
+  await expect(faqB.getByLabel('タイトル')).toHaveValue('Bの未保存タイトル');
+  await expect(faqB.getByLabel('本文')).toHaveValue('A保存中に入力した本文');
+  await expect(addFaq.getByLabel('Slug', { exact: true })).toHaveValue('faq-unsaved');
+  await expect(addFaq.getByLabel('本文')).toHaveValue('追加フォームの未保存本文');
+  await faq.getByRole('button', { name: 'FAQ一覧取得' }).click();
+  await expect(faq.getByRole('button', { name: 'FAQ一覧取得' })).toBeEnabled();
+  await expect(faqB.getByLabel('本文')).toHaveValue('A保存中に入力した本文');
+  await faqB.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Bの未保存タイトル', exact: true }))
+    .toBeVisible();
+
+  const known = page.locator('section').filter({
+    has: page.getByRole('heading', { name: '既知の不具合', exact: true }),
+  });
+  const addIssue = known.locator('form').filter({
+    has: page.getByRole('heading', { name: '既知不具合追加', exact: true }),
+  });
+  for (const word of ['不具合A', '不具合B']) {
+    await addIssue.getByLabel('キーワード（1行に1件）').fill(word);
+    await addIssue.getByLabel('返信文').fill('初期返信');
+    await addIssue.getByRole('button', { name: '保存', exact: true }).click();
+    await expect(addIssue.getByLabel('返信文')).toHaveValue('');
+  }
+  const issueA = known.locator('form').filter({
+    has: page.getByRole('heading', { name: '不具合A', exact: true }),
+  });
+  const issueB = known.locator('form').filter({
+    has: page.getByRole('heading', { name: '不具合B', exact: true }),
+  });
+  await issueB.getByLabel('返信文').fill('Bの未保存返信');
+  await issueA.getByLabel('返信文').fill('Aの保存する返信');
+  await holdNextPatch(page, '/admin/v1/known-issues/');
+  await issueA.getByRole('button', { name: '保存', exact: true }).click();
+  try {
+    await expect(page.locator('html')).toHaveAttribute('data-wp5-save-pending', 'true');
+    await expect(issueB.getByLabel('返信文')).toBeEditable();
+    await issueB.getByLabel('返信文').fill('A保存中に入力した返信');
+    await addIssue.getByLabel('返信文').fill('追加の未保存返信');
+  } finally {
+    await releasePatch(page);
+  }
+  await expect(issueA.getByRole('button', { name: '削除', exact: true })).toBeEnabled();
+  await expect(issueB.getByLabel('返信文')).toHaveValue('A保存中に入力した返信');
+  await expect(addIssue.getByLabel('返信文')).toHaveValue('追加の未保存返信');
+  await known.getByRole('button', { name: '既知不具合一覧取得' }).click();
+  await expect(known.getByRole('button', { name: '既知不具合一覧取得' })).toBeEnabled();
+  await expect(issueB.getByLabel('返信文')).toHaveValue('A保存中に入力した返信');
+  await expect(addIssue.getByLabel('返信文')).toHaveValue('追加の未保存返信');
 });

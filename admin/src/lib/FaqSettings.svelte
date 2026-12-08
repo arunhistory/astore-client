@@ -9,14 +9,12 @@
   let busy = false;
   let error = '';
   let message = '';
-  let revision = 0;
-  let rowRevisions = new Map<string, number>();
   let ready = false;
   let empty: AdminFaq = { slug: '', title: '', body_md: '', app_slug: null, sort_order: 0 };
   const root = '/admin/v1/faqs';
 
-  async function reload(reset = true) {
-    rows = (await fetchAll<AdminFaq>(root)).sort((a, b) => a.sort_order - b.sort_order);
+  function setRows(next: AdminFaq[]) {
+    rows = [...next].sort((a, b) => a.sort_order - b.sort_order);
     empty = {
       slug: '',
       title: '',
@@ -24,49 +22,57 @@
       app_slug: null,
       sort_order: Math.max(-1, ...rows.map((row) => row.sort_order)) + 1,
     };
-    if (reset) {
-      rowRevisions = new Map(rows.map((row) => [row.slug, revision + 1]));
-    }
-    revision++;
+  }
+
+  async function reload() {
+    setRows(await fetchAll<AdminFaq>(root));
     ready = true;
   }
 
-  async function run(fn: () => Promise<void>) {
-    if (busy) return;
+  async function run<T>(fn: () => Promise<T>): Promise<T | null> {
+    if (busy) return null;
     busy = true;
     error = '';
     message = '';
     try {
-      await fn();
+      const result = await fn();
       message = '保存・取得しました';
+      return result;
     } catch (e) {
       error = errorMessage(e);
+      return null;
     } finally {
       busy = false;
     }
   }
 
   async function save(value: AdminFaq, original?: string) {
-    await run(async () => {
+    return run(async () => {
       const body = { ...value, app_slug: value.app_slug?.trim() || null };
       if (!Number.isSafeInteger(body.sort_order) || body.sort_order < 0) {
         throw Error('並び順を確認してください');
       }
-      await request(
+      if (rows.some((row) => row.slug === body.slug && row.slug !== original)) {
+        throw Error('同じSlugのFAQが存在します');
+      }
+      const saved = await request<AdminFaq>(
         original ? root + '/' + encodeURIComponent(original) : root,
         original ? 'PATCH' : 'POST',
         body,
       );
-      rowRevisions = new Map(rowRevisions).set(value.slug, revision + 1);
-      await reload(false);
+      // 保存した行だけを置き換え、他の行の入力フォームを維持する。
+      setRows(
+        original ? rows.map((row) => (row.slug === original ? saved : row)) : [...rows, saved],
+      );
+      return original ? saved : empty;
     });
   }
 
   async function remove(slug: string) {
-    if (!confirm('このFAQを削除しますか？')) return;
+    if (busy || !confirm('このFAQを削除しますか？')) return;
     await run(async () => {
       await request(root + '/' + encodeURIComponent(slug), 'DELETE');
-      await reload(false);
+      setRows(rows.filter((row) => row.slug !== slug));
     });
   }
 
@@ -82,7 +88,7 @@
   <button disabled={busy} on:click={() => run(reload)}>FAQ一覧取得</button>
   {#if ready}
     <p>並び順の小さいFAQから表示されます。</p>
-    {#each rows as row (row.slug + ':' + (rowRevisions.get(row.slug) ?? 0))}
+    {#each rows as row (row.slug)}
       <FaqRow
         {row}
         {busy}
@@ -92,8 +98,6 @@
     {:else}
       <p>登録済みFAQはありません。</p>
     {/each}
-    {#key revision}
-      <FaqRow row={empty} creating {busy} save={(value) => save(value)} />
-    {/key}
+    <FaqRow row={empty} creating {busy} save={(value) => save(value)} />
   {/if}
 </section>

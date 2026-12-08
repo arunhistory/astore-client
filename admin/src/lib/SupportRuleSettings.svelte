@@ -73,9 +73,18 @@
           (row) => !row.keywords.length || !row.category.trim() || !row.priority.trim(),
         );
         if (invalid) throw Error('ルールの必須項目を確認してください');
-        await request(root, 'PUT', { items });
+        const response = await request<{ items: SupportRule[] }>(root, 'PUT', { items });
+        rows = [...response.items].sort((a, b) => a.sort_order - b.sort_order).map((value) => {
+          const current = rows.find((row) => value.id && row.value.id === value.id)
+            ?? rows[value.sort_order];
+          return current
+            ? { key: current.key, value: { ...value }, words: value.keywords.join('\n') }
+            : draft(value);
+        });
+        dirty = false;
+      } else {
+        await load();
       }
-      await load();
       message = save ? '保存しました' : '取得しました';
     } catch (e) {
       error = errorMessage(e);

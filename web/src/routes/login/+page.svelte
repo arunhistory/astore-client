@@ -1,0 +1,37 @@
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import { page } from '$app/stores';
+  import { json } from '$lib/api';
+  import { safeReturn } from '$lib/model';
+  import { request, me, errorMessage, notice } from '$lib/session';
+  import type { Me } from '$lib/types';
+  let email = '';
+  let password = '';
+  let busy = false;
+  let error = '';
+  $: returnTo = safeReturn($page.url.searchParams.get('return_to'));
+  async function submit() {
+    busy = true;
+    error = '';
+    try {
+      me.set(await request<Me>('/v1/auth/login', json('POST', {email, password})));
+      notice.set('');
+      await goto(returnTo);
+    } catch (e) {
+      error = errorMessage(e);
+    } finally {
+      password = '';
+      busy = false;
+    }
+  }
+</script>
+<h1>ログイン</h1>
+{#if error}<p role="alert" class="error">{error}</p>{/if}
+{#if $page.url.searchParams.get('error') === 'email_exists'}<p role="alert">既存アカウントでログインしてください。</p>{/if}
+<form on:submit|preventDefault={submit}>
+  <label>メール<input type="email" bind:value={email} required /></label>
+  <label>パスワード<input type="password" bind:value={password} required /></label>
+  <button disabled={busy}>ログイン</button>
+</form>
+<a href={'/v1/auth/google/start?return_to=' + encodeURIComponent(returnTo)} data-sveltekit-reload>Googleでログイン</a>
+<p><a href="/signup">新規登録</a> / <a href="/reset">パスワード再設定</a></p>

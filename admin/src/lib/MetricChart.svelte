@@ -32,7 +32,7 @@
 <div bind:this={root} aria-label={label} role="img"></div>
 <details>
   <summary>{label}の数値</summary>
-  {#each points[0] as x, i}
+  {#each points[0] as x, i (x)}
     <p>{new Date(x * 1000).toLocaleString()}：{points[1][i]}</p>
   {/each}
 </details>

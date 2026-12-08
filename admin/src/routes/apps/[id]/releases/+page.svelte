@@ -14,6 +14,7 @@
   let busy = false;
   let confirmation: (() => Promise<void>) | null = null;
   let confirmationLabel = '';
+  let dialog: HTMLDialogElement;
   let tag = '';
   let files: FileList;
   let platform: Platform = 'android';
@@ -43,6 +44,7 @@
   function confirm(label: string, fn: () => Promise<void>) {
     confirmationLabel = label;
     confirmation = fn;
+    dialog.showModal();
   }
   function execute(id: string, action: ReleaseAction) {
     const row = result.items.find((r) => r.id === id);
@@ -111,21 +113,25 @@
       await request('/admin/v1/releases/' + id, 'PATCH', { changelog: body });
     })}
 />
-{#if confirmation}
-  <section role="alertdialog" aria-label="操作確認">
+<dialog bind:this={dialog} aria-label="操作確認" on:cancel={() => (confirmation = null)}>
     <h2>{confirmationLabel}の確認</h2>
     <p>対象リリースの操作を実行します。</p>
     <button
-      disabled={busy}
+      disabled={busy || !confirmation}
       on:click={() => {
         const fn = confirmation;
         confirmation = null;
+        dialog.close();
         if (fn) void run(fn);
       }}>実行</button
     >
-    <button on:click={() => (confirmation = null)}>取消</button>
-  </section>
-{/if}
+    <button
+      on:click={() => {
+        confirmation = null;
+        dialog.close();
+      }}
+    >取消</button>
+</dialog>
 <form
   on:submit|preventDefault={() =>
     run(async () => {
@@ -135,7 +141,7 @@
   <h2>GitHub取込</h2>
   <label
     >タグ<select bind:value={tag}
-      ><option value="">選択</option>{#each github as release}<option
+      ><option value="">選択</option>{#each github as release (release.id)}<option
           value={release.tag}
           disabled={release.imported}>{release.tag} / {release.name}</option
         >{/each}</select
@@ -155,3 +161,14 @@
   <label>更新履歴<textarea bind:value={changelog}></textarea></label>
   <button disabled={busy}>アップロード</button>
 </form>
+
+<style>
+  dialog {
+    max-width: min(420px, 95vw);
+    border: 1px solid #65758a;
+    border-radius: 12px;
+  }
+  dialog::backdrop {
+    background: #0008;
+  }
+</style>

@@ -73,7 +73,7 @@ export const supportHandlers = [
     state.faqs.push({ ...faq, sort_order: state.faqs.length });
     return HttpResponse.json(faq, { status: 201 });
   }),
-  endpoint('get', '/faqs', (state, { request }) => HttpResponse.json(paged(state.faqs, request))),
+  endpoint('get', '/faqs', (state, { request }) => HttpResponse.json(paged([...state.faqs].sort((a, b) => a.sort_order - b.sort_order), request))),
   endpoint('post', '/faqs', async (state, { request }) => {
     const b = (await request.json()) as AdminFaq;
     state.faqs.push(b);

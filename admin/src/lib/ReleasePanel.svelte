@@ -8,9 +8,12 @@
   export let rollback: (platform: Platform) => void;
   export let edit: (id: string, changelog: string) => void;
   let selectedId = '';
-  let changelog = '';
+  let draft: { id: string; source: string; body: string } | null = null;
   $: selected = releases.find((r) => r.id === selectedId);
-  $: if (selected) changelog = selected.changelog;
+  $: changelog =
+    draft && draft.id === selected?.id && draft.source === selected.changelog
+      ? draft.body
+      : (selected?.changelog ?? '');
   $: buttons = selected ? releaseActions(selected.actions) : [];
 </script>
 
@@ -35,15 +38,26 @@
         {selected.import_job.status} / {selected.import_job.step ?? ''} / {selected.import_job
           .error ?? ''}
       </p>{/if}
-    {#each selected.files as file}<p>
+    {#each selected.files as file (file.id)}<p>
         {file.filename} / {file.size_bytes} bytes / {file.status} / {file.sha256}
       </p>{/each}
-    <label>更新履歴<textarea bind:value={changelog}></textarea></label>
+    <label>更新履歴<textarea
+      value={changelog}
+      on:input={(event) => {
+        if (selected) {
+          draft = {
+            id: selected.id,
+            source: selected.changelog,
+            body: event.currentTarget.value,
+          };
+        }
+      }}
+    ></textarea></label>
     <button disabled={busy} on:click={() => selected && edit(selected.id, changelog)}
       >更新履歴保存</button
     >
     <div class="fixed-actions">
-      {#each buttons as action}
+      {#each buttons as action (action)}
         <button disabled={busy} on:click={() => selected && execute(selected.id, action)}
           >{actionNames[action]}</button
         >

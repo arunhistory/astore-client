@@ -11,7 +11,7 @@ async function login(page: Page) {
 }
 async function confirm(page: Page) {
   await page
-    .getByRole('alertdialog', { name: '操作確認' })
+    .getByRole('dialog', { name: '操作確認' })
     .getByRole('button', { name: '実行' })
     .click();
   const dialog = page.getByRole('dialog', { name: 'TOTP再入力' });
@@ -41,16 +41,16 @@ test('WP5-E02 承認→停止→戻す', async ({ page }) => {
   await expect(page.getByText('状態：rolling')).toBeVisible();
   await expect(page.getByText('段階：5%')).toBeVisible();
   await page.getByRole('button', { name: '停止', exact: true }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: '実行' }).click();
+  await page.getByRole('dialog', { name: '操作確認' }).getByRole('button', { name: '実行' }).click();
   await expect(page.getByText('状態：halted')).toBeVisible();
   await page.getByRole('button', { name: '戻す', exact: true }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: '実行' }).click();
+  await page.getByRole('dialog', { name: '操作確認' }).getByRole('button', { name: '実行' }).click();
   await expect(page.getByText('旧版の再取込を開始しました')).toBeVisible();
   await page.getByLabel('対象リリース').selectOption({ label: '1.0.0 / android / superseded' });
   const approve = page.getByRole('button', { name: '本番承認', exact: true });
   await expect(approve).toBeVisible({ timeout: 10000 });
   await approve.click();
-  await page.getByRole('alertdialog').getByRole('button', { name: '実行' }).click();
+  await page.getByRole('dialog', { name: '操作確認' }).getByRole('button', { name: '実行' }).click();
   await expect(page.getByText('状態：live')).toBeVisible();
   await expect(page.getByText('段階：100%')).toBeVisible();
 });

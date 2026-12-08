@@ -24,7 +24,7 @@ export async function api<T>(
 ): Promise<T> {
   if (
     !path.startsWith('/admin/v1/') ||
-    /[\\\u0000-\u0020\u007f]/.test(path) ||
+    hasUnsafePathChar(path) ||
     !new URL(path, 'https://astore.invalid').pathname.startsWith('/admin/v1/')
   ) {
     throw Error('管理APIパスが不正です');
@@ -62,4 +62,11 @@ export function rollbackPath(appId: string) {
 }
 export function rollbackBody(platform: Platform) {
   return { platform };
+}
+
+function hasUnsafePathChar(value: string) {
+  return Array.from(value).some((char) => {
+    const code = char.charCodeAt(0);
+    return code <= 32 || code === 127 || code === 92;
+  });
 }

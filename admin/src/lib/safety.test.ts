@@ -1,4 +1,5 @@
 import { it, expect, vi } from 'vitest';
+import { validSlug } from './model';
 import { api, csrfToken, releasePath, rollbackPath, rollbackBody, segment } from './api';
 it('WP5-X01 利用者APIへのパス逸脱を拒否', async () => {
   const f = vi.fn();
@@ -15,3 +16,7 @@ it('WP5-X05 戻すのパスとOS', () => {
   expect(rollbackPath('test')).toBe('/admin/v1/apps/test/rollback');
   expect(rollbackBody('android')).toEqual({ platform: 'android' });
 });
+
+it('WP5-X06 正しいslug', () => expect(validSlug('kingdom30-v2')).toBe(true));
+it('WP5-X07 大文字と記号を含むslug', () => expect(validSlug('Game!')).toBe(false));
+it('WP5-X08 長すぎるslug', () => expect(validSlug('a'.repeat(42))).toBe(false));

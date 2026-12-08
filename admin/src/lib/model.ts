@@ -41,3 +41,9 @@ export function rolloutLabel(percent: number, nextAt: string | null) {
 export function needsTotpAgain(status: number, code = 'totp_required') {
   return status === 403 && code === 'totp_required';
 }
+
+// HTML pattern の v フラグでもハイフンをリテラルとして扱う。
+export const slugPattern = '[a-z0-9][a-z0-9\\-]{1,40}';
+export function validSlug(value: string) {
+  return new RegExp('^(?:' + slugPattern + ')$').test(value);
+}

@@ -10,11 +10,12 @@
   let error = '';
   let message = '';
   let revision = 0;
+  let rowRevisions = new Map<string, number>();
   let ready = false;
   let empty: AdminFaq = { slug: '', title: '', body_md: '', app_slug: null, sort_order: 0 };
   const root = '/admin/v1/faqs';
 
-  async function reload() {
+  async function reload(reset = true) {
     rows = (await fetchAll<AdminFaq>(root)).sort((a, b) => a.sort_order - b.sort_order);
     empty = {
       slug: '',
@@ -23,6 +24,9 @@
       app_slug: null,
       sort_order: Math.max(-1, ...rows.map((row) => row.sort_order)) + 1,
     };
+    if (reset) {
+      rowRevisions = new Map(rows.map((row) => [row.slug, revision + 1]));
+    }
     revision++;
     ready = true;
   }
@@ -53,7 +57,8 @@
         original ? 'PATCH' : 'POST',
         body,
       );
-      await reload();
+      rowRevisions = new Map(rowRevisions).set(value.slug, revision + 1);
+      await reload(false);
     });
   }
 
@@ -61,7 +66,7 @@
     if (!confirm('このFAQを削除しますか？')) return;
     await run(async () => {
       await request(root + '/' + encodeURIComponent(slug), 'DELETE');
-      await reload();
+      await reload(false);
     });
   }
 
@@ -77,8 +82,7 @@
   <button disabled={busy} on:click={() => run(reload)}>FAQ一覧取得</button>
   {#if ready}
     <p>並び順の小さいFAQから表示されます。</p>
-    {#key revision}
-      {#each rows as row (row.slug)}
+    {#each rows as row (row.slug + ':' + (rowRevisions.get(row.slug) ?? 0))}
         <FaqRow
           {row}
           {busy}
@@ -87,7 +91,8 @@
         />
       {:else}
         <p>登録済みFAQはありません。</p>
-      {/each}
+    {/each}
+    {#key revision}
       <FaqRow row={empty} creating {busy} save={(value) => save(value)} />
     {/key}
   {/if}

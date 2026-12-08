@@ -24,7 +24,7 @@ export const operationsHandlers = [
     };
     return HttpResponse.json(value);
   }),
-  endpoint('get', '/server-status', (_state, { request }) => {
+  endpoint('get', '/server-status', (...[, { request }]) => {
     const count = new URL(request.url).searchParams.get('range') === '7d' ? 2016 : 288;
     const value: ServerStatus = {
       now: {

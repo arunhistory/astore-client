@@ -17,7 +17,8 @@ export const handlers = [
     '/admin/mock-image.svg',
     () =>
       new HttpResponse(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><rect width="120" height="80" fill="#ddd"/></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">' +
+          '<rect width="120" height="80" fill="#ddd"/></svg>',
         { headers: { 'Content-Type': 'image/svg+xml' } },
       ),
   ),

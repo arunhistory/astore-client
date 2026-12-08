@@ -72,3 +72,98 @@ test('WP5-E04 一時制限の解除', async ({ page }) => {
   await page.getByRole('link', { name: '模擬利用者' }).click();
   await expect(page.getByText(/ダウンロード制限：なし/)).toBeVisible();
 });
+
+test('WP5-X09 360pxでFAQと既知不具合を行編集', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page);
+  await page.getByRole('link', { name: '問い合わせ', exact: true }).click();
+  const faq = page.locator('section').filter({
+    has: page.getByRole('heading', { name: 'FAQ管理', exact: true }),
+  });
+  const addFaq = faq.locator('form').filter({
+    has: page.getByRole('heading', { name: 'FAQ追加', exact: true }),
+  });
+  await addFaq.getByLabel('Slug', { exact: true }).fill('mobile-faq');
+  await addFaq.getByLabel('タイトル').fill('モバイルFAQ');
+  await addFaq.getByLabel('本文').fill('試験用本文');
+  await addFaq.getByLabel('並び順').fill('3');
+  await addFaq.getByRole('button', { name: '保存', exact: true }).click();
+  const editFaq = faq.locator('form').filter({
+    has: page.getByRole('heading', { name: 'モバイルFAQ', exact: true }),
+  });
+  await editFaq.getByLabel('並び順').fill('1');
+  await editFaq.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(editFaq.getByLabel('並び順')).toHaveValue('1');
+  page.once('dialog', (dialog) => dialog.accept());
+  await editFaq.getByRole('button', { name: '削除', exact: true }).click();
+  await expect(editFaq).toHaveCount(0);
+
+  const known = page.locator('section').filter({
+    has: page.getByRole('heading', { name: '既知の不具合', exact: true }),
+  });
+  const addIssue = known.locator('form').filter({
+    has: page.getByRole('heading', { name: '既知不具合追加', exact: true }),
+  });
+  await addIssue.getByLabel('キーワード（1行に1件）').fill('起動\n停止');
+  await addIssue.getByLabel('返信文').fill('試験用返信');
+  await addIssue.getByRole('button', { name: '保存', exact: true }).click();
+  const editIssue = known.locator('form').filter({
+    has: page.getByRole('heading', { name: '起動 / 停止', exact: true }),
+  });
+  await editIssue.getByLabel('返信文').fill('編集後の返信');
+  await editIssue.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(editIssue.getByLabel('返信文')).toHaveValue('編集後の返信');
+  page.once('dialog', (dialog) => dialog.accept());
+  await editIssue.getByRole('button', { name: '削除', exact: true }).click();
+  await expect(editIssue).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test('WP5-X10 360pxで分類・検知ルールの全件保存と並び替え', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page);
+  await page.getByRole('link', { name: '問い合わせ', exact: true }).click();
+  const rules = page.locator('section').filter({
+    has: page.getByRole('heading', { name: '自動分類ルール', exact: true }),
+  });
+  await rules.getByRole('button', { name: '分類ルール追加' }).click();
+  await rules.getByRole('group', { name: '分類ルール 1' })
+    .getByLabel('キーワード（1行に1件）').fill('起動');
+  await rules.getByRole('button', { name: '分類ルール追加' }).click();
+  await rules.getByRole('group', { name: '分類ルール 2' })
+    .getByLabel('キーワード（1行に1件）').fill('停止');
+  await rules.getByRole('group', { name: '分類ルール 2' })
+    .getByRole('button', { name: '上へ' }).click();
+  page.once('dialog', (dialog) => dialog.accept());
+  await rules.getByRole('button', { name: '全件保存' }).click();
+  await expect(rules.getByRole('status')).toHaveText('保存しました');
+  await expect(rules.getByRole('group', { name: '分類ルール 1' })
+    .getByLabel('キーワード（1行に1件）')).toHaveValue('停止');
+  await rules.getByRole('group', { name: '分類ルール 2' })
+    .getByRole('button', { name: '削除' }).click();
+  page.once('dialog', (dialog) => dialog.accept());
+  await rules.getByRole('button', { name: '全件保存' }).click();
+  await expect(rules.getByRole('status')).toHaveText('保存しました');
+  await expect(rules.getByRole('group', { name: '分類ルール 2' })).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'セキュリティ', exact: true }).click();
+  const guards = page.locator('section').filter({
+    has: page.getByRole('heading', { name: '検知ルール', exact: true }),
+  });
+  await guards.getByRole('button', { name: '検知ルール追加' }).click();
+  const second = guards.getByRole('group', { name: '検知ルール 2' });
+  await second.getByLabel('種類', { exact: true }).fill('mock-event');
+  await second.getByLabel('処置', { exact: true }).fill('download_suspend_24h');
+  await second.getByRole('button', { name: '上へ' }).click();
+  page.once('dialog', (dialog) => dialog.accept());
+  await guards.getByRole('button', { name: '全件保存' }).click();
+  await expect(guards.getByRole('status')).toHaveText('保存しました');
+  const first = guards.getByRole('group', { name: '検知ルール 1' });
+  await expect(first.getByLabel('種類', { exact: true })).toHaveValue('mock-event');
+  await first.getByRole('button', { name: '削除' }).click();
+  page.once('dialog', (dialog) => dialog.accept());
+  await guards.getByRole('button', { name: '全件保存' }).click();
+  await expect(guards.getByRole('status')).toHaveText('保存しました');
+  await expect(first.getByLabel('種類', { exact: true })).not.toHaveValue('mock-event');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});

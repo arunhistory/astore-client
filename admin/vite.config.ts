@@ -8,7 +8,8 @@ function mockWorker(): Plugin {
   return {
     name: 'mock-worker',
     configureServer(server) {
-      server.middlewares.use('/admin/mockServiceWorker.js', async (_req, res, next) => {
+      server.middlewares.use('/admin/mockServiceWorker.js', async (req, res, next) => {
+        if (req.method !== 'GET' && req.method !== 'HEAD') return next();
         try {
           const content = await readFile(require.resolve('msw/mockServiceWorker.js'));
           res.setHeader('Content-Type', 'application/javascript');
@@ -25,7 +26,7 @@ function rejectMockBundle(): Plugin {
   return {
     name: 'reject-mock-bundle',
     apply: 'build',
-    generateBundle(_options, bundle) {
+    generateBundle(...[, bundle]) {
       for (const [name, output] of Object.entries(bundle)) {
         if (name.includes('mockServiceWorker'))
           this.error('モックService Workerが本番成果物に含まれています');

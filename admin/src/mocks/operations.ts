@@ -74,7 +74,10 @@ export const operationsHandlers=[
     row.handled_note=b.note;
     if(b.lift_action) {
       const user=state.users.find(u=>u.id===row.user_id);
-      if(user)user.download_suspended_until=null;
+      if (user) {
+        user.download_suspended_until = null;
+        user.recent_security_events = user.recent_security_events.map(event => event.id === row.id ? row : event);
+      }
     }
     audit(state,'handle_security',String(row.id));
     return HttpResponse.json(row);

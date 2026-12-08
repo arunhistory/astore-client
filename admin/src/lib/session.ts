@@ -1,6 +1,7 @@
 import { writable,get } from 'svelte/store';
 import { goto } from '$app/navigation';
 import { api,AdminError } from './api';
+import { needsTotpAgain } from './model';
 import type { AdminSession } from './types';
 
 export const session = writable<AdminSession>({authenticated:false,admin:null,totp_fresh_until:null});
@@ -42,7 +43,7 @@ export async function request<T>(path:string,method='GET',body?:unknown):Promise
         await expire();
         throw e;
       }
-      if (e.status!==403 || e.code!=='totp_required' || attempt>0) throw e;
+      if (!needsTotpAgain(e.status,e.code) || attempt>0) throw e;
       if (get(totpRequest)) throw Error('別の確認操作が進行中です');
       await new Promise<void>((resolve,reject)=>totpRequest.set({resolve,reject}));
     }

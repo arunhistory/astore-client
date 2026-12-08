@@ -3,7 +3,7 @@ import type { ErrorBody,Page } from '../lib/types';
 import { read,save,anonymous } from './data';
 import type { State } from './data';
 
-type Context={request:Request;params:Record<string,string|readonly string[]>};
+type Context={request:Request;params:Record<string,string|readonly string[]|undefined>};
 type Resolver=(state:State,ctx:Context)=>Response|Promise<Response>;
 const name='__Host-astore_admin_csrf';
 

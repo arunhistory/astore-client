@@ -12,8 +12,10 @@ export interface ErrorBody {
   };
 }
 
-export interface Page<T> { items: T[];
-  next_cursor: string | null; }
+export interface Page<T>  {
+  items: T[];
+  next_cursor: string | null;
+}
 
 export interface Me {
   id: UUID;
@@ -31,20 +33,21 @@ export interface Me {
   created_at: Time;
 }
 
-export interface SignupReq { email: string;
+export interface SignupReq  {
+  email: string;
   password: string;
   display_name: string;
   consents: UUID[];
-  marketing_email: boolean; }
+  marketing_email: boolean;
+}
 
-
-
-export interface SessionItem { id: UUID;
+export interface SessionItem  {
+  id: UUID;
   device_label: string;
   last_seen_at: Time;
   country: string | null;
-  current: boolean; }
-
+  current: boolean;
+}
 
 export type AgeRating = 'all' | '12' | '15' | '18';
 export type BuildStatus = 'available' | 'halted' | 'none';
@@ -85,14 +88,18 @@ export interface Product {
   owned: boolean;                      // 未ログインは false
 }
 
-export interface Media { kind: 'screenshot' | 'video';
+export interface Media  {
+  kind: 'screenshot' | 'video';
   url: string;
-  platform: Platform | null; }
+  platform: Platform | null;
+}
 
-export interface ChangelogEntry { version_name: string;
+export interface ChangelogEntry  {
+  version_name: string;
   platform: Platform;
   body: string;
-  released_at: Time; }
+  released_at: Time;
+}
 
 export interface AppDetail extends AppSummary {
   description_md: string;              // Markdown。描画は許可タグのみ（見出し・段落・リスト・強調・リンク）
@@ -104,23 +111,25 @@ export interface AppDetail extends AppSummary {
   status: 'published' | 'draft';       // draft はテスターにのみ返る
 }
 
-
 export type NoticeKind = 'new' | 'update' | 'sale' | 'incident' | 'maintenance' | 'important';
-export interface Notice { id: UUID;
+export interface Notice  {
+  id: UUID;
   kind: NoticeKind;
   title: string;
   body_md: string;
   app_slug: string | null;
-  published_at: Time; }
+  published_at: Time;
+}
 
 export type LegalKind = 'terms' | 'privacy' | 'tokushoho' | 'refund' | 'license';
-export interface LegalDoc { document_id: UUID;
+export interface LegalDoc  {
+  document_id: UUID;
   kind: LegalKind;
   version: string;
   body_md: string;
   published_at: Time;
-  requires_consent: boolean; }
-
+  requires_consent: boolean;
+}
 
 export interface LibraryItem {
   app: { slug: string;
@@ -134,15 +143,14 @@ export interface LibraryItem {
   acquired_at: Time;                   // 最初の権利取得日時
 }
 
-
 export type TicketCategory = 'bug' | 'request' | 'report' | 'account' | 'other';   // 利用者が選べるもの（第1段階）
 
-export interface Faq { slug: string;
+export interface Faq  {
+  slug: string;
   title: string;
   body_md: string;
-  app_slug: string | null; }
-
-
+  app_slug: string | null;
+}
 
 export interface TicketView {
   number: number;
@@ -154,10 +162,12 @@ export interface TicketView {
   created_at: Time }>;
 }
 
-export interface AdminSession { authenticated: boolean;
+export interface AdminSession  {
+  authenticated: boolean;
   admin: { id: UUID;
   email: string } | null;
-  totp_fresh_until: Time | null; }
+  totp_fresh_until: Time | null;
+}
 
 export interface Dashboard {
   today: { acquires: number;
@@ -251,18 +261,20 @@ export interface AdminRelease {
 }
 export type ReleaseAction = 'start_testing' | 'approve' | 'pause' | 'resume' | 'halt' | 'rollback';
 
-export interface RollbackCandidate {           // 戻し先
+export interface RollbackCandidate  {
+            // 戻し先
   release_id: UUID;
   version_name: string;
   file_present: boolean;                // true: 即時に戻る ／ false: GitHub から取り込み直し後に承認で戻る
 }
 
-
-export interface AdminUserSummary { id: UUID;
+export interface AdminUserSummary  {
+  id: UUID;
   email: string;
   display_name: string;
   status: string;
-  created_at: Time; }
+  created_at: Time;
+}
 export interface AdminUser extends AdminUserSummary {
   email_verified: boolean;
   is_tester: boolean;
@@ -286,7 +298,8 @@ export interface AdminUser extends AdminUserSummary {
   recent_security_events: SecurityEvent[];       // 最新 20 件
 }
 
-export interface AdminTicketSummary { id: UUID;
+export interface AdminTicketSummary  {
+  id: UUID;
   number: number;
   category: string;
   priority: 'low' | 'normal' | 'high';
@@ -294,19 +307,22 @@ export interface AdminTicketSummary { id: UUID;
   subject: string;
   email: string;
   app_slug: string | null;
-  updated_at: Time; }
-export interface AdminTicket extends AdminTicketSummary { user_id: UUID | null;
+  updated_at: Time;
+}
+export interface AdminTicket extends AdminTicketSummary  {
+  user_id: UUID | null;
   messages: Array<{ id: number;
   author: 'user' | 'admin' | 'system';
   body: string;
-  created_at: Time }>; }
+  created_at: Time }>;
+}
 
-
-export interface AdminNotice extends Notice { platforms: Platform[] | null;
+export interface AdminNotice extends Notice  {
+  platforms: Platform[] | null;
   owners_only: boolean;
   app_id: UUID | null;
-  publish_at: Time; }
-
+  publish_at: Time;
+}
 
 export interface SecurityEvent {
   id: number;
@@ -321,11 +337,13 @@ export interface SecurityEvent {
   handled_note: string | null;
 }
 
-export interface AuditLog { id: number;
+export interface AuditLog  {
+  id: number;
   at: Time;
   actor_type: string;
   actor_id: string | null;
   action: string;
   target_type: string | null;
   target_id: string | null;
-  detail: Record<string, unknown>; }
+  detail: Record<string, unknown>;
+}

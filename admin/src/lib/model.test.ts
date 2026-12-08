@@ -1,0 +1,15 @@
+import {it,expect} from 'vitest';
+import {releaseActions,validTotp,validReason,ticketQuery,securityQuery,auditQuery,rolloutLabel,needsTotpAgain} from './model';
+import type {ReleaseStatus,ReleaseAction} from './model';
+const cases:[string,ReleaseStatus,ReleaseAction[]][]=[['WP5-U01','imported',[]],['WP5-U02','verified',[]],['WP5-U03','rejected',[]],['WP5-U04','testing',['approve']],['WP5-U05','rolling',['pause','halt']],['WP5-U06','live',['halt']],['WP5-U07','halted',['rollback']],['WP5-U08','superseded',[]]];
+it.each(cases)('%s %s',(_id,s,a)=>expect(releaseActions(s,false)).toEqual(a));
+it('WP5-U09 TOTP未入力',()=>expect(validTotp('')).toBe(false));
+it('WP5-U10 TOTP 6桁以外',()=>{for(const s of ['12345','1234567','abcdef','１２３４５６'])expect(validTotp(s)).toBe(false)});
+it('WP5-U11 正しい形式',()=>expect(validTotp('012345')).toBe(true));
+it('WP5-U12 403で再入力',()=>{expect(needsTotpAgain(403)).toBe(true);expect(needsTotpAgain(401)).toBe(false)});
+it('WP5-U13 付与理由空',()=>expect(validReason('')).toBe(false));
+it('WP5-U14 停止理由空',()=>expect(validReason('  ')).toBe(false));
+it('WP5-U15 チケット絞り込み',()=>expect(ticketQuery('open','bug')).toBe('status=open&category=bug'));
+it('WP5-U16 セキュリティ絞り込み',()=>expect(securityQuery('high')).toBe('severity=high'));
+it('WP5-U17 監査絞り込み',()=>expect(auditQuery({actor:'a b',action:'halt',from:'',to:''})).toBe('actor=a+b&action=halt'));
+it.each([['WP5-U18',5],['WP5-U19',20],['WP5-U20',100]] as const)('%s %s%',(_id,percent)=>{expect(rolloutLabel(percent,'2026-01-01T00:00:00Z')).toEqual({progress:percent+'%',next:percent===100?'完了':'2026-01-01T00:00:00Z'})});

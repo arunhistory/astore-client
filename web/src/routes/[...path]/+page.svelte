@@ -1,27 +1,33 @@
 <script lang="ts">
  import {page} from '$app/stores';import {goto} from '$app/navigation';import {onMount} from 'svelte';
- import {api,json,ApiError} from '$lib/api';import {detectOS,buttonState,validEmail,validName,validPassword,safeReturn} from '$lib/model';
- import type {Summary,Detail,User,Build} from '$lib/model';
- let path='',query=new URLSearchParams(),apps:Summary[]=[],detail:Detail|null=null,user:User|null=null,library:any[]=[],sessions:any[]=[],error='',message='',busy=false;
+ import {api,json,ApiError,requestDeletion} from '$lib/api';import {detectOS,buttonState,validEmail,validName,validPassword,safeReturn} from '$lib/model';
+ import type {Summary,Detail,User,Build,Session,LibraryItem} from '$lib/model';
+ let path='',query=new URLSearchParams(),apps:Summary[]=[],detail:Detail|null=null,user:User|null=null,library:LibraryItem[]=[],sessions:Session[]=[],error='',message='',busy=false;
  let email='',password='',name='',terms=false,privacy=false,marketing=false,reauth='',newEmail='',newPassword='',q='',genre='',os='',price='',subject='',body='',category='other',number='';
  let preferred=detectOS(typeof navigator==='undefined'?'':navigator.userAgent);
- let mounted=false;let generation=0;
+ let mounted=false;let generation=0;let confirmDelete=false;let deletePending=false;let appSlug='';
  onMount(()=>{mounted=true;});
  $: if(mounted){void load($page.url.pathname,$page.url.search);}
  async function request<T>(url:string,init?:RequestInit){return api<T>(url,init,{onRetry:s=>message='混雑しています。'+s+'秒後に自動で再試行します'});}
- async function load(p:string,s:string){const seq=++generation;path=p;query=new URLSearchParams(s);error='';message='';detail=null;apps=[];library=[];sessions=[];try{
+ async function load(p:string,s:string){const seq=++generation;path=p;query=new URLSearchParams(s);error='';message='';detail=null;apps=[];library=[];sessions=[];confirmDelete=false;deletePending=false;reauth='';try{
  const me=await request<User>('/v1/me').catch(e=>{if(e instanceof ApiError&&e.status===401)return null;throw e;});if(seq!==generation)return;user=me;
+ if(p==='/contact'){appSlug=query.get('app')??'';}
  if(p==='/'||p==='/apps'){q=query.get('q')??'';genre=query.get('genre')??'';os=query.get('os')??'';price=query.get('price')??'';const rows=await request<Summary[]>('/v1/apps?'+new URLSearchParams({q,genre,os,price}));if(seq===generation)apps=rows;}
  else if(p.startsWith('/apps/')){const d=await request<Detail>('/v1/apps/'+encodeURIComponent(p.split('/')[2]));if(seq===generation)detail=d;}
  else if(p==='/verify'){await request('/v1/auth/verify-email',json('POST',{token:query.get('token')}));message='メール確認が完了しました';}
- else if(p==='/library'||p==='/account'){if(!user){await goto('/login?return_to='+encodeURIComponent(p));return;}if(p==='/library')library=await request<any[]>('/v1/library');else{name=user.display_name;marketing=user.marketing_email;sessions=await request<any[]>('/v1/me/sessions');}}
+ else if(p==='/library'||p==='/account'){if(!user){await goto('/login?return_to='+encodeURIComponent(p));return;}if(p==='/library'){const rows=await request<LibraryItem[]>('/v1/library');if(seq===generation)library=rows;}else{name=user.display_name;marketing=user.marketing_email;{const rows=await request<Session[]>('/v1/me/sessions');if(seq===generation)sessions=rows;}}}
  }catch(e){if(seq===generation)error=e instanceof Error?e.message:'通信エラー';}}
  async function run(fn:()=>Promise<void>){if(busy)return;busy=true;error='';message='';try{await fn();}catch(e){error=e instanceof Error?e.message:'通信エラー';}finally{busy=false;}}
- async function login(){await request('/v1/auth/login',json('POST',{email,password}));password='';await goto(safeReturn(query.get('return_to')));}
+ async function login(){try{await request('/v1/auth/login',json('POST',{email,password}));message='';await goto(safeReturn(query.get('return_to')));}finally{password='';}}
  async function signup(){if(!validEmail(email)||!validName(name)||!validPassword(password)||!terms||!privacy){error='入力内容を確認してください';return;}/* TODO: 規約IDの応答形式確定後に送信 */message='規約IDのAPI仕様確定待ちです';}
- async function acquire(){if(!detail)return;if(!user){await goto('/login?return_to='+encodeURIComponent(path));return;}await request('/v1/acquire',json('POST',{product_id:detail.products.find(p=>p.price_jpy===0)?.id}));detail=await request<Detail>('/v1/apps/'+detail.slug);}
+ async function acquire(platform:string){if(!detail)return;if(!user){await goto('/login?return_to='+encodeURIComponent(path));return;}if(!user.email_verified)throw Error('メールアドレスの確認が必要です');const product=detail.products.find(p=>p.price_jpy===0&&p.platforms.includes(platform));if(!product)throw Error('対象の無料商品がありません');await request('/v1/acquire',json('POST',{product_id:product.id}));detail=await request<Detail>('/v1/apps/'+detail.slug);}
  function state(b:Build){const product=detail?.products.find(p=>p.platforms.includes(b.platform));return buttonState({loggedIn:!!user,owned:!!product?.owned,free:product?.price_jpy===0,available:b.available,supported:true});}
- async function reauthenticate(){await request('/v1/auth/reauth',json('POST',{password:reauth}));reauth='';}
+ async function reauthenticate(){const pw=reauth;reauth='';if(!pw)throw Error('再認証パスワードを入力してください');await request('/v1/auth/reauth',json('POST',{password:pw}));}
+ async function reserveDeletion(){if(!confirmDelete||!user?.has_password)return;const pw=reauth;reauth='';confirmDelete=false;await requestDeletion(pw);deletePending=true;message='アカウント削除を予約しました。30日以内のログインで取り消せます。';/* TODO: API仕様に取消期限のJSONフィールドが確定したら表示する */}
+ async function cancelDeletion(){await request('/v1/me/delete/cancel',json('POST'));deletePending=false;message='削除予約を取り消しました';}
+ async function unlink(provider:string){if(!user||!user.identities.includes(provider)||(!user.has_password&&user.identities.length<=1))return;await reauthenticate();await request('/v1/me/identities/'+encodeURIComponent(provider),json('DELETE'));user=await request<User>('/v1/me');message='連携を解除しました';}
+ async function suggest(){if(!subject.trim()||!body.trim()||[...body].length>4000)throw Error('件名と本文を確認してください');await request('/v1/support/suggest',json('POST',{subject,body,...(appSlug?{app_slug:appSlug}:{})}));/* TODO: FAQ候補の応答形式確定後に候補を提示し、未解決の場合のみ送信 */message='FAQ候補の表示形式確定待ちです';}
+
 </script>
 <svelte:head><title>A Store</title></svelte:head>
 {#if message}<p role="status">{message}</p>{/if}{#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -35,7 +41,7 @@
  {#if !detail.builds.some(b=>b.platform===preferred)}<p>この OS には未対応</p>{/if}
  {#each [...detail.builds].sort((a,b)=>Number(b.platform===preferred)-Number(a.platform===preferred)) as build}
  <article><h2>{build.platform}</h2><p>バージョン {build.version_name} · {build.size_bytes} bytes</p><p>動作環境 {build.min_os} / 更新日 {build.updated_at}</p><p>必要な権限 {build.permissions.join('、')}</p><p>SHA-256: {build.sha256}</p>
- {#if state(build)==='login'||state(build)==='acquire'}<button disabled={busy} on:click={()=>run(acquire)}>入手する</button>
+ {#if state(build)==='login'||state(build)==='acquire'}<button disabled={busy} on:click={()=>run(()=>acquire(build.platform))}>入手する</button>
  {:else if state(build)==='download'}<button disabled>ダウンロード（{build.platform}）</button><p>ダウンロードIDのAPI仕様確定待ち</p>
  {:else if state(build)==='halted'}<button disabled>現在配信を停止しています</button>{:else}<button disabled>購入機能は後日対応</button>{/if}
  {#if build.platform==='android'}<details><summary>Android インストール手順</summary><p>信頼できる配布元であることを確認し、必要な場合だけブラウザに「不明なアプリのインストール」を許可してください。終了後は許可を解除してください。</p></details>{:else if build.platform==='windows'}<details><summary>Windows SmartScreen</summary><p>配布元と SHA-256 を確認してください。信頼できる場合のみ「詳細情報」から実行を選択できます。</p></details>{/if}
@@ -52,12 +58,13 @@
 {:else if path==='/account'&&user}
  <h1>アカウント設定</h1><p>{user.email} / {user.email_verified?'確認済み':'未確認'}</p>{#if !user.email_verified}<button on:click={()=>run(async()=>{await request('/v1/auth/resend-verification',json('POST'));message='確認メールを再送しました';})}>確認メール再送</button>{/if}
  <form on:submit|preventDefault={()=>run(async()=>{if(!validName(name))throw Error('表示名を確認してください');await request('/v1/me',json('PATCH',{display_name:name,marketing_email:marketing}));message='保存しました';})}><label>表示名<input bind:value={name}></label><label><input type="checkbox" bind:checked={marketing}>宣伝メールを受け取る</label><button>保存</button></form>
- <section><h2>端末・セッション</h2>{#each sessions as session}<p>{session.device_label} {session.country} {session.last_seen_at} {session.current?'現在の端末':''}<button on:click={()=>run(async()=>{await request('/v1/me/sessions/'+session.id,json('DELETE'));sessions=await request<any[]>('/v1/me/sessions');})}>ログアウト</button></p>{/each}<button on:click={()=>run(async()=>{await request('/v1/me/sessions/revoke-others',json('POST'));sessions=await request<any[]>('/v1/me/sessions');})}>他のすべてからログアウト</button></section>
- <section><h2>重要操作</h2><label>再認証パスワード<input type="password" bind:value={reauth}></label><label>新メール<input type="email" bind:value={newEmail}></label><button on:click={()=>run(async()=>{await reauthenticate();await request('/v1/me/email',json('POST',{new_email:newEmail}));message='確認メールを送信しました';})}>メール変更</button><label>新パスワード<input type="password" bind:value={newPassword}></label><button on:click={()=>run(async()=>{if(!validPassword(newPassword))throw Error('パスワードは10〜128文字です');await reauthenticate();await request('/v1/me/password',json('POST',{new_password:newPassword}));newPassword='';message='変更しました';})}>パスワード変更</button><p>削除予約：応答形式の確定待ち（30日間の猶予）</p></section>
- <button on:click={()=>run(async()=>{await request('/v1/auth/logout',json('POST'));await goto('/');})}>ログアウト</button>
+ <section><h2>端末・セッション</h2>{#each sessions as session}<p>{session.device_label} {session.country} {session.last_seen_at} {session.current?'現在の端末':''}<button on:click={()=>run(async()=>{await request('/v1/me/sessions/'+encodeURIComponent(session.id),json('DELETE'));sessions=await request<Session[]>('/v1/me/sessions');})}>ログアウト</button></p>{/each}<button on:click={()=>run(async()=>{await request('/v1/me/sessions/revoke-others',json('POST'));sessions=await request<Session[]>('/v1/me/sessions');})}>他のすべてからログアウト</button></section>
+ <section><h2>重要操作</h2><label>再認証パスワード<input type="password" bind:value={reauth}></label><label>新メール<input type="email" bind:value={newEmail}></label><button on:click={()=>run(async()=>{if(!validEmail(newEmail))throw Error('メールアドレスを確認してください');await reauthenticate();await request('/v1/me/email',json('POST',{new_email:newEmail}));message='確認メールを送信しました';})}>メール変更</button><label>新パスワード<input type="password" bind:value={newPassword}></label><button on:click={()=>run(async()=>{if(!validPassword(newPassword))throw Error('パスワードは10〜128文字です');await reauthenticate();await request('/v1/me/password',json('POST',{new_password:newPassword}));newPassword='';message='変更しました';})}>パスワード変更</button><h3>アカウント削除</h3><p>削除予約から30日間は取り消せます。猶予期間中にログインすると取消になります。</p>{#if user.has_password}{#if !deletePending}<label><input type="checkbox" bind:checked={confirmDelete}>削除予約の内容を確認しました</label><button disabled={busy||!confirmDelete||!reauth} on:click={()=>run(reserveDeletion)}>削除を予約する</button>{:else}<button disabled={busy} on:click={()=>run(cancelDeletion)}>削除予約を取り消す</button>{/if}{:else}<p>Google再認証の契約確定待ちです。</p>{/if}
+ <h3>外部アカウント連携</h3>{#each user.identities as provider}<p>{provider} <button disabled={busy||!user.has_password||!reauth||(!user.has_password&&user.identities.length<=1)} on:click={()=>run(()=>unlink(provider))}>連携解除</button></p>{/each}{#if !user.identities.includes('google')}<p>Google連携追加：再認証・302遷移の仕様確定待ち</p>{/if}</section>
+ <button disabled={busy} on:click={()=>run(async()=>{await request('/v1/auth/logout',json('POST'));await goto('/');})}>ログアウト</button>
 {:else if path.startsWith('/notices')}<h1>お知らせ</h1><p>一覧・詳細の応答形式確定待ち</p>
 {:else if path.startsWith('/help')}<h1>FAQ・ヘルプ</h1><p>FAQの応答形式確定待ち</p><a href="/contact">お問い合わせ</a>
 {:else if path.startsWith('/legal/')}<h1>規約</h1><p>規約本文・版・IDの応答形式確定待ち</p>
 {:else if path==='/contact'}
- <h1>お問い合わせ</h1><form on:submit|preventDefault={()=>{message='FAQ候補の応答形式確定待ちです';}}><label>種別<select bind:value={category}><option value="other">その他</option><option value="bug">不具合報告</option><option value="request">機能要望</option><option value="report">通報</option><option value="account">アカウント</option></select></label>{#if !user}<label>メール<input type="email" bind:value={email} required></label>{/if}<label>件名<input bind:value={subject} required></label><label>本文<textarea bind:value={body} maxlength="4000" required></textarea></label><button>FAQ候補を確認</button></form><form on:submit|preventDefault={()=>run(async()=>{await request('/v1/support/tickets/'+encodeURIComponent(number)+'/messages',json('POST',{body}));message='追記しました';})}><label>チケット番号<input bind:value={number} required></label><button disabled={!user}>追記</button></form>
+ <h1>お問い合わせ</h1><form on:submit|preventDefault={()=>run(suggest)}><label>種別<select bind:value={category}><option value="other">その他</option><option value="bug">不具合報告</option><option value="request">機能要望</option><option value="report">通報</option><option value="account">アカウント</option></select></label>{#if !user}<label>メール<input type="email" bind:value={email} required></label>{/if}<label>対象アプリ（任意）<input bind:value={appSlug}></label><label>件名<input bind:value={subject} required></label><label>本文<textarea bind:value={body} maxlength="4000" required></textarea></label><button disabled={busy}>FAQ候補を確認</button></form><form on:submit|preventDefault={()=>run(async()=>{await request('/v1/support/tickets/'+encodeURIComponent(number)+'/messages',json('POST',{body}));message='追記しました';})}><label>チケット番号<input bind:value={number} required></label><button disabled={!user}>追記</button></form>
 {:else if path}<h1>ページがありません</h1>{/if}

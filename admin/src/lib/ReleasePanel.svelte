@@ -1,7 +1,7 @@
 <script lang="ts">
  import {releaseActions,actionNames,rolloutLabel} from './model';import type {ReleaseAction,ReleaseStatus} from './model';
  // 画面内部モデル。APIのJSON形式とは独立している。
- export type ReleaseView={id:string;status:ReleaseStatus;name:string;platform:string;paused?:boolean;percent:5|20|100|null;nextAt:string|null;rejectReason?:string;restoreAvailable?:boolean};
+ type ReleaseView={id:string;status:ReleaseStatus;name:string;platform:string;paused?:boolean;percent:5|20|100|null;nextAt:string|null;rejectReason?:string;restoreAvailable?:boolean};
  export let releases:ReleaseView[]=[];export let busy=false;export let unavailable=false;export let execute:(id:string,action:ReleaseAction)=>void;
  let selectedId='';$: selected=releases.find(r=>r.id===selectedId);
  $: buttons=selected?releaseActions(selected.status,selected.paused).filter(a=>a!=='rollback'||selected?.restoreAvailable===true):[];

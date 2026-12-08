@@ -1,6 +1,30 @@
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
+import type { Plugin } from 'vite';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-export default defineConfig(({mode})=>({plugins:[sveltekit(),...(mode==='mock'?[{name:'mock-worker',configureServer(server:any){server.middlewares.use('/admin/mockServiceWorker.js',async (_req:any,res:any,next:any)=>{try{const worker=await readFile(require.resolve('msw/mockServiceWorker.js'));res.setHeader('Content-Type','application/javascript');res.end(worker);}catch(e){next(e);}});}}]:[])],test:{include:['src/**/*.test.ts']}}));
+function mockWorker():Plugin{
+ return {name:'mock-worker',configureServer(server){
+  server.middlewares.use('/admin/mockServiceWorker.js',async (_req,res,next)=>{
+   try{const content=await readFile(require.resolve('msw/mockServiceWorker.js'));res.setHeader('Content-Type','application/javascript');res.setHeader('Cache-Control','no-store');res.end(content);}catch(e){next(e);}
+  });
+ }};
+}
+function rejectMockBundle():Plugin{
+ return {name:'reject-mock-bundle',apply:'build',generateBundle(_options,bundle){
+  for(const [name,output] of Object.entries(bundle)){
+   if(name.includes('mockServiceWorker'))this.error('モックService Workerが本番成果物に含まれています');
+   if(output.type==='chunk'){
+    for(const id of Object.keys(output.modules)){
+     const path=id.replace(/\\/g,'/');
+     if(path.includes('/src/mocks/')||path.includes('/node_modules/msw/')||path.includes('/node_modules/@mswjs/'))this.error('モックモジュールが本番成果物に含まれています: '+path);
+    }
+   }
+  }
+ }};
+}
+export default defineConfig(({mode,command})=>{
+ if(command==='build'&&mode==='mock')throw new Error('mockモードでは配布用ビルドを作成できません');
+ return {plugins:[sveltekit(),...(mode==='mock'?[mockWorker()]:[rejectMockBundle()])],test:{include:['src/**/*.test.ts']}};
+});

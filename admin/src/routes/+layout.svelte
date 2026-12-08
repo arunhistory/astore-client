@@ -1,18 +1,21 @@
 <script lang="ts">
   import '../style.css';
-  import { session,totpRequest } from '$lib/session';
+  import { session, totpRequest } from '$lib/session';
   import { api } from '$lib/api';
   import { goto } from '$app/navigation';
   import TotpDialog from '$lib/TotpDialog.svelte';
-  let error='';
+  let error = '';
   async function logout() {
     try {
-      await api('/admin/v1/logout','POST');
-      session.set({authenticated:false,admin:null,totp_fresh_until:null});
+      await api('/admin/v1/logout', 'POST');
+      session.set({ authenticated: false, admin: null, totp_fresh_until: null });
       await goto('/admin/login');
-    } catch(e) { error=e instanceof Error?e.message:'通信エラー'; }
+    } catch (e) {
+      error = e instanceof Error ? e.message : '通信エラー';
+    }
   }
 </script>
+
 <header>
   <strong>A Store 管理コンソール</strong>
   {#if $session.authenticated}
@@ -26,5 +29,7 @@
     <button on:click={logout}>ログアウト</button>
   {/if}
 </header>
-<main>{#if error}<p role="alert">{error}</p>{/if}<slot /></main>
+<main>
+  {#if error}<p role="alert">{error}</p>{/if}<slot />
+</main>
 {#if $totpRequest}<TotpDialog />{/if}

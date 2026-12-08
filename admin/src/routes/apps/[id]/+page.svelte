@@ -1,43 +1,60 @@
 <script lang="ts">
-  import { request,errorMessage } from '$lib/session';
+  import { request, errorMessage } from '$lib/session';
   import AppMedia from '$lib/AppMedia.svelte';
-  import type { AdminApp,AdminAppInput,Platform } from '$lib/types';
+  import type { AdminApp, AdminAppInput, Platform } from '$lib/types';
   import type { PageData } from './$types';
-  export let data:PageData;
-  let app=data.result;
-  let certPlatform:Platform='android';
-  let certHash='';
-  let certNote='';
-  let busy=false;
-  let error='';
-  let message='';
-  async function send(path:string,method:string,body:unknown) {
-    if(busy)return;
-    busy=true;
-    error='';
-    message='';
+  export let data: PageData;
+  let app = data.result;
+  let certPlatform: Platform = 'android';
+  let certHash = '';
+  let certNote = '';
+  let busy = false;
+  let error = '';
+  let message = '';
+  async function send(path: string, method: string, body: unknown) {
+    if (busy) return;
+    busy = true;
+    error = '';
+    message = '';
     try {
-      app=await request<AdminApp>('/admin/v1/apps/'+app.id+path,method,body);
-      message='保存しました';
-    } catch(e){error=errorMessage(e);} finally {busy=false;}
+      app = await request<AdminApp>('/admin/v1/apps/' + app.id + path, method, body);
+      message = '保存しました';
+    } catch (e) {
+      error = errorMessage(e);
+    } finally {
+      busy = false;
+    }
   }
   function save() {
-    const input:AdminAppInput={
-      slug:app.slug,name:app.name,summary:app.summary,description_md:app.description_md,
-      genre:app.genre,age_rating:app.age_rating,status:app.status,github_repo:app.github_repo||null,
-      auto_import:app.auto_import,android_package:app.android_package||null,
-      featured_rank:app.featured_rank,min_supported:app.min_supported,
+    const input: AdminAppInput = {
+      slug: app.slug,
+      name: app.name,
+      summary: app.summary,
+      description_md: app.description_md,
+      genre: app.genre,
+      age_rating: app.age_rating,
+      status: app.status,
+      github_repo: app.github_repo || null,
+      auto_import: app.auto_import,
+      android_package: app.android_package || null,
+      featured_rank: app.featured_rank,
+      min_supported: app.min_supported,
     };
-    return send('','PATCH',input);
+    return send('', 'PATCH', input);
   }
   function addCert() {
-    if(!/^[0-9a-f]{64}$/.test(certHash))return;
-    return send('/signing-certs','PUT',{items:[...app.signing_certs,
-      {platform:certPlatform,cert_sha256:certHash,...(certNote ? {note:certNote} : {})}]});
+    if (!/^[0-9a-f]{64}$/.test(certHash)) return;
+    return send('/signing-certs', 'PUT', {
+      items: [
+        ...app.signing_certs,
+        { platform: certPlatform, cert_sha256: certHash, ...(certNote ? { note: certNote } : {}) },
+      ],
+    });
   }
 </script>
+
 <h1>アプリ編集：{app.name}</h1>
-<a href={'/admin/apps/'+app.id+'/releases'}>リリース管理</a>
+<a href={'/admin/apps/' + app.id + '/releases'}>リリース管理</a>
 {#if error}<p role="alert">{error}</p>{/if}
 {#if message}<p role="status">{message}</p>{/if}
 <form on:submit|preventDefault={save}>
@@ -46,22 +63,62 @@
   <label>概要<textarea bind:value={app.summary}></textarea></label>
   <label>詳細Markdown<textarea bind:value={app.description_md}></textarea></label>
   <label>ジャンル<input bind:value={app.genre} required /></label>
-  <label>年齢区分<select bind:value={app.age_rating}>{#each ['all','12','15','18'] as age}<option value={age}>{age}</option>{/each}</select></label>
-  <label>公開状態<select bind:value={app.status}>{#each ['draft','published','hidden'] as status}<option value={status}>{status}</option>{/each}</select></label>
+  <label
+    >年齢区分<select bind:value={app.age_rating}
+      >{#each ['all', '12', '15', '18'] as age}<option value={age}>{age}</option>{/each}</select
+    ></label
+  >
+  <label
+    >公開状態<select bind:value={app.status}
+      >{#each ['draft', 'published', 'hidden'] as status}<option value={status}>{status}</option
+        >{/each}</select
+    ></label
+  >
   <label>GitHubリポジトリ<input bind:value={app.github_repo} /></label>
   <label><input type="checkbox" bind:checked={app.auto_import} />自動取込</label>
   <label>Androidパッケージ<input bind:value={app.android_package} /></label>
   <label>特集順位<input type="number" bind:value={app.featured_rank} /></label>
-  <label>Android 最低対応版コード<input type="number" min="1" bind:value={app.min_supported.android} /></label>
-  <label>Windows 最低対応版コード<input type="number" min="1" bind:value={app.min_supported.windows} /></label>
+  <label
+    >Android 最低対応版コード<input
+      type="number"
+      min="1"
+      bind:value={app.min_supported.android}
+    /></label
+  >
+  <label
+    >Windows 最低対応版コード<input
+      type="number"
+      min="1"
+      bind:value={app.min_supported.windows}
+    /></label
+  >
   <button disabled={busy}>保存</button>
 </form>
 <AppMedia bind:app />
-<section><h2>署名証明書</h2>
-  {#each app.signing_certs as cert,i}<p>{cert.platform} / {cert.cert_sha256} / {cert.note??''}</p>
-    <button disabled={busy} on:click={()=>send('/signing-certs','PUT',{items:app.signing_certs.filter((_,j)=>i!==j).map(({platform,cert_sha256,note})=>({platform,cert_sha256,...(note?{note}:{})}))})}>削除</button>{/each}
-  <label>OS<select bind:value={certPlatform}><option value="android">Android</option><option value="windows">Windows</option></select></label>
+<section>
+  <h2>署名証明書</h2>
+  {#each app.signing_certs as cert, i}<p>
+      {cert.platform} / {cert.cert_sha256} / {cert.note ?? ''}
+    </p>
+    <button
+      disabled={busy}
+      on:click={() =>
+        send('/signing-certs', 'PUT', {
+          items: app.signing_certs
+            .filter((_, j) => i !== j)
+            .map(({ platform, cert_sha256, note }) => ({
+              platform,
+              cert_sha256,
+              ...(note ? { note } : {}),
+            })),
+        })}>削除</button
+    >{/each}
+  <label
+    >OS<select bind:value={certPlatform}
+      ><option value="android">Android</option><option value="windows">Windows</option></select
+    ></label
+  >
   <label>SHA-256<input bind:value={certHash} /></label>
   <label>備考<input bind:value={certNote} /></label>
-  <button disabled={busy||!/^[0-9a-f]{64}$/.test(certHash)} on:click={addCert}>証明書登録</button>
+  <button disabled={busy || !/^[0-9a-f]{64}$/.test(certHash)} on:click={addCert}>証明書登録</button>
 </section>

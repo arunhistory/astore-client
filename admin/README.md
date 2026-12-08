@@ -15,7 +15,7 @@ npm run build
 ```
 
 開発は `npm run dev`（mockモード）を実行し、
- /admin/login を開きます。
+/admin/login を開きます。
 本番ビルドは `npm run build` の通常モードを使用し、mockモードのビルドは拒否します。
 モックのバンドル混入を検出した場合にもビルドを拒否します。
 

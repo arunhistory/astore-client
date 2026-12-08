@@ -6,7 +6,9 @@ body {
   margin: 0;
   color: #182331;
   background: #f4f6fa;
-  font: 16px/1.6 system-ui, sans-serif;
+  font:
+    16px/1.6 system-ui,
+    sans-serif;
 }
 
 header,

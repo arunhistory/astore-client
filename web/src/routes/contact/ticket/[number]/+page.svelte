@@ -4,21 +4,27 @@
   import type { TicketView } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
-  $: ticket = data.ticket;
+  let update: { source: PageData; value: TicketView } | null = null;
+  $: ticket = update?.source === data ? update.value : data.ticket;
   let body = '';
   let error = '';
   let busy = false;
   async function send() {
+    if (busy) return;
     busy = true;
+    const source = data;
     try {
-      ticket = await request<TicketView>(
+      const value = await request<TicketView>(
         '/v1/support/tickets/' + ticket.number + '/messages',
         json('POST', {
           body,
           ...(data.key ? { key: data.key } : {}),
         }),
       );
-      body = '';
+      if (source === data) {
+        update = { source, value };
+        body = '';
+      }
     } catch (e) {
       error = errorMessage(e);
     } finally {
@@ -30,7 +36,7 @@
 <h1>チケット {ticket.number}</h1>
 <h2>{ticket.subject}</h2>
 <p>{ticket.status}</p>
-{#each ticket.messages as message}
+{#each ticket.messages as message, i (i)}
   <article>
     <p>{message.author} / {message.created_at}</p>
     <p>{message.body}</p>

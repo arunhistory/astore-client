@@ -34,7 +34,7 @@ export function safeReturn(value: string | null): string {
     !value ||
     !value.startsWith('/') ||
     value.startsWith('//') ||
-    /[\\\u0000-\u0020\u007f]/.test(value)
+    hasUnsafePathChar(value)
   ) {
     return '/';
   }
@@ -43,4 +43,11 @@ export function safeReturn(value: string | null): string {
 export function validateDownloadURL(value: string): string {
   if (!/^\/dl\/[A-Za-z0-9_-]+$/.test(value)) throw Error('ダウンロードURLが不正です');
   return value;
+}
+
+export function hasUnsafePathChar(value: string) {
+  return Array.from(value).some((char) => {
+    const code = char.charCodeAt(0);
+    return code <= 32 || code === 127 || code === 92;
+  });
 }

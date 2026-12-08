@@ -11,7 +11,7 @@
 <h2>新着</h2>
 <AppCards items={data.catalog.new_arrivals} />
 <h2>お知らせ</h2>
-{#each data.notices.items as item}
+{#each data.notices.items as item (item.id)}
   <p><a href={'/notices/' + item.id}>{item.title}</a></p>
 {/each}
 <a href="/notices">すべてのお知らせ</a>

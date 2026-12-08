@@ -8,9 +8,20 @@
   import type { AppDetail, Build, ChangelogEntry, Page, Product, Me } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
-  $: app = data.app;
-  $: history = app.changelog;
-  let cursor: string | null | undefined;
+  let detailOverride: { source: AppDetail; value: AppDetail } | null = null;
+  let historyOverride: {
+    source: AppDetail;
+    items: ChangelogEntry[];
+    cursor: string | null;
+  } | null = null;
+  $: app = detailOverride?.source === data.app ? detailOverride.value : data.app;
+  $: history = historyOverride?.source === data.app ? historyOverride.items : app.changelog;
+  $: cursor = historyOverride?.source === data.app ? historyOverride.cursor : undefined;
+  $: genreName = data.genres.find((genre) => genre.id === app.genre)?.name ?? app.genre;
+  $: builds = [...app.builds].sort(
+    (a, b) => Number(b.platform === preferred) - Number(a.platform === preferred),
+  );
+  let loadingHistory = false;
   let busy = false;
   let error = '';
   const preferred = detectOS(navigator.userAgent);
@@ -28,8 +39,11 @@
     });
   }
   async function reload(platform: Build['platform']) {
-    app = await request<AppDetail>('/v1/apps/' + app.slug);
-    return app.builds.find((b) => b.platform === platform);
+    const source = data.app;
+    const value = await request<AppDetail>('/v1/apps/' + app.slug);
+    if (source !== data.app) return undefined;
+    detailOverride = { source, value };
+    return value.builds.find((b) => b.platform === platform);
   }
   async function acquire(b: Build) {
     if (!$me) {
@@ -53,27 +67,33 @@
     }
   }
   async function more() {
+    if (loadingHistory) return;
+    loadingHistory = true;
+    const source = data.app;
     try {
       const result = await request<Page<ChangelogEntry>>(
         '/v1/apps/' + app.slug + '/changelog?' + new URLSearchParams(cursor ? { cursor } : {}),
       );
+      if (source !== data.app) return;
       const keys = new Set(history.map((x) => x.platform + ':' + x.version_name));
-      history = [
+      const items = [
         ...history,
         ...result.items.filter((x) => !keys.has(x.platform + ':' + x.version_name)),
       ];
-      cursor = result.next_cursor;
+      historyOverride = { source, items, cursor: result.next_cursor };
     } catch (e) {
       error = errorMessage(e);
+    } finally {
+      loadingHistory = false;
     }
   }
 </script>
 
 <h1>{app.name}</h1>
 {#if app.icon_url}<img src={app.icon_url} alt={app.name + 'のアイコン'} />{/if}
-<p>{app.summary} · {app.genre} · 年齢区分 {app.age_rating}</p>
+<p>{app.summary} · {genreName} · 年齢区分 {app.age_rating}</p>
 <Markdown body={app.description_md} />
-{#each app.media as media}
+{#each app.media as media, i (i)}
   {#if media.kind === 'screenshot'}
     <img src={media.url} alt={app.name + 'のスクリーンショット'} />
   {:else if /^https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]+$/.test(media.url)}
@@ -84,20 +104,21 @@
 {#if !app.builds.some((b) => b.platform === preferred && b.status !== 'none')}
   <p>この OS には未対応</p>
 {/if}
-{#each [...app.builds].sort((a, b) => Number(b.platform === preferred) - Number(a.platform === preferred)) as build (build.platform)}
+{#each builds as build (build.platform)}
+  {@const button = state(build, app.products, $me)}
   <article>
     <h2>{build.platform}</h2>
     <p>バージョン {build.version_name ?? '—'} · {build.size_bytes ?? '—'} bytes</p>
     <p>動作環境 {build.min_os ?? '—'} / 更新日 {build.updated_at ?? '—'}</p>
     <p>必要な権限 {build.permissions.join('、')} / {build.channel ?? '—'}</p>
     <p>SHA-256: {build.sha256 ?? '—'}</p>
-    {#if state(build, app.products, $me) === 'login' || state(build, app.products, $me) === 'acquire'}
+    {#if button === 'login' || button === 'acquire'}
       <button disabled={busy} on:click={() => acquire(build)}>入手する</button>
-    {:else if state(build, app.products, $me) === 'download'}
+    {:else if button === 'download'}
       <Download {build} reload={() => reload(build.platform)} />
-    {:else if state(build, app.products, $me) === 'unsupported'}
+    {:else if button === 'unsupported'}
       <button disabled>この OS には未対応</button>
-    {:else if state(build, app.products, $me) === 'halted'}
+    {:else if button === 'halted'}
       <button disabled>現在配信を停止しています</button>
     {:else}
       <button disabled
@@ -108,12 +129,12 @@
   </article>
 {/each}
 <h2>更新履歴</h2>
-{#each history as entry}
+{#each history as entry (entry.platform + ':' + entry.version_name)}
   <article>
     <h3>{entry.version_name} / {entry.platform}</h3>
     <p>{entry.released_at}</p>
     <Markdown body={entry.body} />
   </article>
 {/each}
-{#if cursor !== null}<button on:click={more}>もっと見る</button>{/if}
+{#if cursor !== null}<button disabled={loadingHistory} on:click={more}>もっと見る</button>{/if}
 {#if app.help_url}<a href={app.help_url}>アプリのヘルプ</a>{/if}

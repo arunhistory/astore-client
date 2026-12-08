@@ -95,7 +95,7 @@
   </form>
   <section>
     <h2>端末・セッション</h2>
-    {#each sessions as session}
+    {#each sessions as session (session.id)}
       <p>{session.device_label} / {session.country ?? '不明'} / {session.last_seen_at}</p>
       {#if session.current}<p>現在の端末</p>{/if}
       <button
@@ -202,7 +202,7 @@
   {#if $me.consent_required.length}
     <section>
       <h2>規約の再同意</h2>
-      {#each data.docs as doc}
+      {#each data.docs as doc (doc.document_id)}
         <Markdown body={doc.body_md} />
         <label
           ><input

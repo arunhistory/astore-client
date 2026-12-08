@@ -4,10 +4,14 @@
   import type { LibraryItem, Platform } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
-  $: items = data.library;
+  let update: { source: PageData; value: LibraryItem[] } | null = null;
+  $: items = update?.source === data ? update.value : data.library;
   async function reload(slug: string, platform: Platform) {
-    items = (await request<{ items: LibraryItem[] }>('/v1/library')).items;
-    return items
+    const source = data;
+    const value = (await request<{ items: LibraryItem[] }>('/v1/library')).items;
+    if (source !== data) return undefined;
+    update = { source, value };
+    return value
       .find((item) => item.app.slug === slug)
       ?.builds.find((b) => b.platform === platform);
   }
@@ -18,7 +22,7 @@
   <article>
     <h2><a href={'/apps/' + item.app.slug}>{item.app.name}</a></h2>
     <p>取得日 {item.acquired_at}</p>
-    {#each item.builds as build}
+    {#each item.builds as build (build.platform)}
       <p>{build.platform} {build.version_name ?? '—'}</p>
       {#if build.status === 'available'}<Download
           {build}

@@ -1,5 +1,5 @@
 import type { ErrorBody, DownloadTicket } from './types';
-import { validateDownloadURL } from './model';
+import { hasUnsafePathChar, validateDownloadURL } from './model';
 
 export class ApiError extends Error {
   constructor(
@@ -31,7 +31,7 @@ type Options = {
 export async function api<T>(path: string, init: RequestInit = {}, opts: Options = {}): Promise<T> {
   if (
     !path.startsWith('/v1/') ||
-    /[\\\u0000-\u0020\u007f]/.test(path) ||
+    hasUnsafePathChar(path) ||
     !new URL(path, 'https://astore.invalid').pathname.startsWith('/v1/')
   ) {
     throw new Error('APIパスが不正です');

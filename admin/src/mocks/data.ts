@@ -44,7 +44,7 @@ const current:AdminRelease={
 };
 const previous:AdminRelease={
   ...newRelease(appId,'android','1.0.0',1),id:previousId,state:'superseded',
-  github_tag:'v1.0.0',files:[{...file,id:id(21)}],import_job:null,live_at:now(),actions:[],
+  github_tag:'v1.0.0',files:[{...file,id:id(21),status:'deleted'}],import_job:null,live_at:now(),actions:[],
 };
 const event:SecurityEvent={
   id:1,at:now(),kind:'download_ips',severity:'high',user_id:userId,ip:null,detail:{count:11},

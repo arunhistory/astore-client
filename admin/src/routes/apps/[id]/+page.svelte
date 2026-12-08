@@ -33,7 +33,7 @@
   function addCert() {
     if(!/^[0-9a-f]{64}$/.test(certHash))return;
     return send('/signing-certs','PUT',{items:[...app.signing_certs,
-      {platform:certPlatform,cert_sha256:certHash,note:certNote||null}]});
+      {platform:certPlatform,cert_sha256:certHash,...(certNote ? {note:certNote} : {})}]});
   }
 </script>
 <h1>アプリ編集：{app.name}</h1>
@@ -52,12 +52,14 @@
   <label><input type="checkbox" bind:checked={app.auto_import} />自動取込</label>
   <label>Androidパッケージ<input bind:value={app.android_package} /></label>
   <label>特集順位<input type="number" bind:value={app.featured_rank} /></label>
+  <label>Android 最低対応版コード<input type="number" min="1" bind:value={app.min_supported.android} /></label>
+  <label>Windows 最低対応版コード<input type="number" min="1" bind:value={app.min_supported.windows} /></label>
   <button disabled={busy}>保存</button>
 </form>
 <AppMedia bind:app />
 <section><h2>署名証明書</h2>
   {#each app.signing_certs as cert,i}<p>{cert.platform} / {cert.cert_sha256} / {cert.note??''}</p>
-    <button disabled={busy} on:click={()=>send('/signing-certs','PUT',{items:app.signing_certs.filter((_,j)=>i!==j)})}>削除</button>{/each}
+    <button disabled={busy} on:click={()=>send('/signing-certs','PUT',{items:app.signing_certs.filter((_,j)=>i!==j).map(({platform,cert_sha256,note})=>({platform,cert_sha256,...(note?{note}:{})}))})}>削除</button>{/each}
   <label>OS<select bind:value={certPlatform}><option value="android">Android</option><option value="windows">Windows</option></select></label>
   <label>SHA-256<input bind:value={certHash} /></label>
   <label>備考<input bind:value={certNote} /></label>

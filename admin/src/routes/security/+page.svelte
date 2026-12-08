@@ -19,7 +19,10 @@
   }
   async function rules(save=false) {
     try {
-      if(save){await request('/admin/v1/guard-rules','PUT',JSON.parse(rulesText));}
+      if (save) {
+        if (!confirm('検知ルールを全件置き換えますか？')) return;
+        await request('/admin/v1/guard-rules','PUT',JSON.parse(rulesText));
+      }
       rulesText=JSON.stringify(await request('/admin/v1/guard-rules'),null,2);
     }catch(e){error=errorMessage(e);}
   }

@@ -5,6 +5,7 @@
   export let data:PageData;
   let ticket=data.result;
   let body='';
+  let replyStatus: '' | 'waiting' | 'closed' = '';
   let status: 'open'|'waiting'|'closed'=ticket.status;
   let priority=ticket.priority;
   let category=ticket.category;
@@ -29,10 +30,11 @@
 {#if message}<p role="status">{message}</p>{/if}
 {#each ticket.messages as row (row.id)}<article><p>{row.author} / {row.created_at}</p><p>{row.body}</p></article>{/each}
 <form on:submit|preventDefault={()=>run(async()=>{
-  ticket=await request<AdminTicket>(root+'/reply','POST',{body});
+  ticket=await request<AdminTicket>(root+'/reply','POST',{body,...(replyStatus?{status:replyStatus}:{})});
   body='';
 })}>
   <label>返信本文<textarea bind:value={body} required></textarea></label>
+  <label>返信後の状態<select bind:value={replyStatus}><option value="">変更しない</option><option value="waiting">返信待ち</option><option value="closed">終了</option></select></label>
   <button disabled={busy||!body.trim()}>返信</button>
 </form>
 <form on:submit|preventDefault={()=>run(async()=>{ticket=await request<AdminTicket>(root,'PATCH',{status,priority,category});})}>

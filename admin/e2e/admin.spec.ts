@@ -40,8 +40,16 @@ test('WP5-E02 承認→停止→戻す',async ({page})=>{
   await page.getByRole('button',{name:'停止',exact:true}).click();
   await page.getByRole('alertdialog').getByRole('button',{name:'実行'}).click();
   await expect(page.getByText('状態：halted')).toBeVisible();
-  await expect(page.getByText('旧版へ戻しました',{exact:false})).not.toBeVisible();
-  await expect(page.getByLabel('対象リリース').locator('option').filter({hasText:'1.0.0 / android / live'})).toHaveCount(1);
+  await page.getByRole('button',{name:'戻す',exact:true}).click();
+  await page.getByRole('alertdialog').getByRole('button',{name:'実行'}).click();
+  await expect(page.getByText('旧版の再取込を開始しました')).toBeVisible();
+  await page.getByLabel('対象リリース').selectOption({label:'1.0.0 / android / superseded'});
+  const approve = page.getByRole('button',{name:'本番承認',exact:true});
+  await expect(approve).toBeVisible({timeout:10000});
+  await approve.click();
+  await page.getByRole('alertdialog').getByRole('button',{name:'実行'}).click();
+  await expect(page.getByText('状態：live')).toBeVisible();
+  await expect(page.getByText('段階：100%')).toBeVisible();
 });
 test('WP5-E03 チケット返信',async ({page})=>{
   await login(page);

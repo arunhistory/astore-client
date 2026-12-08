@@ -18,7 +18,11 @@ describe('サーバーのactionsに従う',()=>{
   }
 });
 it('WP5-U09 TOTP未入力',()=>expect(validTotp('')).toBe(false));
-it('WP5-U10 TOTP桁数不正',()=>expect(validTotp('12345')).toBe(false));
+it('WP5-U10 TOTP桁数不正',()=>{
+  for (const value of ['12345','1234567','abcdef','１２３４５６']) {
+    expect(validTotp(value)).toBe(false);
+  }
+});
 it('WP5-U11 TOTP正しい形式',()=>expect(validTotp('123456')).toBe(true));
 it('WP5-U12 API403で再表示',()=>{
   expect(needsTotpAgain(403,'totp_required')).toBe(true);

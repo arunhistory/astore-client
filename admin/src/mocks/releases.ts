@@ -49,6 +49,11 @@ function transition(state:State,row:AdminRelease,action:Exclude<ReleaseAction,'r
   return HttpResponse.json(view(row));
 }
 function finishImport(row:AdminRelease) {
+  if (row.state === 'superseded' && row.import_job?.status === 'queued' && row.import_job.step === 'restore') {
+    row.files = row.files.map(file => ({ ...file, status: 'present' }));
+    row.import_job = { status: 'done', step: 'restore', error: null };
+    return;
+  }
   if(row.state==='imported'&&Date.now()-Date.parse(row.created_at)>3000) {
     row.state='verified';
     row.import_job={status:'done',step:'verified',error:null};
@@ -87,6 +92,7 @@ export const releaseHandlers=[
     const platform=data.get('platform');
     const name=data.get('version_name');
     if((platform!=='android'&&platform!=='windows')||typeof name!=='string'||!name||!(data.get('file') instanceof File))return invalid();
+    if (!state.apps.some(a => a.id === params.id)) return missing();
     const row=newRelease(String(params.id),platform,name,Date.now());
     row.changelog=String(data.get('changelog')??'');
     state.releases.push(row);
@@ -131,8 +137,7 @@ export const releaseHandlers=[
     if(immediate)promote(state,row);
     else {
       row.import_job={status:'queued',step:'restore',error:null};
-      row.files=row.files.map(f=>({...f,status:'present'}));
-      row.import_job={status:'done',step:'restore',error:null};
+      // 次の個別取得で再取込完了を模擬する。
     }
     audit(state,'rollback',row.id);
     return HttpResponse.json({target:view(row),immediate});

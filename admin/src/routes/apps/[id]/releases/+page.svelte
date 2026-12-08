@@ -8,7 +8,7 @@
   import type { PageData } from './$types';
   export let data:PageData;
   let result=data.result;
-  let github=data.github.items;
+  let github = data.github.items;
   let error='';
   let message='';
   let busy=false;
@@ -27,7 +27,11 @@
     if(busy)return;
     busy=true;
     error='';
-    try {await fn();await reload();} catch(e){error=errorMessage(e);} finally{busy=false;}
+    try {
+      await fn();
+      await reload();
+      github = (await request<typeof data.github>(root + '/github-releases')).items;
+    } catch(e){error=errorMessage(e);} finally{busy=false;}
   }
   function confirm(label:string,fn:()=>Promise<void>) {
     confirmationLabel=label;
@@ -59,8 +63,9 @@
   }
   onMount(()=>{
     const timer=setInterval(async()=>{
-      if(busy||!result.items.some(r=>r.state==='imported'))return;
-      for(const row of result.items.filter(r=>r.state==='imported')) {
+      const importing = result.items.filter(r => r.state === 'imported' || r.import_job?.status === 'queued' || r.import_job?.status === 'running');
+      if (busy || !importing.length) return;
+      for (const row of importing) {
         try {
           const next=await request<AdminRelease>('/admin/v1/releases/'+row.id);
           result={...result,items:result.items.map(r=>r.id===next.id?next:r)};

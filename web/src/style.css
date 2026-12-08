@@ -1,1 +1,147 @@
-*{box-sizing:border-box}body{margin:0;color:#182331;background:#f4f6fa;font:16px/1.6 system-ui,sans-serif}header,footer{padding:16px;background:#142438;color:white}header a,footer a{color:white}nav{display:flex;flex-wrap:wrap;gap:12px}main{max-width:1040px;margin:auto;padding:16px;min-height:70vh}section,article,form{background:white;border:1px solid #ccd3dd;border-radius:12px;padding:16px;margin:12px 0}input,select,textarea,button{font:inherit;max-width:100%;padding:10px;border:1px solid #65758a;border-radius:6px}label{display:block;margin:12px 0}label input:not([type=checkbox]),label textarea,label select{display:block;width:100%}button{background:#164d91;color:white;min-height:44px;cursor:pointer}button:disabled{background:#4c5866;cursor:not-allowed}a{color:#124680}a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #ad5300;outline-offset:3px}img{max-width:100%;height:auto}p,td,dd{overflow-wrap:anywhere}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left}.scroll{overflow-x:auto}.error{color:#9c1717}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px}nav a{padding:5px 0}
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: #182331;
+  background: #f4f6fa;
+  font: 16px/1.6 system-ui, sans-serif;
+}
+
+header,
+footer {
+  padding: 16px;
+  background: #142438;
+  color: white;
+}
+
+header a,
+footer a {
+  color: white;
+}
+
+nav,
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+main {
+  max-width: 1040px;
+  margin: auto;
+  padding: 16px;
+  min-height: 70vh;
+  
+}
+
+section,
+article,
+form {
+  background: white;
+  border: 1px solid #ccd3dd;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 12px 0;
+  min-width: 0;
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  max-width: 100%;
+  padding: 10px;
+  border: 1px solid #65758a;
+  border-radius: 6px;
+}
+
+label {
+  display: block;
+  margin: 12px 0;
+}
+
+label input:not([type='checkbox']),
+label textarea,
+label select {
+  display: block;
+  width: 100%;
+}
+
+button {
+  background: #164d91;
+  color: white;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+button:disabled {
+  background: #4c5866;
+  cursor: not-allowed;
+}
+
+a {
+  color: #124680;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid #ad5300;
+  outline-offset: 3px;
+}
+
+img,
+iframe {
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+p,
+td,
+dd,
+pre {
+  overflow-wrap: anywhere;
+}
+
+pre {
+  white-space: pre-wrap;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+td,
+th {
+  padding: 8px;
+  border-bottom: 1px solid #ddd;
+  text-align: left;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.error,
+[role='alert'] {
+  color: #9c1717;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+}
+
+nav a {
+  padding: 5px 0;
+}

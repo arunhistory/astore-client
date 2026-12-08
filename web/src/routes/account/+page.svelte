@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import { page } from '$app/stores';
   import { navigateAuth } from '$lib/navigation';
   import { json } from '$lib/api';
   import { request, me, refreshMe, errorMessage } from '$lib/session';
@@ -48,6 +49,9 @@
   }
 </script>
 <h1>アカウント設定</h1>
+{#if $page.url.searchParams.get('error') === 'reauth_required'}
+  <p role="alert">連携の前に再認証してください。</p>
+{/if}
 {#if error}<p role="alert">{error}</p>{/if}
 {#if message}<p role="status">{message}</p>{/if}
 {#if $me}

@@ -12,8 +12,10 @@ export interface ErrorBody {
   };
 }
 
-export interface Page<T> { items: T[];
-  next_cursor: string | null; }
+export interface Page<T>  {
+  items: T[];
+  next_cursor: string | null;
+}
 
 export interface Me {
   id: UUID;
@@ -31,20 +33,21 @@ export interface Me {
   created_at: Time;
 }
 
-export interface SignupReq { email: string;
+export interface SignupReq  {
+  email: string;
   password: string;
   display_name: string;
   consents: UUID[];
-  marketing_email: boolean; }
+  marketing_email: boolean;
+}
 
-
-
-export interface SessionItem { id: UUID;
+export interface SessionItem  {
+  id: UUID;
   device_label: string;
   last_seen_at: Time;
   country: string | null;
-  current: boolean; }
-
+  current: boolean;
+}
 
 export type AgeRating = 'all' | '12' | '15' | '18';
 export type BuildStatus = 'available' | 'halted' | 'none';
@@ -85,14 +88,18 @@ export interface Product {
   owned: boolean;                      // 未ログインは false
 }
 
-export interface Media { kind: 'screenshot' | 'video';
+export interface Media  {
+  kind: 'screenshot' | 'video';
   url: string;
-  platform: Platform | null; }
+  platform: Platform | null;
+}
 
-export interface ChangelogEntry { version_name: string;
+export interface ChangelogEntry  {
+  version_name: string;
   platform: Platform;
   body: string;
-  released_at: Time; }
+  released_at: Time;
+}
 
 export interface AppDetail extends AppSummary {
   description_md: string;              // Markdown。描画は許可タグのみ（見出し・段落・リスト・強調・リンク）
@@ -104,23 +111,25 @@ export interface AppDetail extends AppSummary {
   status: 'published' | 'draft';       // draft はテスターにのみ返る
 }
 
-
 export type NoticeKind = 'new' | 'update' | 'sale' | 'incident' | 'maintenance' | 'important';
-export interface Notice { id: UUID;
+export interface Notice  {
+  id: UUID;
   kind: NoticeKind;
   title: string;
   body_md: string;
   app_slug: string | null;
-  published_at: Time; }
+  published_at: Time;
+}
 
 export type LegalKind = 'terms' | 'privacy' | 'tokushoho' | 'refund' | 'license';
-export interface LegalDoc { document_id: UUID;
+export interface LegalDoc  {
+  document_id: UUID;
   kind: LegalKind;
   version: string;
   body_md: string;
   published_at: Time;
-  requires_consent: boolean; }
-
+  requires_consent: boolean;
+}
 
 export interface LibraryItem {
   app: { slug: string;
@@ -134,15 +143,14 @@ export interface LibraryItem {
   acquired_at: Time;                   // 最初の権利取得日時
 }
 
-
 export type TicketCategory = 'bug' | 'request' | 'report' | 'account' | 'other';   // 利用者が選べるもの（第1段階）
 
-export interface Faq { slug: string;
+export interface Faq  {
+  slug: string;
   title: string;
   body_md: string;
-  app_slug: string | null; }
-
-
+  app_slug: string | null;
+}
 
 export interface TicketView {
   number: number;

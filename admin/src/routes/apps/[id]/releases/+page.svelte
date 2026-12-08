@@ -114,23 +114,23 @@
     })}
 />
 <dialog bind:this={dialog} aria-label="操作確認" on:cancel={() => (confirmation = null)}>
-    <h2>{confirmationLabel}の確認</h2>
-    <p>対象リリースの操作を実行します。</p>
-    <button
-      disabled={busy || !confirmation}
-      on:click={() => {
-        const fn = confirmation;
-        confirmation = null;
-        dialog.close();
-        if (fn) void run(fn);
-      }}>実行</button
-    >
-    <button
-      on:click={() => {
-        confirmation = null;
-        dialog.close();
-      }}
-    >取消</button>
+  <h2>{confirmationLabel}の確認</h2>
+  <p>対象リリースの操作を実行します。</p>
+  <button
+    disabled={busy || !confirmation}
+    on:click={() => {
+      const fn = confirmation;
+      confirmation = null;
+      dialog.close();
+      if (fn) void run(fn);
+    }}>実行</button
+  >
+  <button
+    on:click={() => {
+      confirmation = null;
+      dialog.close();
+    }}>取消</button
+  >
 </dialog>
 <form
   on:submit|preventDefault={() =>

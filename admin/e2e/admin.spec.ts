@@ -41,16 +41,25 @@ test('WP5-E02 承認→停止→戻す', async ({ page }) => {
   await expect(page.getByText('状態：rolling')).toBeVisible();
   await expect(page.getByText('段階：5%')).toBeVisible();
   await page.getByRole('button', { name: '停止', exact: true }).click();
-  await page.getByRole('dialog', { name: '操作確認' }).getByRole('button', { name: '実行' }).click();
+  await page
+    .getByRole('dialog', { name: '操作確認' })
+    .getByRole('button', { name: '実行' })
+    .click();
   await expect(page.getByText('状態：halted')).toBeVisible();
   await page.getByRole('button', { name: '戻す', exact: true }).click();
-  await page.getByRole('dialog', { name: '操作確認' }).getByRole('button', { name: '実行' }).click();
+  await page
+    .getByRole('dialog', { name: '操作確認' })
+    .getByRole('button', { name: '実行' })
+    .click();
   await expect(page.getByText('旧版の再取込を開始しました')).toBeVisible();
   await page.getByLabel('対象リリース').selectOption({ label: '1.0.0 / android / superseded' });
   const approve = page.getByRole('button', { name: '本番承認', exact: true });
   await expect(approve).toBeVisible({ timeout: 10000 });
   await approve.click();
-  await page.getByRole('dialog', { name: '操作確認' }).getByRole('button', { name: '実行' }).click();
+  await page
+    .getByRole('dialog', { name: '操作確認' })
+    .getByRole('button', { name: '実行' })
+    .click();
   await expect(page.getByText('状態：live')).toBeVisible();
   await expect(page.getByText('段階：100%')).toBeVisible();
 });
@@ -107,6 +116,8 @@ test('WP5-X09 360pxでFAQと既知不具合を行編集', async ({ page }) => {
   await addIssue.getByLabel('キーワード（1行に1件）').fill('起動\n停止');
   await addIssue.getByLabel('返信文').fill('試験用返信');
   await addIssue.getByRole('button', { name: '保存', exact: true }).click();
+  // 追加の保存と再読み込みが終わってから編集する（入力中に行が再生成されるのを避ける）
+  await expect(addIssue.getByLabel('返信文')).toHaveValue('');
   const editIssue = known.locator('form').filter({
     has: page.getByRole('heading', { name: '起動 / 停止', exact: true }),
   });
@@ -119,7 +130,7 @@ test('WP5-X09 360pxでFAQと既知不具合を行編集', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
-test('WP5-X10 360pxで分類・検知ルールの全件保存と並び替え', async ({ page }) => {
+test('WP5-X10 360pxで分類ルールの並び替えと検知ルールの全件保存', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await login(page);
   await page.getByRole('link', { name: '問い合わせ', exact: true }).click();
@@ -127,20 +138,29 @@ test('WP5-X10 360pxで分類・検知ルールの全件保存と並び替え', a
     has: page.getByRole('heading', { name: '自動分類ルール', exact: true }),
   });
   await rules.getByRole('button', { name: '分類ルール追加' }).click();
-  await rules.getByRole('group', { name: '分類ルール 1' })
-    .getByLabel('キーワード（1行に1件）').fill('起動');
+  await rules
+    .getByRole('group', { name: '分類ルール 1' })
+    .getByLabel('キーワード（1行に1件）')
+    .fill('起動');
   await rules.getByRole('button', { name: '分類ルール追加' }).click();
-  await rules.getByRole('group', { name: '分類ルール 2' })
-    .getByLabel('キーワード（1行に1件）').fill('停止');
-  await rules.getByRole('group', { name: '分類ルール 2' })
-    .getByRole('button', { name: '上へ' }).click();
+  await rules
+    .getByRole('group', { name: '分類ルール 2' })
+    .getByLabel('キーワード（1行に1件）')
+    .fill('停止');
+  await rules
+    .getByRole('group', { name: '分類ルール 2' })
+    .getByRole('button', { name: '上へ' })
+    .click();
   page.once('dialog', (dialog) => dialog.accept());
   await rules.getByRole('button', { name: '全件保存' }).click();
   await expect(rules.getByRole('status')).toHaveText('保存しました');
-  await expect(rules.getByRole('group', { name: '分類ルール 1' })
-    .getByLabel('キーワード（1行に1件）')).toHaveValue('停止');
-  await rules.getByRole('group', { name: '分類ルール 2' })
-    .getByRole('button', { name: '削除' }).click();
+  await expect(
+    rules.getByRole('group', { name: '分類ルール 1' }).getByLabel('キーワード（1行に1件）'),
+  ).toHaveValue('停止');
+  await rules
+    .getByRole('group', { name: '分類ルール 2' })
+    .getByRole('button', { name: '削除' })
+    .click();
   page.once('dialog', (dialog) => dialog.accept());
   await rules.getByRole('button', { name: '全件保存' }).click();
   await expect(rules.getByRole('status')).toHaveText('保存しました');
@@ -154,16 +174,22 @@ test('WP5-X10 360pxで分類・検知ルールの全件保存と並び替え', a
   const second = guards.getByRole('group', { name: '検知ルール 2' });
   await second.getByLabel('種類', { exact: true }).fill('mock-event');
   await second.getByLabel('処置', { exact: true }).fill('download_suspend_24h');
-  await second.getByRole('button', { name: '上へ' }).click();
   page.once('dialog', (dialog) => dialog.accept());
   await guards.getByRole('button', { name: '全件保存' }).click();
   await expect(guards.getByRole('status')).toHaveText('保存しました');
-  const first = guards.getByRole('group', { name: '検知ルール 1' });
-  await expect(first.getByLabel('種類', { exact: true })).toHaveValue('mock-event');
-  await first.getByRole('button', { name: '削除' }).click();
+  const kinds = guards.getByLabel('種類', { exact: true });
+  const values = () => kinds.evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value));
+  await expect.poll(values).toContain('mock-event');
+  const index = (await values()).indexOf('mock-event');
+  const count = (await values()).length;
+  await guards
+    .getByRole('group', { name: `検知ルール ${index + 1}` })
+    .getByRole('button', { name: '削除' })
+    .click();
   page.once('dialog', (dialog) => dialog.accept());
   await guards.getByRole('button', { name: '全件保存' }).click();
   await expect(guards.getByRole('status')).toHaveText('保存しました');
-  await expect(first.getByLabel('種類', { exact: true })).not.toHaveValue('mock-event');
+  await expect.poll(values).not.toContain('mock-event');
+  await expect(kinds).toHaveCount(count - 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });

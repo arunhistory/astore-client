@@ -77,9 +77,7 @@
   <label
     >種類<select bind:value={kind}
       >{#each noticeKinds as value (value)}
-        <option
-          {value}>{value}</option
-        >{/each}</select
+        <option {value}>{value}</option>{/each}</select
     ></label
   >
   <label>タイトル<input bind:value={title} required /></label><label

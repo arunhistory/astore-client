@@ -41,18 +41,20 @@
     {#each selected.files as file (file.id)}<p>
         {file.filename} / {file.size_bytes} bytes / {file.status} / {file.sha256}
       </p>{/each}
-    <label>更新履歴<textarea
-      value={changelog}
-      on:input={(event) => {
-        if (selected) {
-          draft = {
-            id: selected.id,
-            source: selected.changelog,
-            body: event.currentTarget.value,
-          };
-        }
-      }}
-    ></textarea></label>
+    <label
+      >更新履歴<textarea
+        value={changelog}
+        on:input={(event) => {
+          if (selected) {
+            draft = {
+              id: selected.id,
+              source: selected.changelog,
+              body: event.currentTarget.value,
+            };
+          }
+        }}
+      ></textarea></label
+    >
     <button disabled={busy} on:click={() => selected && edit(selected.id, changelog)}
       >更新履歴保存</button
     >

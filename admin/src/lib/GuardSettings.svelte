@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { request, errorMessage } from './session';
-  import { move } from './settings';
   import type { GuardRule } from './settings';
 
   type Draft = { key: string; value: GuardRule };
@@ -33,11 +32,6 @@
         enabled: false,
       }),
     ];
-    dirty = true;
-  }
-
-  function reorder(index: number, delta: number) {
-    rows = move(rows, index, delta);
     dirty = true;
   }
 
@@ -104,26 +98,34 @@
           <legend>検知ルール {i + 1}</legend>
           <label>種類<input bind:value={row.value.kind} required /></label>
           <label>
-            検知時間（秒）<input type="number" min="1" step="1"
-              bind:value={row.value.window_sec} required />
+            検知時間（秒）<input
+              type="number"
+              min="1"
+              step="1"
+              bind:value={row.value.window_sec}
+              required
+            />
           </label>
           <label>
-            しきい値<input type="number" min="1" step="1"
-              bind:value={row.value.threshold} required />
+            しきい値<input
+              type="number"
+              min="1"
+              step="1"
+              bind:value={row.value.threshold}
+              required
+            />
           </label>
           <label>処置<input bind:value={row.value.action} required /></label>
           <label>
-            処置時間（秒）<input type="number" min="0" step="1"
-              bind:value={row.value.action_sec} required />
+            処置時間（秒）<input
+              type="number"
+              min="0"
+              step="1"
+              bind:value={row.value.action_sec}
+              required
+            />
           </label>
           <label><input type="checkbox" bind:checked={row.value.enabled} />有効</label>
-          <button type="button" disabled={i === 0} on:click={() => reorder(i, -1)}>
-            上へ
-          </button>
-          <button type="button" disabled={i === rows.length - 1}
-            on:click={() => reorder(i, 1)}>
-            下へ
-          </button>
           <button type="button" on:click={() => remove(row.key)}>削除</button>
         </fieldset>
       {:else}

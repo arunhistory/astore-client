@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { request, errorMessage } from './session';
-  import { fetchAll, move } from './settings';
+  import { fetchAll } from './settings';
   import type { KnownIssue } from './settings';
   import KnownIssueRow from './KnownIssueRow.svelte';
 
@@ -63,27 +63,17 @@
   {#if error}<p role="alert">{error}</p>{/if}
   <button disabled={busy} on:click={() => run(reload)}>既知不具合一覧取得</button>
   {#if ready}
-    <p>並び替えは表示のみです。APIには保存用の並び順がありません。</p>
-    {#each rows as row, i (row.id + ':' + (rowRevisions.get(row.id) ?? 0))}
-        <article>
-          <button disabled={busy || i === 0} on:click={() => (rows = move(rows, i, -1))}>
-            上へ
-          </button>
-          <button
-            disabled={busy || i === rows.length - 1}
-            on:click={() => (rows = move(rows, i, 1))}
-          >
-            下へ
-          </button>
-          <KnownIssueRow
-            {row}
-            {busy}
-            save={(value) => save(value, row.id)}
-            remove={() => remove(row.id)}
-          />
-        </article>
-      {:else}
-        <p>登録済みの既知不具合はありません。</p>
+    {#each rows as row (row.id + ':' + (rowRevisions.get(row.id) ?? 0))}
+      <article>
+        <KnownIssueRow
+          {row}
+          {busy}
+          save={(value) => save(value, row.id)}
+          remove={() => remove(row.id)}
+        />
+      </article>
+    {:else}
+      <p>登録済みの既知不具合はありません。</p>
     {/each}
     {#key revision}
       <KnownIssueRow row={empty} creating {busy} save={(value) => save(value)} />

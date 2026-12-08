@@ -64,9 +64,7 @@
   <label
     >種類<select bind:value={kind}
       >{#each ['terms', 'privacy', 'tokushoho', 'refund', 'license'] as value (value)}
-        <option {value}
-          >{value}</option
-        >{/each}</select
+        <option {value}>{value}</option>{/each}</select
     ></label
   >
   <label>版<input bind:value={version} required /></label><label

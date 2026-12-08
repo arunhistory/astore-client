@@ -112,11 +112,8 @@
           </label>
           <label>FAQ Slug（任意）<input bind:value={row.value.faq_slug} /></label>
           <label><input type="checkbox" bind:checked={row.value.auto_reply} />自動返信</label>
-          <button type="button" disabled={i === 0} on:click={() => reorder(i, -1)}>
-            上へ
-          </button>
-          <button type="button" disabled={i === rows.length - 1}
-            on:click={() => reorder(i, 1)}>
+          <button type="button" disabled={i === 0} on:click={() => reorder(i, -1)}> 上へ </button>
+          <button type="button" disabled={i === rows.length - 1} on:click={() => reorder(i, 1)}>
             下へ
           </button>
           <button type="button" on:click={() => remove(row.key)}>削除</button>

@@ -83,14 +83,14 @@
   {#if ready}
     <p>並び順の小さいFAQから表示されます。</p>
     {#each rows as row (row.slug + ':' + (rowRevisions.get(row.slug) ?? 0))}
-        <FaqRow
-          {row}
-          {busy}
-          save={(value) => save(value, row.slug)}
-          remove={() => remove(row.slug)}
-        />
-      {:else}
-        <p>登録済みFAQはありません。</p>
+      <FaqRow
+        {row}
+        {busy}
+        save={(value) => save(value, row.slug)}
+        remove={() => remove(row.slug)}
+      />
+    {:else}
+      <p>登録済みFAQはありません。</p>
     {/each}
     {#key revision}
       <FaqRow row={empty} creating {busy} save={(value) => save(value)} />

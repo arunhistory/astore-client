@@ -83,9 +83,7 @@
   <label
     >付与商品<select bind:value={productId}
       ><option value="">選択</option>{#each data.products as product (product.id)}
-        <option value={product.id}
-          >{product.name}</option
-        >{/each}</select
+        <option value={product.id}>{product.name}</option>{/each}</select
     ></label
   >
   <label>付与理由<input bind:value={grantReason} /></label>

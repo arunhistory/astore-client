@@ -72,8 +72,7 @@
   <label
     >公開状態<select bind:value={app.status}
       >{#each ['draft', 'published', 'hidden'] as status (status)}
-        <option value={status}>{status}</option
-        >{/each}</select
+        <option value={status}>{status}</option>{/each}</select
     ></label
   >
   <label>GitHubリポジトリ<input bind:value={app.github_repo} /></label>

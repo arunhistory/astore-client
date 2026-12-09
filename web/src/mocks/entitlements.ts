@@ -1,9 +1,10 @@
 import { http, HttpResponse } from 'msw';
 import {
-  demo,
+  apps,
   detail,
-  productId,
-  fileIds,
+  productFor,
+  fileFor,
+  ownedAt,
   dummyFile,
   dummyText,
   sha256,
@@ -14,7 +15,7 @@ import {
   token,
 } from './data';
 import { guard, error } from './http';
-import type { Platform, LibraryItem } from '../lib/types';
+import type { LibraryItem } from '../lib/types';
 
 type State = Awaited<ReturnType<typeof readState>>;
 function eligible(state: State) {
@@ -31,14 +32,20 @@ export const entitlementHandlers = [
     const blocked = eligible(state);
     if (blocked) return blocked;
     const b = (await request.json()) as { product_id: string };
-    if (b.product_id !== productId) return error(404, 'not_found', '見つかりません');
-    state.owned = true;
-    state.acquiredAt ??= now();
+    const index = apps.findIndex((_, i) => productFor(i) === b.product_id);
+    if (index < 0) return error(404, 'not_found', '見つかりません');
+    const acquired = ownedAt(state, index) ?? now();
+    if (index === 0) {
+      state.owned = true;
+      state.acquiredAt = acquired;
+    } else {
+      (state.extraOwned ??= {})[b.product_id] = acquired;
+    }
     save(state);
     return HttpResponse.json({
-      entitlement_id: id(50),
-      product_id: productId,
-      acquired_at: state.acquiredAt,
+      entitlement_id: id(index === 0 ? 50 : 105 + index * 10),
+      product_id: b.product_id,
+      acquired_at: acquired,
     });
   }),
   http.get('/v1/library', async ({ request }) => {
@@ -46,22 +53,18 @@ export const entitlementHandlers = [
     if (denied) return denied;
     const state = await readState();
     if (!state.logged) return error(401, 'unauthenticated', 'ログインしてください');
-    const app = await detail(true);
-    const items: LibraryItem[] = state.owned
-      ? [
-          {
-            app: { slug: demo.slug, name: demo.name, icon_url: demo.icon_url },
-            products: app.products.map(({ id, sku, name, platforms }) => ({
-              id,
-              sku,
-              name,
-              platforms,
-            })),
-            builds: app.builds,
-            acquired_at: state.acquiredAt ?? now(),
-          },
-        ]
-      : [];
+    const items: LibraryItem[] = [];
+    for (let index = 0; index < apps.length; index++) {
+      const acquired = ownedAt(state, index);
+      if (!acquired) continue;
+      const app = await detail(true, index);
+      items.push({
+        app: { slug: app.slug, name: app.name, icon_url: app.icon_url },
+        products: app.products.map(({ id, sku, name, platforms }) => ({ id, sku, name, platforms })),
+        builds: app.builds,
+        acquired_at: acquired,
+      });
+    }
     return HttpResponse.json({ items });
   }),
   http.post('/v1/downloads', async ({ request }) => {
@@ -70,12 +73,13 @@ export const entitlementHandlers = [
     const state = await readState();
     const blocked = eligible(state);
     if (blocked) return blocked;
-    if (!state.owned) return error(403, 'no_entitlement', 'このアプリを入手していません');
     const b = (await request.json()) as { release_file_id: string };
-    const platform = (Object.keys(fileIds) as Platform[]).find(
-      (p) => fileIds[p] === b.release_file_id,
-    );
-    if (!platform) return error(404, 'not_found', '見つかりません');
+    const index = apps.findIndex((app, i) =>
+      app.platforms.some((platform) => fileFor(i, platform) === b.release_file_id));
+    if (index < 0) return error(404, 'not_found', '見つかりません');
+    if (!ownedAt(state, index))
+      return error(403, 'no_entitlement', 'このアプリを入手していません');
+    const platform = apps[index].platforms.find((p) => fileFor(index, p) === b.release_file_id)!;
     const key = token();
     const expires = Date.now() + 600000;
     state.downloads[key] = { expires, platform };

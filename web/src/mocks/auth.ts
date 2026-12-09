@@ -59,6 +59,7 @@ export const authHandlers = [
       state.passwordHash = await sha256(b.password);
       state.logged = true;
       state.owned = false;
+      state.extraOwned = {};
       state.acquiredAt = null;
       state.verifiedTokenUsed = false;
       return userJson(state, 201);
@@ -164,6 +165,8 @@ export const authHandlers = [
         };
         state.logged = true;
         state.owned = false;
+      state.extraOwned = {};
+      state.acquiredAt = null;
       }
       return new HttpResponse(null, {
         status: 302,

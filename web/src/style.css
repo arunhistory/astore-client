@@ -265,7 +265,7 @@ th {
   height: 46px;
   padding: 0 8px;
 }
-.search-field input {
+.search-field input[name='q'] {
   background: transparent;
   border: 0;
   width: 100%;
@@ -778,10 +778,15 @@ main > .feature-hero {
   .card-icon-desktop {
     display: inline-block;
   }
-  .desktop-grid,
-  .card-strip {
+  .desktop-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+    gap: 12px;
+  }
+  .card-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 220px));
+    justify-content: start;
     gap: 12px;
   }
 }

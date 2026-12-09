@@ -7,12 +7,12 @@
   import Icon from '$lib/ui/Icon.svelte';
   import { ageLabel, sizeLabel, osLabel, dateLabel, priceLabel } from '$lib/format';
   import { goto } from '$app/navigation';
-  import { detectOS, buttonState } from '$lib/model';
+  import { detectOS } from '$lib/model';
   import { json } from '$lib/api';
   import { me, request, errorMessage } from '$lib/session';
   import Markdown from '$lib/Markdown.svelte';
   import Download from '$lib/Download.svelte';
-  import type { AppDetail, Build, ChangelogEntry, Page, Product, Me } from '$lib/types';
+  import type { AppDetail, Build, ChangelogEntry, Page, Product } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
   let detailOverride: { source: AppDetail; value: AppDetail } | null = null;
@@ -35,19 +35,6 @@
   let busy = false;
   let error = '';
   const preferred = detectOS(navigator.userAgent);
-  function state(b: Build, products: Product[], user: Me | null) {
-    const product =
-      products.find((p) => p.platforms.includes(b.platform) && p.owned) ??
-      products.find((p) => p.platforms.includes(b.platform) && p.kind === 'free') ??
-      products.find((p) => p.platforms.includes(b.platform));
-    return buttonState({
-      loggedIn: !!user,
-      owned: !!product?.owned,
-      free: product?.kind === 'free',
-      available: b.status === 'available',
-      supported: b.status !== 'none',
-    });
-  }
   async function reload(platform: Build['platform']) {
     const source = data.app;
     const value = await request<AppDetail>('/v1/apps/' + app.slug);
@@ -55,7 +42,7 @@
     detailOverride = { source, value };
     return value.builds.find((b) => b.platform === platform);
   }
-  async function acquire(b: Build) {
+  async function acquire(product: Product) {
     if (!$me) {
       await goto('/login?return_to=' + encodeURIComponent('/apps/' + app.slug));
       return;
@@ -64,12 +51,8 @@
     busy = true;
     error = '';
     try {
-      const product = app.products.find(
-        (p) => p.kind === 'free' && p.platforms.includes(b.platform),
-      );
-      if (!product) throw Error('対象の商品がありません');
       await request('/v1/acquire', json('POST', { product_id: product.id }));
-      await reload(b.platform);
+      await reload(product.platforms[0]);
     } catch (e) {
       error = errorMessage(e);
     } finally {
@@ -135,37 +118,38 @@
     <p>この端末（{osLabel(preferred)}）向けの版はありません</p>
   {/if}
   <div class="download-actions">
+    {#each app.products as product (product.id)}
+      {#if (!$me || !product.owned) && builds.some((build) => product.platforms.includes(build.platform) && build.status === 'available')}
+        <div>
+          {#if app.products.length > 1}<p>{product.name}</p>{/if}
+          {#if !$me || product.kind === 'free'}
+            <button class="button primary lg" disabled={busy} on:click={() => acquire(product)}>
+              入手する
+            </button>
+          {:else}
+            <button disabled>{priceLabel(product.price_jpy)} で購入（後日対応）</button>
+          {/if}
+        </div>
+      {/if}
+    {/each}
     {#each builds as build (build.platform)}
-      {@const button = state(build, app.products, $me)}
-      <div>
-        <OsBadge platform={build.platform} />
-        {#if button === 'login' || button === 'acquire'}
-          <button
-            class={build.platform === primary?.platform ? 'button primary lg' : 'button outline'}
-            disabled={busy}
-            on:click={() => acquire(build)}>入手する</button
-          >
-        {:else if button === 'download'}
+      {#if build.status !== 'available'}
+        <div>
+          <OsBadge platform={build.platform} />
+          <button disabled>
+            {build.status === 'none' ? 'この OS には未対応' : '現在配信を停止しています'}
+          </button>
+        </div>
+      {:else if $me && app.products.some((product) => product.owned && product.platforms.includes(build.platform))}
+        <div>
+          <OsBadge platform={build.platform} />
           <Download
             {build}
             secondary={build.platform !== primary?.platform}
             reload={() => reload(build.platform)}
           />
-        {:else if button === 'unsupported'}
-          <button disabled>この OS には未対応</button>
-        {:else if button === 'halted'}
-          <button disabled>現在配信を停止しています</button>
-        {:else}
-          <button disabled
-            >{priceLabel(
-              app.products.find(
-                (p) => p.platforms.includes(build.platform) && p.kind === 'paid_app',
-              )?.price_jpy ?? null,
-            )}
-            で購入（後日対応）</button
-          >
-        {/if}
-      </div>
+        </div>
+      {/if}
     {/each}
   </div>
   <ScreenshotStrip media={app.media} name={app.name} />

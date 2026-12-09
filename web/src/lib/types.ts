@@ -73,6 +73,8 @@ export interface BuildFile {
   arch: Arch;
   size_bytes: number;
   sha256: Hex;
+  version_code: number | null;
+  signer_sha256: Hex | null;
 }
 
 export interface Build {
@@ -113,6 +115,7 @@ export interface ChangelogEntry {
 }
 
 export interface AppDetail extends AppSummary {
+  android_package: string | null;
   description_md: string; // Markdown。描画は許可タグのみ（見出し・段落・リスト・強調・リンク）
   media: Media[];
   builds: Build[]; // Platform ごとに 1 件（android, windows の順）

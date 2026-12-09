@@ -20,6 +20,7 @@
     <a href="/" class="brand"><img src="/brand/astore-logo.svg" alt="" />A Store</a>
     <div class="topbar-search"><SearchField value={$page.url.searchParams.get('q') ?? ''} /></div>
     <div class="topbar-actions">
+      <a href="/get-app">Android アプリ</a>
       <a class="icon-link" href="/notices" aria-label="お知らせ"><Icon name="bell" /></a>
       {#if $me}
         <a class="account-avatar" href="/account" aria-label="アカウント">

@@ -13,6 +13,7 @@
   import { me, request, errorMessage } from '$lib/session';
   import Markdown from '$lib/Markdown.svelte';
   import Download from '$lib/Download.svelte';
+  import StoreQR from '$lib/ui/StoreQR.svelte';
   import type { AppDetail, Build, ChangelogEntry, Page, Product } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
@@ -122,7 +123,7 @@
   {/if}
   <div class="download-actions">
     {#each app.products as product (product.id)}
-      {#if (!$me || !product.owned) && builds.some((build) => product.platforms.includes(build.platform) && downloadFile(build))}
+      {#if (!$me || !product.owned) && builds.some((build) => build.platform === 'windows' && product.platforms.includes(build.platform) && downloadFile(build))}
         <div>
           {#if app.products.length > 1}<p>{product.name}</p>{/if}
           {#if !$me || product.kind === 'free'}
@@ -141,7 +142,7 @@
           <OsBadge platform={build.platform} />
           <button disabled> 現在配信を停止しています </button>
         </div>
-      {:else if downloadFile(build) && $me && app.products.some((product) => product.owned && product.platforms.includes(build.platform))}
+      {:else if build.platform === 'windows' && downloadFile(build) && $me && app.products.some((product) => product.owned && product.platforms.includes(build.platform))}
         <div>
           <OsBadge platform={build.platform} />
           <Download
@@ -167,28 +168,35 @@
   {#if cursor !== null}<button class="button soft" disabled={loadingHistory} on:click={more}
       >もっと見る</button
     >{/if}
-  <h2>OS 別の情報</h2>
-  {#each builds as build (build.platform)}
-    <details>
-      <summary
-        ><OsBadge platform={build.platform} />
-        <StatusPill
-          status={build.status}
-          label={build.status === 'available'
-            ? '入手可'
-            : build.status === 'halted'
-              ? '配信停止'
-              : '未対応'}
-        />
-        {minOS(build)} · {sizeLabel(downloadFile(build)?.size_bytes)} · {dateLabel(
-          build.updated_at,
-        )}
-      </summary>
-      <p>必要な権限 {build.permissions.join('、') || 'なし'}</p>
-      <p>配信区分：{build.channel ?? '—'}</p>
-      <p>SHA-256: <code>{downloadFile(build)?.sha256 ?? '—'}</code></p>
-    </details>
-  {/each}
+  <section aria-labelledby="os-info-heading">
+    <h2 id="os-info-heading">OS 別の情報</h2>
+    {#each builds as build (build.platform)}
+      <div class="os-info-row">
+        <details>
+          <summary
+            ><OsBadge platform={build.platform} />
+            <StatusPill
+              status={build.status}
+              label={build.status === 'available'
+                ? '入手可'
+                : build.status === 'halted'
+                  ? '配信停止'
+                  : '未対応'}
+            />
+            {minOS(build)} · {sizeLabel(downloadFile(build)?.size_bytes)} · {dateLabel(
+              build.updated_at,
+            )}
+          </summary>
+          <p>必要な権限 {build.permissions.join('、') || 'なし'}</p>
+          <p>配信区分：{build.channel ?? '—'}</p>
+          <p>SHA-256: <code>{downloadFile(build)?.sha256 ?? '—'}</code></p>
+        </details>
+        {#if build.platform === 'android' && build.status !== 'halted' && downloadFile(build)}
+          <StoreQR compact />
+        {/if}
+      </div>
+    {/each}
+  </section>
   <h2>サポート</h2>
   {#if app.help_url}<p><a href={app.help_url}>アプリのヘルプ</a></p>{/if}
   <p><a href="/contact">不具合報告</a></p>

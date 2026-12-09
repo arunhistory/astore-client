@@ -180,7 +180,13 @@ export const authHandlers = [
         state.logged = false;
         return new HttpResponse(null, {
           status: 302,
-          headers: { Location: '/signup/google' },
+          headers: {
+            Location:
+              '/signup/google' +
+              (safeReturn(q.get('return_to')).startsWith('/app-login?')
+                ? '?return_to=' + encodeURIComponent(safeReturn(q.get('return_to')))
+                : ''),
+          },
         });
       }
       return new HttpResponse(null, {

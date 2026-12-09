@@ -5,7 +5,16 @@ import type { Build } from './types';
 const windows: Build = {
   platform: 'windows',
   status: 'available',
-  files: [{ release_file_id: 'x64-file', arch: 'x64', size_bytes: 123, sha256: 'abc' }],
+  files: [
+    {
+      release_file_id: 'x64-file',
+      arch: 'x64',
+      size_bytes: 123,
+      sha256: 'abc',
+      version_code: null,
+      signer_sha256: null,
+    },
+  ],
   release_file_id: 'legacy-id',
   version_name: '1.2.3',
   size_bytes: 999,

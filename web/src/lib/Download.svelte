@@ -10,7 +10,7 @@
   let busy = false;
   let error = '';
   async function download() {
-    if (busy || !file) return;
+    if (busy || !file || build.platform !== 'windows') return;
     const platform = build.platform;
     busy = true;
     error = '';
@@ -44,24 +44,16 @@
   }
 </script>
 
-<button
-  class={secondary ? 'button outline' : 'button primary lg download-primary'}
-  disabled={busy || !file}
-  on:click={download}
->
-  {downloadLabel(build.platform)}
-</button>
-{#if error}<p role="alert" class="error">{error}</p>{/if}
-{#if build.platform === 'android'}
-  <details>
-    <summary>Android インストール手順</summary>
-    <p>
-      信頼できる配布元であることを確認し、
-      必要な場合だけブラウザに「不明なアプリのインストール」を許可してください。
-      インストール後は許可を解除してください。
-    </p>
-  </details>
-{:else}
+{#if build.platform === 'windows'}
+  <button
+    class={secondary ? 'button outline' : 'button primary lg download-primary'}
+    disabled={busy || !file}
+    on:click={download}
+  >
+    {downloadLabel(build.platform)}
+  </button>
+  {#if error}<p role="alert" class="error">{error}</p>{/if}
+
   <details>
     <summary>Windows SmartScreen</summary>
     <p>配布元とSHA-256を確認し、 信頼できる場合のみ「詳細情報」から「実行」を選択してください。</p>

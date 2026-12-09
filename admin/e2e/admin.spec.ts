@@ -14,10 +14,8 @@ async function confirm(page: Page) {
     .getByRole('dialog', { name: '操作確認' })
     .getByRole('button', { name: '実行' })
     .click();
-  const dialog = page.getByRole('dialog', { name: 'TOTP再入力' });
-  await expect(dialog).toBeVisible();
-  await dialog.getByLabel('TOTP').fill('123456');
-  await dialog.getByRole('button', { name: '確認', exact: true }).click();
+  // ログイン直後はTOTPの有効期間内なので、再入力は不要。
+  await expect(page.getByRole('dialog', { name: 'TOTP再入力' })).toHaveCount(0);
 }
 test('WP5-E01 ログイン（TOTP）', async ({ page }) => {
   await page.goto('/admin/login');

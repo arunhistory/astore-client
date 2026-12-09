@@ -14,6 +14,7 @@
     return '/apps?' + query;
   }
 </script>
+
 <header class="topbar">
   <div class="topbar-row">
     <a href="/" class="brand"><img src="/brand/astore-logo.svg" alt="" />A Store</a>
@@ -31,13 +32,16 @@
   </div>
   <div class="topbar-chips">
     <ChipRow>
-      <Chip href={genreHref('', $page.url.searchParams)}
-        selected={!$page.url.searchParams.get('genre')}>すべて</Chip>
+      <Chip
+        href={genreHref('', $page.url.searchParams)}
+        selected={!$page.url.searchParams.get('genre')}>すべて</Chip
+      >
       {#each genres as genre (genre.id)}
-        <Chip href={genreHref(genre.id, $page.url.searchParams)}
-          selected={$page.url.searchParams.get('genre') === genre.id}>{genre.name}</Chip>
+        <Chip
+          href={genreHref(genre.id, $page.url.searchParams)}
+          selected={$page.url.searchParams.get('genre') === genre.id}>{genre.name}</Chip
+        >
       {/each}
     </ChipRow>
   </div>
 </header>
-

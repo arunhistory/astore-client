@@ -7,6 +7,7 @@
   import type { LayoutData } from './$types';
   export let data: LayoutData;
 </script>
+
 <TopBar genres={data.navGenres} />
 <div class="shell">
   <SideNav />
@@ -23,7 +24,7 @@
   <a href="/legal/tokushoho">特商法表記</a>
   <a href="/legal/refund">返金規定</a>
   <a href="/legal/license">ライセンス規約</a>
-  {#if import.meta.env.MODE === 'mock'}<small class="mock-note">確認用の模擬データです。</small>{/if}
+  {#if import.meta.env.MODE === 'mock'}<small class="mock-note">確認用の模擬データです。</small
+    >{/if}
 </footer>
 <BottomNav />
-

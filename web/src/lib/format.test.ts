@@ -1,10 +1,16 @@
 import { expect, it } from 'vitest';
-import { dateLabel, timeLabel, sizeLabel, osLabel, ageLabel, priceLabel,
-  iconColor, iconColors } from './format';
-it('WP4D-U01 JST日付境界', () => expect(dateLabel('2026-11-30T15:30:00Z'))
-  .toBe('2026年12月1日'));
-it('WP4D-U02 UTC日付', () => expect(dateLabel('2026-12-01T00:00:00Z'))
-  .toBe('2026年12月1日'));
+import {
+  dateLabel,
+  timeLabel,
+  sizeLabel,
+  osLabel,
+  ageLabel,
+  priceLabel,
+  iconColor,
+  iconColors,
+} from './format';
+it('WP4D-U01 JST日付境界', () => expect(dateLabel('2026-11-30T15:30:00Z')).toBe('2026年12月1日'));
+it('WP4D-U02 UTC日付', () => expect(dateLabel('2026-12-01T00:00:00Z')).toBe('2026年12月1日'));
 it('WP4D-U03 JST時刻', () => expect(timeLabel('2026-12-10T00:00:00Z')).toBe('12月10日 9:00'));
 it('WP4D-U04 800000', () => expect(sizeLabel(800000)).toBe('0.8 MB'));
 it('WP4D-U05 85000000', () => expect(sizeLabel(85000000)).toBe('85 MB'));
@@ -17,4 +23,3 @@ it('WP4D-U11 無料', () => expect(priceLabel(null)).toBe('無料'));
 it('WP4D-U12 価格', () => expect(priceLabel(1200)).toBe('¥1,200'));
 it('WP4D-U13 色の決定性', () => expect(iconColor('kingdom30')).toBe(iconColor('kingdom30')));
 it('WP4D-U14 6色', () => expect(iconColors).toContain(iconColor('kingdom30')));
-

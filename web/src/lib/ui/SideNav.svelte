@@ -10,13 +10,13 @@
     { href: '/account', label: 'アカウント', icon: 'account' },
   ];
 </script>
+
 <nav class="side-nav" aria-label="サイドナビゲーション">
   {#each links as link (link.href)}
-    {@const active = link.href === '/' ? $page.url.pathname === '/'
-      : $page.url.pathname.startsWith(link.href)}
+    {@const active =
+      link.href === '/' ? $page.url.pathname === '/' : $page.url.pathname.startsWith(link.href)}
     <a href={link.href} aria-current={active ? 'page' : undefined} class:active>
       <Icon name={link.icon} />{link.label}
     </a>
   {/each}
 </nav>
-

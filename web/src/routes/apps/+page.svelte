@@ -14,6 +14,7 @@
     return '/apps?' + query;
   }
 </script>
+
 <h1>アプリ一覧</h1>
 <section>
   <h2>絞り込み</h2>
@@ -49,8 +50,12 @@
   {:else}<p>アプリがありません</p>{/each}
 </div>
 {#if data.apps.next_cursor}
-  <Button variant="soft" href={'/apps?' + new URLSearchParams({
-    ...data.query, cursor: data.apps.next_cursor,
-  })}>もっと見る</Button>
+  <Button
+    variant="soft"
+    href={'/apps?' +
+      new URLSearchParams({
+        ...data.query,
+        cursor: data.apps.next_cursor,
+      })}>もっと見る</Button
+  >
 {/if}
-

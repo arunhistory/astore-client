@@ -69,4 +69,3 @@ export default defineConfig(({ mode, command }) => {
     test: { include: ['src/**/*.test.ts'] },
   };
 });
-

@@ -107,6 +107,7 @@
     }
   }
 </script>
+
 <div class="detail-page">
   <div class="section-heading">
     <a class="icon-link" href="/apps" aria-label="戻る"><Icon name="back" /></a>
@@ -116,13 +117,19 @@
   </div>
   <div class="detail-title">
     <AppIcon {app} size={84} />
-    <div><h1>{app.name}</h1><p>ある〜ん · {genreName}</p><p>{app.summary}</p></div>
+    <div>
+      <h1>{app.name}</h1>
+      <p>ある〜ん · {genreName}</p>
+      <p>{app.summary}</p>
+    </div>
   </div>
-  <StatsRow items={[
-    { label: 'サイズ', value: sizeLabel(primary?.size_bytes) },
-    { label: '年齢区分', value: ageLabel(app.age_rating) },
-    { label: 'バージョン', value: primary?.version_name ?? '—' },
-  ]} />
+  <StatsRow
+    items={[
+      { label: 'サイズ', value: sizeLabel(primary?.size_bytes) },
+      { label: '年齢区分', value: ageLabel(app.age_rating) },
+      { label: 'バージョン', value: primary?.version_name ?? '—' },
+    ]}
+  />
   {#if error}<p role="alert" class="error">{error}</p>{/if}
   {#if !app.builds.some((b) => b.platform === preferred && b.status === 'available')}
     <p>この端末（{osLabel(preferred)}）向けの版はありません</p>
@@ -133,19 +140,30 @@
       <div>
         <OsBadge platform={build.platform} />
         {#if button === 'login' || button === 'acquire'}
-          <button class={build.platform === primary?.platform ? 'button primary lg' : 'button outline'}
-            disabled={busy} on:click={() => acquire(build)}>入手する</button>
+          <button
+            class={build.platform === primary?.platform ? 'button primary lg' : 'button outline'}
+            disabled={busy}
+            on:click={() => acquire(build)}>入手する</button
+          >
         {:else if button === 'download'}
-          <Download {build} secondary={build.platform !== primary?.platform}
-            reload={() => reload(build.platform)} />
+          <Download
+            {build}
+            secondary={build.platform !== primary?.platform}
+            reload={() => reload(build.platform)}
+          />
         {:else if button === 'unsupported'}
           <button disabled>この OS には未対応</button>
         {:else if button === 'halted'}
           <button disabled>現在配信を停止しています</button>
         {:else}
-          <button disabled>{priceLabel(app.products.find((p) =>
-            p.platforms.includes(build.platform) && p.kind === 'paid_app')?.price_jpy ?? null)}
-            で購入（後日対応）</button>
+          <button disabled
+            >{priceLabel(
+              app.products.find(
+                (p) => p.platforms.includes(build.platform) && p.kind === 'paid_app',
+              )?.price_jpy ?? null,
+            )}
+            で購入（後日対応）</button
+          >
         {/if}
       </div>
     {/each}
@@ -161,14 +179,22 @@
       <Markdown body={entry.body} />
     </article>
   {/each}
-  {#if cursor !== null}<button class="button soft" disabled={loadingHistory}
-    on:click={more}>もっと見る</button>{/if}
+  {#if cursor !== null}<button class="button soft" disabled={loadingHistory} on:click={more}
+      >もっと見る</button
+    >{/if}
   <h2>OS 別の情報</h2>
   {#each builds as build (build.platform)}
     <details>
-      <summary><OsBadge platform={build.platform} />
-        <StatusPill status={build.status} label={build.status === 'available' ? '入手可'
-          : build.status === 'halted' ? '配信停止' : '未対応'} />
+      <summary
+        ><OsBadge platform={build.platform} />
+        <StatusPill
+          status={build.status}
+          label={build.status === 'available'
+            ? '入手可'
+            : build.status === 'halted'
+              ? '配信停止'
+              : '未対応'}
+        />
         {build.min_os ?? '—'} · {sizeLabel(build.size_bytes)} · {dateLabel(build.updated_at)}
       </summary>
       <p>必要な権限 {build.permissions.join('、') || 'なし'}</p>

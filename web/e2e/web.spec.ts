@@ -73,7 +73,9 @@ test('WP4D-E01 360px ホーム・詳細・ライブラリ', async ({ page }) => 
   for (const path of ['/', '/apps/kingdom30', '/library']) {
     await page.goto(path);
     await expect(page.locator('main')).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      360,
+    );
   }
 });
 test('WP4D-E02 スマホナビ', async ({ page }) => {
@@ -95,4 +97,3 @@ test('WP4D-E04 ISO日付を表示しない', async ({ page }) => {
     await expect(page.locator('main')).not.toContainText(/T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/);
   }
 });
-

@@ -7,6 +7,7 @@
   import type { PageData } from './$types';
   export let data: PageData;
 </script>
+
 {#if data.catalog.featured[0]}
   <FeatureHero app={data.catalog.featured[0]} genres={data.navGenres} />
 {:else}<h1>A Store</h1>{/if}
@@ -31,4 +32,3 @@
     <a href={'/notices/' + data.notices.items[0].id}>{data.notices.items[0].title}</a>
   </InfoBanner>
 {/if}
-

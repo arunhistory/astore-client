@@ -9,8 +9,9 @@ export const load: PageLoad = async ({ url, parent }) => {
     get(me) ? request<{ items: LibraryItem[] }>('/v1/library') : Promise.resolve({ items: [] }),
   ]);
   return {
-    apps, genres: { items: layout.navGenres }, query: Object.fromEntries(url.searchParams),
+    apps,
+    genres: { items: layout.navGenres },
+    query: Object.fromEntries(url.searchParams),
     owned: library.items.map((item) => item.app.slug),
   };
 };
-

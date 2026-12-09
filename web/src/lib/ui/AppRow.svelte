@@ -7,15 +7,19 @@
   export let rank: number | undefined = undefined;
   export let owned = false;
 </script>
+
 <article class="app-row">
   {#if rank}<strong class="rank">{rank}</strong>{/if}
   <a class="app-row-main" href={'/apps/' + app.slug}>
     <AppIcon {app} />
-    <span><strong>{app.name}</strong><small>{genreLabel(app.genre, genres)}
-      · {app.platforms.map(osLabel).join(' / ')}</small></span>
+    <span
+      ><strong>{app.name}</strong><small
+        >{genreLabel(app.genre, genres)}
+        · {app.platforms.map(osLabel).join(' / ')}</small
+      ></span
+    >
   </a>
   <a class="button outline sm" href={'/apps/' + app.slug}>
     {owned ? 'ダウンロード' : '入手'}
   </a>
 </article>
-

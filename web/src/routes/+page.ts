@@ -13,4 +13,3 @@ export const load: PageLoad = async ({ parent }) => {
   ]);
   return { catalog, notices, popular, owned: library.items.map((item) => item.app.slug) };
 };
-

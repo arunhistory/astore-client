@@ -3,6 +3,7 @@
   export let media: Media[];
   export let name: string;
 </script>
+
 <div class="screenshot-strip">
   {#each media as item, i (i)}
     {#if item.kind === 'screenshot'}
@@ -12,4 +13,3 @@
     {/if}
   {/each}
 </div>
-

@@ -2,6 +2,7 @@
   export let href: string | undefined = undefined;
   export let selected = false;
 </script>
+
 {#if href}
   <a class="chip" class:selected {href} aria-current={selected ? 'page' : undefined}>
     <slot />
@@ -11,4 +12,3 @@
     <slot />
   </button>
 {/if}
-

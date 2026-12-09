@@ -29,11 +29,14 @@
     { id: 'updates', label: 'アップデート' },
   ];
   function sortedBuilds(builds: LibraryItem['builds']) {
-    return [...builds].sort((a, b) =>
-      Number(b.status === 'available') - Number(a.status === 'available') ||
-      Number(b.platform === preferred) - Number(a.platform === preferred));
+    return [...builds].sort(
+      (a, b) =>
+        Number(b.status === 'available') - Number(a.status === 'available') ||
+        Number(b.platform === preferred) - Number(a.platform === preferred),
+    );
   }
 </script>
+
 <h1>ライブラリ</h1>
 <Tabs items={tabs} selected={tab} change={(id) => (tab = id)} />
 {#if tab === 'updates'}
@@ -42,15 +45,21 @@
 <p>{items.length}件 · この端末：{osLabel(preferred)}</p>
 {#each items as item (item.app.slug)}
   <article>
-    <div class="library-title"><AppIcon app={item.app} size={56} />
-      <div><h2><a href={'/apps/' + item.app.slug}>{item.app.name}</a></h2>
-        <small>取得日 {dateLabel(item.acquired_at)}</small></div>
+    <div class="library-title">
+      <AppIcon app={item.app} size={56} />
+      <div>
+        <h2><a href={'/apps/' + item.app.slug}>{item.app.name}</a></h2>
+        <small>取得日 {dateLabel(item.acquired_at)}</small>
+      </div>
     </div>
     {#each sortedBuilds(item.builds) as build, i (build.platform)}
       <p><OsBadge platform={build.platform} /> {build.version_name ?? '—'}</p>
       {#if build.status === 'available'}
-        <Download {build} secondary={i !== 0}
-          reload={() => reload(item.app.slug, build.platform)} />
+        <Download
+          {build}
+          secondary={i !== 0}
+          reload={() => reload(item.app.slug, build.platform)}
+        />
       {:else}<p>{build.status === 'halted' ? '現在配信を停止しています' : '未対応'}</p>{/if}
     {/each}
   </article>

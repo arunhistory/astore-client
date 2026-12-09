@@ -66,7 +66,8 @@
 {#if $me}
   <section class="profile-heading">
     <span class="account-avatar">{Array.from($me.display_name)[0] ?? 'A'}</span>
-    <div><h2>{$me.display_name}</h2>
+    <div>
+      <h2>{$me.display_name}</h2>
       <p>{$me.email} / {$me.email_verified ? '確認済み' : '未確認'}</p>
     </div>
   </section>
@@ -105,7 +106,9 @@
   <section>
     <h2>端末・セッション</h2>
     {#each sessions as session (session.id)}
-      <p>{session.device_label} / {session.country ?? '不明'} / {timeLabel(session.last_seen_at)}</p>
+      <p>
+        {session.device_label} / {session.country ?? '不明'} / {timeLabel(session.last_seen_at)}
+      </p>
       {#if session.current}<p>現在の端末</p>{/if}
       <button
         disabled={busy}
@@ -196,7 +199,8 @@
         ><input type="checkbox" bind:checked={confirmDelete} />削除予約の内容を確認しました</label
       >
       <button
-        class="danger" disabled={busy || !confirmDelete}
+        class="danger"
+        disabled={busy || !confirmDelete}
         on:click={() =>
           run(async () => {
             await reauth();

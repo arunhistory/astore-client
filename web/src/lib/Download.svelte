@@ -41,8 +41,11 @@
   }
 </script>
 
-<button class={secondary ? 'button outline' : 'button primary lg'}
-  disabled={busy || !build.release_file_id} on:click={download}>
+<button
+  class={secondary ? 'button outline' : 'button primary lg'}
+  disabled={busy || !build.release_file_id}
+  on:click={download}
+>
   ダウンロード（{build.platform === 'android' ? 'Android' : 'Windows'}）
 </button>
 {#if error}<p role="alert" class="error">{error}</p>{/if}

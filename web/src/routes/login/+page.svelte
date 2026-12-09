@@ -28,24 +28,30 @@
 </script>
 
 <section class="auth-card">
-<img src="/brand/astore-logo.svg" alt="A Store" />
-<h1>ログイン</h1>
-{#if error}<p role="alert" class="error">{error}</p>{/if}
-{#if $page.url.searchParams.get('error') === 'email_exists'}<p role="alert">
-    既存アカウントでログインしてください。
-  </p>{/if}
-<button class="google-button" type="button"
-  on:click={() => navigateAuth('/v1/auth/google/start?return_to=' + encodeURIComponent(returnTo))}>
-  <img src="https://developers.google.com/static/identity/images/g-logo.png" alt="" referrerpolicy="no-referrer" />
-  Google でログイン
-</button>
-<p>または</p>
-<form on:submit|preventDefault={submit}>
-  <label>メール<input type="email" bind:value={email} required /></label>
-  <label>パスワード<input type="password" bind:value={password} required /></label>
-  <button type="submit" disabled={busy}>ログイン</button>
-</form>
+  <img src="/brand/astore-logo.svg" alt="A Store" />
+  <h1>ログイン</h1>
+  {#if error}<p role="alert" class="error">{error}</p>{/if}
+  {#if $page.url.searchParams.get('error') === 'email_exists'}<p role="alert">
+      既存アカウントでログインしてください。
+    </p>{/if}
+  <button
+    class="google-button"
+    type="button"
+    on:click={() => navigateAuth('/v1/auth/google/start?return_to=' + encodeURIComponent(returnTo))}
+  >
+    <img
+      src="https://developers.google.com/static/identity/images/g-logo.png"
+      alt=""
+      referrerpolicy="no-referrer"
+    />
+    Google でログイン
+  </button>
+  <p>または</p>
+  <form on:submit|preventDefault={submit}>
+    <label>メール<input type="email" bind:value={email} required /></label>
+    <label>パスワード<input type="password" bind:value={password} required /></label>
+    <button type="submit" disabled={busy}>ログイン</button>
+  </form>
 
-<p><a href="/signup">新規登録</a> / <a href="/reset">パスワード再設定</a></p>
-
+  <p><a href="/signup">新規登録</a> / <a href="/reset">パスワード再設定</a></p>
 </section>

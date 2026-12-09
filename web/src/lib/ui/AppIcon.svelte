@@ -5,16 +5,23 @@
   let failedUrl = '';
 </script>
 
-<span class="app-icon" style:--icon-size={size + 'px'}
+<span
+  class="app-icon"
+  style:--icon-size={size + 'px'}
   style:--icon-color={'var(' + iconColor(app.slug) + ')'}
-  class:gold={iconColor(app.slug) === '--c-fallback-1'}>
+  class:gold={iconColor(app.slug) === '--c-fallback-1'}
+>
   {#if app.icon_url && app.icon_url !== failedUrl}
-    <img src={app.icon_url} alt={app.name + 'のアイコン'}
-      on:error={() => (failedUrl = app.icon_url ?? '')} />
+    <img
+      src={app.icon_url}
+      alt={app.name + 'のアイコン'}
+      on:error={() => (failedUrl = app.icon_url ?? '')}
+    />
   {:else}
     <span aria-hidden="true">{Array.from(app.name)[0] ?? 'A'}</span>
   {/if}
 </span>
+
 <style>
   .app-icon {
     display: inline-grid;
@@ -28,7 +35,12 @@
     font: 800 22px var(--font-heading);
     overflow: hidden;
   }
-  .gold { color: var(--c-ink); }
-  img { width: 100%; height: 100%; object-fit: cover; }
+  .gold {
+    color: var(--c-ink);
+  }
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 </style>
-

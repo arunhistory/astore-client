@@ -31,7 +31,8 @@
   </div>
   <div class="topbar-chips">
     <ChipRow>
-      <Chip href="/apps" selected={!$page.url.searchParams.get('genre')}>すべて</Chip>
+      <Chip href={genreHref('', $page.url.searchParams)}
+        selected={!$page.url.searchParams.get('genre')}>すべて</Chip>
       {#each genres as genre (genre.id)}
         <Chip href={genreHref(genre.id, $page.url.searchParams)}
           selected={$page.url.searchParams.get('genre') === genre.id}>{genre.name}</Chip>

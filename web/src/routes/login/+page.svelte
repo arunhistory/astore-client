@@ -36,7 +36,7 @@
   </p>{/if}
 <button class="google-button" type="button"
   on:click={() => navigateAuth('/v1/auth/google/start?return_to=' + encodeURIComponent(returnTo))}>
-  <img src="https://developers.google.com/identity/sign-in/g-normal.png" alt="" />
+  <img src="https://developers.google.com/static/identity/images/g-logo.png" alt="" referrerpolicy="no-referrer" />
   Google でログイン
 </button>
 <p>または</p>

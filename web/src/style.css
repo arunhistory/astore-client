@@ -230,3 +230,20 @@ main > .auth-card { margin-inline: auto; }
 .status-important, .status-incident { background: var(--c-danger-bg); color: var(--c-danger); }
 .status-maintenance, .status-sale { background: var(--c-warn-bg); color: var(--c-warn); }
 .status-new, .status-update { background: var(--c-primary-soft); color: var(--c-primary-strong); }
+
+.detail-title > div { flex: 1; min-width: 0; }
+.auth-card .google-button {
+  border-color: var(--c-google-border);
+  color: var(--c-google-text);
+  font: 500 14px/1.4 'Google Sans', var(--font-body);
+  gap: 10px;
+  padding: 12px;
+}
+.auth-card .google-button:hover {
+  background: var(--c-surface);
+  color: var(--c-google-text);
+}
+.auth-card .google-button img { width: 20px; height: 20px; object-fit: contain; }
+.search-field input[type='hidden'] { display: none; }
+.detail-page .download-actions .button.outline { color: var(--c-primary); }
+.detail-page .download-actions .button:disabled { background: var(--c-field); }

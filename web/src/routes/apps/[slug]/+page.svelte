@@ -26,7 +26,9 @@
   $: cursor = historyOverride?.source === data.app ? historyOverride.cursor : undefined;
   $: genreName = data.genres.find((genre) => genre.id === app.genre)?.name ?? '不明なジャンル';
   $: builds = [...app.builds].sort(
-    (a, b) => Number(b.platform === preferred) - Number(a.platform === preferred),
+    (a, b) =>
+      Number(b.status === 'available') - Number(a.status === 'available') ||
+      Number(b.platform === preferred) - Number(a.platform === preferred),
   );
   $: primary = builds.find((build) => build.status === 'available') ?? builds[0];
   let loadingHistory = false;
@@ -131,9 +133,11 @@
       <div>
         <OsBadge platform={build.platform} />
         {#if button === 'login' || button === 'acquire'}
-          <button disabled={busy} on:click={() => acquire(build)}>入手する</button>
+          <button class={build.platform === primary?.platform ? 'button primary lg' : 'button outline'}
+            disabled={busy} on:click={() => acquire(build)}>入手する</button>
         {:else if button === 'download'}
-          <Download {build} reload={() => reload(build.platform)} />
+          <Download {build} secondary={build.platform !== primary?.platform}
+            reload={() => reload(build.platform)} />
         {:else if button === 'unsupported'}
           <button disabled>この OS には未対応</button>
         {:else if button === 'halted'}
@@ -168,6 +172,7 @@
         {build.min_os ?? '—'} · {sizeLabel(build.size_bytes)} · {dateLabel(build.updated_at)}
       </summary>
       <p>必要な権限 {build.permissions.join('、') || 'なし'}</p>
+      <p>配信区分：{build.channel ?? '—'}</p>
       <p>SHA-256: <code>{build.sha256 ?? '—'}</code></p>
     </details>
   {/each}

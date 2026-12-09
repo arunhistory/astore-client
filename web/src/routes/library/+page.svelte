@@ -3,6 +3,7 @@
   import Tabs from '$lib/ui/Tabs.svelte';
   import InfoBanner from '$lib/ui/InfoBanner.svelte';
   import OsBadge from '$lib/ui/OsBadge.svelte';
+  import { downloadFile } from '$lib/build';
   import { detectOS } from '$lib/model';
   import { dateLabel, osLabel } from '$lib/format';
   import Download from '$lib/Download.svelte';
@@ -29,9 +30,9 @@
     { id: 'updates', label: 'アップデート' },
   ];
   function sortedBuilds(builds: LibraryItem['builds']) {
-    return [...builds].sort(
+    return builds.filter((b) => b.platform === 'android' || b.platform === 'windows').sort(
       (a, b) =>
-        Number(b.status === 'available') - Number(a.status === 'available') ||
+        Number(!!downloadFile(b)) - Number(!!downloadFile(a)) ||
         Number(b.platform === preferred) - Number(a.platform === preferred),
     );
   }
@@ -54,7 +55,7 @@
     </div>
     {#each sortedBuilds(item.builds) as build, i (build.platform)}
       <p><OsBadge platform={build.platform} /> {build.version_name ?? '—'}</p>
-      {#if build.status === 'available'}
+      {#if downloadFile(build) && item.products.some((product) => product.platforms.includes(build.platform))}
         <Download
           {build}
           secondary={i !== 0}

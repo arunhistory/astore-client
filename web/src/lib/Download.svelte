@@ -1,26 +1,30 @@
 <script lang="ts">
   import { ApiError, issueDownload } from './api';
   import { errorMessage, request } from './session';
+  import { downloadFile, downloadLabel } from './build';
   import type { Build } from './types';
   export let build: Build;
   export let secondary = false;
   export let reload: () => Promise<Build | undefined>;
+  $: file = downloadFile(build);
   let busy = false;
   let error = '';
   async function download() {
-    if (busy || !build.release_file_id) return;
+    if (busy || !file) return;
+    const platform = build.platform;
     busy = true;
     error = '';
     try {
       let ticket;
       try {
-        ticket = await issueDownload(build.release_file_id, request);
+        ticket = await issueDownload(file.release_file_id, request);
       } catch (e) {
         if (!(e instanceof ApiError) || e.detail.code !== 'not_current') throw e;
         const next = await reload();
-        if (!next?.release_file_id || next.status !== 'available')
+        const replacement = downloadFile(next);
+        if (!replacement || next?.platform !== platform)
           throw Error('配信状況が変わりました');
-        ticket = await issueDownload(next.release_file_id, request);
+        ticket = await issueDownload(replacement.release_file_id, request);
       }
       if (import.meta.env.MODE === 'mock') {
         const { saveMockDownload } = await import('../mocks/navigation');
@@ -43,10 +47,10 @@
 
 <button
   class={secondary ? 'button outline' : 'button primary lg'}
-  disabled={busy || !build.release_file_id}
+  disabled={busy || !file}
   on:click={download}
 >
-  ダウンロード（{build.platform === 'android' ? 'Android' : 'Windows'}）
+  {downloadLabel(build.platform)}
 </button>
 {#if error}<p role="alert" class="error">{error}</p>{/if}
 {#if build.platform === 'android'}

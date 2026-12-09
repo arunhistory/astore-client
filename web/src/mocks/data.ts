@@ -151,11 +151,17 @@ export async function detail(owned: boolean, index = 0): Promise<AppDetail> {
       return {
         platform,
         status: available ? 'available' : 'none',
+        files: available ? [{
+          release_file_id: fileFor(index, platform),
+          arch: platform === 'windows' ? 'x64' : 'universal',
+          size_bytes: row[platform === 'android' ? 6 : 7],
+          sha256: hash,
+        }] : [],
         release_file_id: available ? fileFor(index, platform) : null,
         version_name: available ? row[5] : null,
         size_bytes: available ? row[platform === 'android' ? 6 : 7] : null,
         sha256: available ? hash : null,
-        min_os: available ? (platform === 'android' ? 'Android 13' : 'Windows 10') : null,
+        min_os: available ? (platform === 'android' ? 'Android 13' : 'Windows 10／11（64 ビット）') : null,
         permissions: [],
         updated_at: available ? app.updated_at : null,
         channel: available ? 'live' : null,

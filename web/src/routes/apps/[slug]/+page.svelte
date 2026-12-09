@@ -7,6 +7,7 @@
   import Icon from '$lib/ui/Icon.svelte';
   import { ageLabel, sizeLabel, osLabel, dateLabel, priceLabel } from '$lib/format';
   import { goto } from '$app/navigation';
+  import { downloadFile, minOS } from '$lib/build';
   import { detectOS } from '$lib/model';
   import { json } from '$lib/api';
   import { me, request, errorMessage } from '$lib/session';
@@ -25,12 +26,12 @@
   $: history = historyOverride?.source === data.app ? historyOverride.items : app.changelog;
   $: cursor = historyOverride?.source === data.app ? historyOverride.cursor : undefined;
   $: genreName = data.genres.find((genre) => genre.id === app.genre)?.name ?? '不明なジャンル';
-  $: builds = [...app.builds].sort(
+  $: builds = app.builds.filter((b) => b.platform === 'android' || b.platform === 'windows').sort(
     (a, b) =>
-      Number(b.status === 'available') - Number(a.status === 'available') ||
+      Number(!!downloadFile(b)) - Number(!!downloadFile(a)) ||
       Number(b.platform === preferred) - Number(a.platform === preferred),
   );
-  $: primary = builds.find((build) => build.status === 'available') ?? builds[0];
+  $: primary = builds.find((build) => downloadFile(build)) ?? builds[0];
   let loadingHistory = false;
   let busy = false;
   let error = '';
@@ -108,18 +109,18 @@
   </div>
   <StatsRow
     items={[
-      { label: 'サイズ', value: sizeLabel(primary?.size_bytes) },
+      { label: 'サイズ', value: sizeLabel(downloadFile(primary)?.size_bytes) },
       { label: '年齢区分', value: ageLabel(app.age_rating) },
       { label: 'バージョン', value: primary?.version_name ?? '—' },
     ]}
   />
   {#if error}<p role="alert" class="error">{error}</p>{/if}
-  {#if !app.builds.some((b) => b.platform === preferred && b.status === 'available')}
+  {#if !app.builds.some((b) => b.platform === preferred && downloadFile(b))}
     <p>この端末（{osLabel(preferred)}）向けの版はありません</p>
   {/if}
   <div class="download-actions">
     {#each app.products as product (product.id)}
-      {#if (!$me || !product.owned) && builds.some((build) => product.platforms.includes(build.platform) && build.status === 'available')}
+      {#if (!$me || !product.owned) && builds.some((build) => product.platforms.includes(build.platform) && downloadFile(build))}
         <div>
           {#if app.products.length > 1}<p>{product.name}</p>{/if}
           {#if !$me || product.kind === 'free'}
@@ -133,14 +134,14 @@
       {/if}
     {/each}
     {#each builds as build (build.platform)}
-      {#if build.status !== 'available'}
+      {#if build.status === 'halted'}
         <div>
           <OsBadge platform={build.platform} />
           <button disabled>
-            {build.status === 'none' ? 'この OS には未対応' : '現在配信を停止しています'}
+            現在配信を停止しています
           </button>
         </div>
-      {:else if $me && app.products.some((product) => product.owned && product.platforms.includes(build.platform))}
+      {:else if downloadFile(build) && $me && app.products.some((product) => product.owned && product.platforms.includes(build.platform))}
         <div>
           <OsBadge platform={build.platform} />
           <Download
@@ -179,11 +180,11 @@
               ? '配信停止'
               : '未対応'}
         />
-        {build.min_os ?? '—'} · {sizeLabel(build.size_bytes)} · {dateLabel(build.updated_at)}
+        {minOS(build)} · {sizeLabel(downloadFile(build)?.size_bytes)} · {dateLabel(build.updated_at)}
       </summary>
       <p>必要な権限 {build.permissions.join('、') || 'なし'}</p>
       <p>配信区分：{build.channel ?? '—'}</p>
-      <p>SHA-256: <code>{build.sha256 ?? '—'}</code></p>
+      <p>SHA-256: <code>{downloadFile(build)?.sha256 ?? '—'}</code></p>
     </details>
   {/each}
   <h2>サポート</h2>

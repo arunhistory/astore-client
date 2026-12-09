@@ -23,9 +23,9 @@ test('WP4-E01 登録→確認→入手→ダウンロード', async ({ page }) =
   const acquire = page.getByRole('button', { name: '入手する' });
   await expect(acquire).toHaveCount(1);
   await acquire.click();
-  const button = page.getByRole('button', { name: 'ダウンロード（Android）' });
+  const button = page.getByRole('button', { name: 'Android にダウンロード' });
   await expect(button).toBeVisible();
-  await expect(page.getByRole('button', { name: 'ダウンロード（Windows）' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Windows をダウンロード' })).toBeVisible();
   await expect(acquire).toHaveCount(0);
   const download = page.waitForEvent('download');
   await button.click();
@@ -49,7 +49,7 @@ test('WP4-E03 混雑時の自動再試行表示', async ({ page }) => {
 test('WP4-E04 ライブラリ', async ({ page }) => {
   await login(page, '/library');
   await expect(page.getByRole('link', { name: '30日王国' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'ダウンロード（Windows）' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Windows をダウンロード' })).toBeVisible();
 });
 test('WP4-E05 アカウント削除予約', async ({ page }) => {
   await login(page, '/account');
@@ -100,4 +100,21 @@ test('WP4D-E04 ISO日付を表示しない', async ({ page }) => {
     await page.goto(path);
     await expect(page.locator('main')).not.toContainText(/T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/);
   }
+});
+
+test('WP4D-X-ARCH Windows x64 と Android のみを表示', async ({ page }) => {
+  await login(page, '/apps/kingdom30');
+  await expect(page.getByRole('button', { name: 'Windows をダウンロード', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Android にダウンロード', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /Mac.*ダウンロード|iPhone.*ダウンロード/ })).toHaveCount(0);
+  await expect(page.getByText('Windows 10／11（64 ビット）', { exact: false })).toBeVisible();
+  const request = page.waitForRequest((r) => r.url().endsWith('/v1/downloads') && r.method() === 'POST');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Windows をダウンロード', exact: true }).click();
+  expect((await request).postDataJSON()).toEqual({
+    release_file_id: '00000000-0000-4000-8000-000000000003',
+  });
+  await download;
+  await page.goto('/apps/wanwan-everyday');
+  await expect(page.getByRole('button', { name: 'Windows をダウンロード', exact: true })).toHaveCount(0);
 });

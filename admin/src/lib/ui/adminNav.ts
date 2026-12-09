@@ -1,0 +1,16 @@
+export const adminLinks = [
+  { href: '/admin/', label: 'ダッシュボード', icon: 'home' },
+  { href: '/admin/apps', label: 'アプリ', icon: 'search' },
+  { href: '/admin/users', label: 'アカウント', icon: 'account' },
+  { href: '/admin/tickets', label: '問い合わせ', icon: 'info' },
+  { href: '/admin/notices', label: 'お知らせ', icon: 'bell' },
+  { href: '/admin/security', label: 'セキュリティ', icon: 'info' },
+  { href: '/admin/audit', label: '監査', icon: 'library' },
+  { href: '/admin/server', label: 'サーバー状態', icon: 'windows' },
+  { href: '/admin/legal', label: '規約', icon: 'library' },
+];
+export function navActive(path: string, href: string) {
+  return href === '/admin/' ? path === '/admin/' || path === '/admin'
+    : path === href || path.startsWith(href + '/');
+}
+

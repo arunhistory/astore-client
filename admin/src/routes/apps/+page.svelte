@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { genres, validGenre } from '$lib/genres';
   import { slugPattern, validSlug } from '$lib/model';
   import { goto } from '$app/navigation';
   import { request, errorMessage } from '$lib/session';
@@ -11,7 +12,7 @@
   let error = '';
   let busy = false;
   async function create() {
-    if (busy || !validSlug(slug)) return;
+    if (busy || !validSlug(slug) || !validGenre(genre)) return;
     busy = true;
     try {
       const app = await request<AdminApp>('/admin/v1/apps', 'POST', { slug, name, genre });
@@ -35,6 +36,13 @@
   <h2>アプリ登録</h2>
   <label>Slug<input bind:value={slug} required pattern={slugPattern} /></label>
   <label>アプリ名<input bind:value={name} required /></label>
-  <label>ジャンル<input bind:value={genre} required /></label>
-  <button disabled={busy || !validSlug(slug)}>登録</button>
+  <label>
+    ジャンル<select bind:value={genre} required>
+      <option value="" disabled>選択してください</option>
+      {#each genres as item (item.id)}
+        <option value={item.id}>{item.name}</option>
+      {/each}
+    </select>
+  </label>
+  <button disabled={busy || !validSlug(slug) || !validGenre(genre)}>登録</button>
 </form>

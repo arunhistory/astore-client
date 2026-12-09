@@ -1,6 +1,7 @@
 import { HttpResponse } from 'msw';
 import { endpoint, missing, invalid, conflict } from './http';
-import { allowedActions, newRelease, now, future, audit } from './data';
+import { allowedActions, now, future, audit } from './data';
+import { importJobHandlers, queueImport } from './import-jobs';
 import type { State } from './data';
 import type { AdminRelease, Platform, RollbackCandidate, ReleaseAction } from '../lib/types';
 
@@ -84,6 +85,7 @@ function finishImport(row: AdminRelease) {
   }
 }
 export const releaseHandlers = [
+  ...importJobHandlers,
   endpoint('get', '/apps/:id/releases', (state, { params, request }) => {
     const platform = new URL(request.url).searchParams.get('platform');
     const rows = state.releases.filter(
@@ -114,6 +116,14 @@ export const releaseHandlers = [
           assets: [{ name: 'mock.apk', size: 12 }],
           imported: state.releases.some((r) => r.app_id === params.id && r.github_tag === 'v3.0.0'),
         },
+        {
+          id: 2,
+          tag: 'v3.0.1',
+          name: '模擬失敗版',
+          published_at: now(),
+          assets: [{ name: 'mock.apk', size: 12 }, { name: 'duplicate.apk', size: 12 }],
+          imported: false,
+        },
       ],
     });
   }),
@@ -121,11 +131,11 @@ export const releaseHandlers = [
     if (!state.apps.some((a) => a.id === params.id)) return missing();
     const b = (await request.json()) as { tag: string };
     if (!b.tag) return invalid();
-    const row = newRelease(String(params.id), 'android', b.tag, Date.now());
-    row.github_tag = b.tag;
-    state.releases.push(row);
-    audit(state, 'import', row.id);
-    return HttpResponse.json(view(row), { status: 202 });
+    const failure = !/^v\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(b.tag)
+      ? 'バージョンタグが不正です'
+      : b.tag === 'v3.0.1' ? 'Android APKが複数あります' : null;
+    return queueImport(state, String(params.id), 'github', 'android',
+      b.tag.slice(1), b.tag, 'mock.apk', '', failure);
   }),
   endpoint('post', '/apps/:id/releases/upload', async (state, { params, request }) => {
     const data = await request.formData();
@@ -139,10 +149,12 @@ export const releaseHandlers = [
     )
       return invalid();
     if (!state.apps.some((a) => a.id === params.id)) return missing();
-    const row = newRelease(String(params.id), platform, name, Date.now());
-    row.changelog = String(data.get('changelog') ?? '');
-    state.releases.push(row);
-    return HttpResponse.json(view(row), { status: 202 });
+    const file = data.get('file') as File;
+    const valid = platform === 'android' ? file.name.endsWith('.apk') :
+      /-windows(?:-x64)?\.zip$|-windows-x64\.exe$/.test(file.name);
+    return queueImport(state, String(params.id), 'upload', platform, name, null,
+      file.name, String(data.get('changelog') ?? ''),
+      valid && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(name) ? null : '取込ファイルが不正です');
   }),
   endpoint('get', '/releases/:id', (state, { params }) => {
     const row = state.releases.find((r) => r.id === params.id);

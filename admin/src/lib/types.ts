@@ -231,6 +231,19 @@ export type ReleaseState =
   | 'halted'
   | 'superseded';
 
+export interface ImportJob {
+  id: UUID;
+  app_id: UUID;
+  source: 'github' | 'upload' | 'restore';
+  github_tag: string | null;
+  status: 'queued' | 'running' | 'failed' | 'done';
+  step: string | null;
+  error: string | null;
+  release_ids: UUID[];
+  created_at: Time;
+  finished_at: Time | null;
+}
+
 export interface AdminRelease {
   id: UUID;
   app_id: UUID;

@@ -1,13 +1,14 @@
 import { HttpResponse } from 'msw';
 import { endpoint, missing, invalid, error } from './http';
 import { demoApp, now, audit } from './data';
+import { validGenre } from '../lib/genres';
 import type { AdminApp, AdminAppInput, Platform } from '../lib/types';
 
 export const appHandlers = [
   endpoint('get', '/apps', (state) => HttpResponse.json({ items: state.apps })),
   endpoint('post', '/apps', async (state, { request }) => {
     const b = (await request.json()) as AdminAppInput;
-    if (!b.slug || !b.name || !b.genre) return invalid();
+    if (!b.slug || !b.name || !b.genre || !validGenre(b.genre)) return invalid();
     if (state.apps.some((a) => a.slug === b.slug))
       return error(409, 'slug_taken', 'Slugは使用済みです');
     const row: AdminApp = {
@@ -38,6 +39,7 @@ export const appHandlers = [
     const b = (await request.json()) as AdminAppInput;
     if (b.slug && state.apps.some((a) => a.id !== row.id && a.slug === b.slug))
       return error(409, 'slug_taken', 'Slugは使用済みです');
+    if (b.genre !== undefined && !validGenre(b.genre)) return invalid();
     Object.assign(row, b, { updated_at: now() });
     audit(state, 'app_update', row.id);
     return HttpResponse.json(row);

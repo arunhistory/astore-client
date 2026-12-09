@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { canSendNotice, noticeEmailInput } from '$lib/notice-mail';
   import { noticeLabel, timeLabel } from '$lib/format';
   import StatusPill from '$lib/ui/StatusPill.svelte';
   import { request, errorMessage } from '$lib/session';
@@ -14,11 +15,14 @@
   let appId = '';
   let platforms: Platform[] = [];
   let ownersOnly = false;
+  let sendEmail = false;
+  $: if (!canSendNotice(kind) || id) sendEmail = false;
   let publishAt = '';
   let busy = false;
   let error = '';
   function edit(row: AdminNotice) {
     id = row.id;
+    sendEmail = false;
     kind = row.kind;
     title = row.title;
     body = row.body_md;
@@ -42,8 +46,10 @@
         platforms: platforms.length ? platforms : null,
         owners_only: ownersOnly,
         publish_at: new Date(publishAt + 'Z').toISOString(),
+        ...noticeEmailInput(kind, sendEmail, !!id),
       });
       id = '';
+      sendEmail = false;
       await reload();
     } catch (e) {
       error = errorMessage(e);
@@ -83,6 +89,12 @@
         <option {value}>{noticeLabel(value)}</option>{/each}</select
     ></label
   >
+  {#if !id}
+    <label>
+      <input type="checkbox" bind:checked={sendEmail} disabled={!canSendNotice(kind)} />
+      メールでも送る
+    </label>
+  {/if}
   <label>タイトル<input bind:value={title} required /></label><label
     >本文<textarea bind:value={body} required></textarea></label
   >

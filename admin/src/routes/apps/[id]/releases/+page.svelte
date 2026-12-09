@@ -1,14 +1,18 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { request, errorMessage } from '$lib/session';
-  import { releasePath, rollbackPath } from '$lib/api';
+  import { releasePath, rollbackPath, segment } from '$lib/api';
   import { actionNames } from '$lib/model';
   import ReleasePanel from '$lib/ReleasePanel.svelte';
-  import type { AdminRelease, ReleaseAction, Platform, RollbackCandidate } from '$lib/types';
+  import type { AdminRelease, ImportJob, ReleaseAction, Platform, RollbackCandidate } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
   let result = data.result;
   let github = data.github.items;
+  let imports: ImportJob[] = [];
+  let failedImports = data.failedImports;
+  let polling = false;
+  let mounted = false;
   let error = '';
   let message = '';
   let busy = false;
@@ -27,13 +31,21 @@
       rollback_candidate: Partial<Record<Platform, RollbackCandidate | null>>;
     }>(root + '/releases');
   }
+  async function reloadFailed() {
+    failedImports = (await request<{ items: ImportJob[] }>(root + '/import-jobs?status=failed')).items;
+  }
+  function track(job: ImportJob) {
+    if (job.app_id !== data.id) throw Error('取込対象が不正です');
+    imports = [...imports.filter((row) => row.id !== job.id), job];
+  }
   async function run(fn: () => Promise<void>) {
-    if (busy) return;
+    if (busy || polling) return;
     busy = true;
     error = '';
     try {
       await fn();
       await reload();
+      await reloadFailed();
       github = (await request<typeof data.github>(root + '/github-releases')).items;
     } catch (e) {
       error = errorMessage(e);
@@ -75,27 +87,45 @@
     body.set('platform', platform);
     body.set('version_name', versionName);
     body.set('changelog', changelog);
-    await request(root + '/releases/upload', 'POST', body);
+    track(await request<ImportJob>(root + '/releases/upload', 'POST', body));
   }
   onMount(() => {
+    mounted = true;
     const timer = setInterval(async () => {
-      const importing = result.items.filter(
-        (r) =>
-          r.state === 'imported' ||
-          r.import_job?.status === 'queued' ||
-          r.import_job?.status === 'running',
-      );
-      if (busy || !importing.length) return;
-      for (const row of importing) {
-        try {
-          const next = await request<AdminRelease>('/admin/v1/releases/' + row.id);
-          result = { ...result, items: result.items.map((r) => (r.id === next.id ? next : r)) };
-        } catch (e) {
-          error = errorMessage(e);
+      if (busy || polling || !mounted) return;
+      polling = true;
+      try {
+        for (const job of imports.filter((row) => row.status === 'queued' || row.status === 'running')) {
+          const next = await request<ImportJob>('/admin/v1/import-jobs/' + segment(job.id));
+          if (!mounted) return;
+          if (next.id !== job.id || next.app_id !== data.id) throw Error('取込対象が不正です');
+          if (next.status === 'done' || next.status === 'failed') {
+            // 一覧更新が失敗した場合は次回のポーリングでも再取得する。
+            await reload();
+            await reloadFailed();
+            github = (await request<typeof data.github>(root + '/github-releases')).items;
+            if (!mounted) return;
+          }
+          track(next);
         }
+        // 旧版の復元は既存のリリース取得経路を維持する。
+        for (const row of result.items.filter((r) =>
+          r.import_job?.status === 'queued' || r.import_job?.status === 'running'
+        )) {
+          const next = await request<AdminRelease>('/admin/v1/releases/' + segment(row.id));
+          if (!mounted) return;
+          result = { ...result, items: result.items.map((r) => (r.id === next.id ? next : r)) };
+        }
+      } catch (e) {
+        if (mounted) error = errorMessage(e);
+      } finally {
+        polling = false;
       }
     }, 3000);
-    return () => clearInterval(timer);
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
   });
 </script>
 
@@ -103,10 +133,27 @@
 <p>{data.app.name}</p>
 {#if error}<p role="alert">{error}</p>{/if}
 {#if message}<p role="status">{message}</p>{/if}
+<section aria-label="取込状況">
+  <h2>取込状況</h2>
+  {#each imports as job (job.id)}
+    <p role="status">
+      {job.github_tag ?? '手動アップロード'}：{job.status} / {job.step ?? ''}
+    </p>
+    {#if job.error}<p role="alert">{job.error}</p>{/if}
+  {/each}
+</section>
+<section aria-label="失敗した取込">
+  <h2>失敗した取込（最新20件）</h2>
+  {#each failedImports as job (job.id)}
+    <p>{job.github_tag ?? '手動アップロード'}：{job.error ?? '取込失敗'}</p>
+  {:else}
+    <p>失敗した取込はありません</p>
+  {/each}
+</section>
 <ReleasePanel
   releases={result.items}
   candidates={result.rollback_candidate}
-  {busy}
+  busy={busy || polling}
   {execute}
   {rollback}
   edit={(id, body) =>
@@ -136,7 +183,7 @@
 <form
   on:submit|preventDefault={() =>
     run(async () => {
-      await request(root + '/releases/import', 'POST', { tag });
+      track(await request<ImportJob>(root + '/releases/import', 'POST', { tag }));
     })}
 >
   <h2>GitHub取込</h2>
@@ -148,7 +195,7 @@
         >{/each}</select
     ></label
   >
-  <button disabled={busy || !tag}>取込</button>
+  <button disabled={busy || polling || !tag}>取込</button>
 </form>
 <form on:submit|preventDefault={() => run(upload)}>
   <h2>手動アップロード</h2>
@@ -160,7 +207,7 @@
   >
   <label>版番号<input bind:value={versionName} required /></label>
   <label>更新履歴<textarea bind:value={changelog}></textarea></label>
-  <button disabled={busy}>アップロード</button>
+  <button disabled={busy || polling}>アップロード</button>
 </form>
 
 <style>

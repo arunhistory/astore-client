@@ -39,7 +39,10 @@
 <section>
   <h2>制限・テスター</h2>
   <p>
-    ロック：{user.locked_until ? timeLabel(user.locked_until) : 'なし'} / ダウンロード制限：{user.download_suspended_until ? timeLabel(user.download_suspended_until) : 'なし'}
+    ロック：{user.locked_until ? timeLabel(user.locked_until) : 'なし'} /
+    ダウンロード制限：{user.download_suspended_until
+      ? timeLabel(user.download_suspended_until)
+      : 'なし'}
   </p>
   <button disabled={busy || !user.locked_until} on:click={() => run(root + '/unlock')}
     >ロック解除</button

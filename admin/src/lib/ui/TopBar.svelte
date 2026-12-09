@@ -23,7 +23,7 @@
       <div class="topbar-actions">
         <StatusPill status={fresh ? 'live' : 'warn'}
           label={fresh ? 'TOTP 確認済み' : '要 TOTP'} />
-        <button class="button outline" on:click={logout}>ログアウト</button>
+        <button type="button" class="button outline" on:click={logout}>ログアウト</button>
       </div>
     {/if}
   </div>

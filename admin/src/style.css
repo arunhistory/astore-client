@@ -115,3 +115,10 @@ dialog::backdrop { background: color-mix(in srgb, var(--c-ink) 55%, transparent)
   .desktop-table { display: block; overflow-x: auto; }
 }
 
+
+@media (max-width: 899px) {
+  .admin-topbar-row .topbar-actions {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+  }
+}

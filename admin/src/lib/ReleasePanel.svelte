@@ -13,7 +13,7 @@
   export let execute: (id: string, action: ReleaseAction) => void;
   export let rollback: (platform: Platform) => void;
   export let edit: (id: string, changelog: string) => void;
-  let selectedId = '';
+  let selectedId = releases.find((row) => row.state === 'live')?.id ?? releases[0]?.id ?? '';
   let platform: Platform | '' = '';
   $: filtered = releases.filter((row) => !platform || row.platform === platform);
   let draft: { id: string; source: string; body: string } | null = null;
@@ -26,8 +26,10 @@
 
   function selectPlatform(value: Platform) {
     platform = value;
-    selectedId = releases.find((row) => row.platform === value && row.state === 'live')?.id
-      ?? releases.find((row) => row.platform === value)?.id ?? '';
+    selectedId =
+      releases.find((row) => row.platform === value && row.state === 'live')?.id ??
+      releases.find((row) => row.platform === value)?.id ??
+      '';
   }
 </script>
 <ChipRow>
@@ -41,8 +43,9 @@
     <select bind:value={selectedId} disabled={busy}>
       <option value="">選択してください</option>
       {#each filtered as release (release.id)}
-        <option value={release.id}>{release.version_name} / {osLabel(release.platform)}
-          / {release.state}</option>
+        <option value={release.id}>
+          {release.version_name} / {osLabel(release.platform)} / {release.state}
+        </option>
       {/each}
     </select>
   </label>
@@ -58,7 +61,8 @@
       {/if}
     </ActionBar>
     <div class="release-version">{selected.version_name}</div>
-    <p>状態：<StatusPill status={selected.state} /></p>
+    <p>取込元：{selected.github_tag ?? '手動アップロード'}</p>
+    <p><StatusPill status={selected.state} label={'状態：' + selected.state} /></p>
     <p>段階：{rolloutLabel(selected.rollout_percent, selected.rollout_next_at).progress}</p>
     <RolloutBar percent={selected.rollout_percent} />
     <p>次回：{selected.rollout_percent === 100 ? '完了' : timeLabel(selected.rollout_next_at)}</p>

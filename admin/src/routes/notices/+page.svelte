@@ -68,7 +68,6 @@
     <h2>{row.title}</h2>
     <StatusPill status={row.kind} label={noticeLabel(row.kind)} />
     <p>{timeLabel(row.publish_at)}</p>
-    <p>{row.publish_at}</p>
     <button on:click={() => edit(row)}>編集</button><button on:click={() => remove(row.id)}
       >削除</button
     >
@@ -81,7 +80,7 @@
   <label
     >種類<select bind:value={kind}
       >{#each noticeKinds as value (value)}
-        <option {value}>{value}</option>{/each}</select
+        <option {value}>{noticeLabel(value)}</option>{/each}</select
     ></label
   >
   <label>タイトル<input bind:value={title} required /></label><label

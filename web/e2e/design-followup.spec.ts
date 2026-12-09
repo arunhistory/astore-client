@@ -34,7 +34,15 @@ test('Google登録成功', async ({ page }) => {
 });
 
 test('Google登録期限切れ', async ({ page }) => {
-  await page.goto('/signup/google');
+  await google(page);
+  await expect(page.getByLabel('表示名')).toBeVisible();
+  await page.evaluate(() => {
+    const key = 'astore-development-web';
+    const state = JSON.parse(sessionStorage.getItem(key)!);
+    state.googlePending.expires_at = new Date(0).toISOString();
+    sessionStorage.setItem(key, JSON.stringify(state));
+  });
+  await page.reload();
   await expect(page.getByRole('button', { name: 'もう一度 Google でログイン' })).toBeVisible();
 });
 
@@ -97,9 +105,16 @@ test('確認メール429はサーバー文言をそのまま表示', async ({ pa
   await page.getByLabel('プライバシーポリシーに同意').check();
   await page.getByRole('button', { name: '登録する' }).click();
   await page.getByRole('link', { name: 'アカウントへ' }).click();
+  await page.evaluate(() => {
+    const key = 'astore-development-web';
+    const state = JSON.parse(sessionStorage.getItem(key)!);
+    state.resendQuotaUntil = Date.now() + 86400000;
+    sessionStorage.setItem(key, JSON.stringify(state));
+  });
   const resend = page.getByRole('button', { name: '確認メール再送' });
   await resend.click();
-  await expect(page.getByText(/確認メール再送：次回/)).toBeVisible();
-  await resend.click();
-  await expect(page.getByRole('alert')).toHaveText('再送までお待ちください');
+  await expect(page.getByRole('alert')).toHaveText(
+    '確認メールの送信が混み合っています。時間をおいて再送してください',
+  );
+  await expect(resend).toBeEnabled();
 });

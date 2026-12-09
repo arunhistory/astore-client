@@ -13,7 +13,8 @@
       await request('/v1/me/email/confirm', json('POST', { token }));
       message = 'メールアドレスの変更が完了しました';
       // 確認券はログイン券ではない。既存セッションだけを更新する。
-      await refreshMe();
+      // 確定後のセッション取得失敗で、確定自体が失敗したとは表示しない。
+      await refreshMe().catch(() => undefined);
     } catch (e) {
       error = errorMessage(e);
       message = '';

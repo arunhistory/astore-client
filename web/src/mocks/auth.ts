@@ -63,6 +63,7 @@ export const authHandlers = [
       state.acquiredAt = null;
       state.downloads = {};
       state.verifiedTokenUsed = false;
+      state.resendAt = Date.now() + 60000;
       return userJson(state, 201);
     }),
   ),
@@ -100,11 +101,22 @@ export const authHandlers = [
     wrap((state) => {
       const denied = auth(state);
       if (denied) return denied;
+      if (state.user.email_verified) {
+        return HttpResponse.json({ next_allowed_at: now() }, { status: 202 });
+      }
+      if ((state.resendQuotaUntil ?? 0) > Date.now()) {
+        return error(
+          429,
+          'rate_limited',
+          '確認メールの送信が混み合っています。時間をおいて再送してください',
+          Math.ceil(((state.resendQuotaUntil ?? 0) - Date.now()) / 1000),
+        );
+      }
       if (Date.now() < state.resendAt)
         return error(
           429,
           'rate_limited',
-          '再送までお待ちください',
+          '時間をおいて再試行してください',
           Math.ceil((state.resendAt - Date.now()) / 1000),
         );
       state.resendAt = Date.now() + 60000;

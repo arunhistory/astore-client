@@ -8,7 +8,8 @@
   import Markdown from '$lib/Markdown.svelte';
   import type { LegalDoc, Me } from '$lib/types';
 
-  let pending: { email: string; name: string; expires_at: string } | null = null;
+  type GooglePending = { email: string; name: string; expires_at: string };
+  let pending: GooglePending | null = null;
   let docs: LegalDoc[] = [];
   let displayName = '';
   let consents: string[] = [];
@@ -24,7 +25,7 @@
 
   onMount(async () => {
     try {
-      const value = await request<NonNullable<typeof pending>>('/v1/auth/google/pending');
+      const value = await request<GooglePending>('/v1/auth/google/pending');
       docs = (await request<{ items: LegalDoc[] }>('/v1/legal/required')).items;
       displayName = value.name || value.email.split('@')[0];
       pending = value;
@@ -44,11 +45,12 @@
     busy = true;
     error = '';
     try {
-      me.set(await request<Me>('/v1/auth/google/complete', json('POST', {
-        display_name: displayName,
-        consents,
-        marketing_email: marketing,
-      })));
+      me.set(
+        await request<Me>(
+          '/v1/auth/google/complete',
+          json('POST', { display_name: displayName, consents, marketing_email: marketing }),
+        ),
+      );
       await goto('/account');
     } catch (e) {
       failed(e);

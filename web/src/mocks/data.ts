@@ -141,7 +141,7 @@ export async function detail(owned: boolean, index = 0): Promise<AppDetail> {
     ...app,
     description_md: row[9] + '\n\n' + app.summary,
     media: [1, 2, 3].map((index) => ({
-      kind: 'screenshot',
+      kind: 'screenshot' as const,
       url: '/mock/' + app.slug + '-' + index + '.svg',
       platform: null,
     })),
@@ -250,6 +250,7 @@ type State = {
   verifiedTokenUsed: boolean;
   resetTokenUsed: boolean;
   resendAt: number;
+  resendQuotaUntil?: number;
   googlePending?: { email: string; name: string; expires_at: string };
   emailChange?: { expires_at: string; used: boolean };
   busyOnce: boolean;

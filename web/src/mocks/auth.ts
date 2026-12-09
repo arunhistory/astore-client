@@ -206,10 +206,14 @@ export const authHandlers = [
       if (!pending || Date.parse(pending.expires_at) <= Date.now()) {
         return error(400, 'signup_expired', 'Google登録の期限が切れました');
       }
-      const b = (await request.json()) as Pick<SignupReq,
-        'display_name' | 'consents' | 'marketing_email'>;
+      const b = (await request.json()) as Pick<
+        SignupReq,
+        'display_name' | 'consents' | 'marketing_email'
+      >;
       if (!validName(b.display_name)) return error(400, 'invalid_request', '表示名が不正です');
-      if (!legal.filter((d) => d.requires_consent).every((d) => b.consents.includes(d.document_id))) {
+      if (
+        !legal.filter((d) => d.requires_consent).every((d) => b.consents.includes(d.document_id))
+      ) {
         return error(400, 'consent_required', '規約に同意してください');
       }
       state.user = {

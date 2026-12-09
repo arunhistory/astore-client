@@ -872,3 +872,18 @@ main > .auth-card {
 .detail-page .download-actions .button:disabled {
   background: var(--c-field);
 }
+
+@media (min-width: 900px) {
+  .detail-page .download-actions {
+    justify-content: flex-start;
+  }
+  .detail-page .download-actions > div {
+    flex: 0 1 360px;
+    max-width: 360px;
+  }
+  .detail-page .download-actions .button,
+  .download-primary {
+    max-width: 360px;
+    margin-right: auto;
+  }
+}

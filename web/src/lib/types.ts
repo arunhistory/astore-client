@@ -29,6 +29,7 @@ export interface Me {
   status: 'active' | 'delete_pending';
   purge_at: Time | null; // delete_pending のときの消去予定
   reauth_valid_until: Time | null; // 再認証の有効期限（null は未再認証）
+  pending_email: string | null;
   consent_required: Array<LegalKind>; // 再同意が必要な規約（空なら不要）
   created_at: Time;
 }

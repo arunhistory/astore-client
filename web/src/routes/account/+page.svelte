@@ -107,7 +107,7 @@
     <h2>端末・セッション</h2>
     {#each sessions as session (session.id)}
       <p>
-        {session.device_label} / {session.country ?? '不明'} / {timeLabel(session.last_seen_at)}
+        {session.device_label} / {timeLabel(session.last_seen_at)}
       </p>
       {#if session.current}<p>現在の端末</p>{/if}
       <button
@@ -142,6 +142,7 @@
         on:click={() => navigateAuth('/v1/auth/google/start?reauth=1&return_to=/account')}
         >Google再認証</button
       >{/if}
+    {#if $me.pending_email}<p role="status">確認待ち：{$me.pending_email}</p>{/if}
     <label>新メール<input type="email" bind:value={newEmail} /></label>
     <button
       disabled={busy}

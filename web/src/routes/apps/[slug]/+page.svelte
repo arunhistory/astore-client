@@ -117,7 +117,7 @@
     ]}
   />
   {#if error}<p role="alert" class="error">{error}</p>{/if}
-  {#if !app.builds.some((b) => b.platform === preferred && downloadFile(b))}
+  {#if preferred !== 'unknown' && !app.builds.some((b) => b.platform === preferred && downloadFile(b))}
     <p>この端末（{osLabel(preferred)}）向けの版はありません</p>
   {/if}
   <div class="download-actions">

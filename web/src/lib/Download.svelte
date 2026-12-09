@@ -45,7 +45,7 @@
 </script>
 
 <button
-  class={secondary ? 'button outline' : 'button primary lg'}
+  class={secondary ? 'button outline' : 'button primary lg download-primary'}
   disabled={busy || !file}
   on:click={download}
 >

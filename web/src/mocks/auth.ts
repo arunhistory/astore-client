@@ -157,23 +157,63 @@ export const authHandlers = [
     wrap((state, { request }) => {
       const q = new URL(request.url).searchParams;
       if (q.get('reauth') === '1' && state.logged) state.user.reauth_valid_until = time(600000);
-      else {
-        state.user = {
-          ...newUser('google@example.test', 'Google模擬利用者'),
-          email_verified: true,
-          has_password: false,
-          identities: ['google'],
-        };
+      else if (state.user.identities.includes('google')) {
         state.logged = true;
-        state.owned = false;
-        state.extraOwned = {};
-        state.acquiredAt = null;
-        state.downloads = {};
+      } else {
+        state.googlePending = {
+          email: 'google@example.test',
+          name: 'Google模擬利用者',
+          expires_at: time(600000),
+        };
+        state.logged = false;
+        return new HttpResponse(null, {
+          status: 302,
+          headers: { Location: '/signup/google' },
+        });
       }
       return new HttpResponse(null, {
         status: 302,
         headers: { Location: safeReturn(q.get('return_to')) },
       });
+    }),
+  ),
+  http.get(
+    '/v1/auth/google/pending',
+    wrap((state) => {
+      if (!state.googlePending || Date.parse(state.googlePending.expires_at) <= Date.now()) {
+        return error(400, 'signup_expired', 'Google登録の期限が切れました');
+      }
+      return HttpResponse.json(state.googlePending);
+    }),
+  ),
+  http.post(
+    '/v1/auth/google/complete',
+    wrap(async (state, { request }) => {
+      const pending = state.googlePending;
+      if (!pending || Date.parse(pending.expires_at) <= Date.now()) {
+        return error(400, 'signup_expired', 'Google登録の期限が切れました');
+      }
+      const b = (await request.json()) as Pick<SignupReq,
+        'display_name' | 'consents' | 'marketing_email'>;
+      if (!validName(b.display_name)) return error(400, 'invalid_request', '表示名が不正です');
+      if (!legal.filter((d) => d.requires_consent).every((d) => b.consents.includes(d.document_id))) {
+        return error(400, 'consent_required', '規約に同意してください');
+      }
+      state.user = {
+        ...newUser(pending.email, b.display_name),
+        email_verified: true,
+        has_password: false,
+        identities: ['google'],
+        marketing_email: b.marketing_email,
+      };
+      delete state.googlePending;
+      state.passwordHash = '';
+      state.logged = true;
+      state.owned = false;
+      state.extraOwned = {};
+      state.acquiredAt = null;
+      state.downloads = {};
+      return userJson(state, 201);
     }),
   ),
   http.get(
@@ -210,7 +250,31 @@ export const authHandlers = [
       if (denied) return denied;
       const b = (await request.json()) as { new_email: string };
       if (!validEmail(b.new_email)) return error(400, 'invalid_email', 'メールが不正です');
+      state.user.pending_email = b.new_email;
+      state.emailChange = { expires_at: time(86400000), used: false };
       return HttpResponse.json({}, { status: 202 });
+    }),
+  ),
+  http.post(
+    '/v1/me/email/confirm',
+    wrap(async (state, { request }) => {
+      const b = (await request.json()) as { token: string };
+      if (b.token === 'mock-email-expired') {
+        return error(400, 'token_expired', '確認リンクの期限が切れました');
+      }
+      if (b.token !== 'mock-email-change' || !state.emailChange) {
+        return error(400, 'token_invalid', '確認リンクが無効です');
+      }
+      if (state.emailChange.used) return error(400, 'token_used', '確認リンクは使用済みです');
+      if (Date.parse(state.emailChange.expires_at) <= Date.now()) {
+        return error(400, 'token_expired', '確認リンクの期限が切れました');
+      }
+      if (!state.user.pending_email) return error(400, 'token_invalid', '確認リンクが無効です');
+      state.user.email = state.user.pending_email;
+      state.user.pending_email = null;
+      state.user.email_verified = true;
+      state.emailChange.used = true;
+      return userJson(state);
     }),
   ),
   http.post(
@@ -248,7 +312,7 @@ export const authHandlers = [
               id: id(40),
               device_label: '模擬ブラウザ',
               last_seen_at: now(),
-              country: 'JP',
+              country: null,
               current: true,
             },
           ],

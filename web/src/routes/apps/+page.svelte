@@ -39,7 +39,7 @@
     <Chip href={filter('sort', 'popular')} selected={data.query.sort === 'popular'}>人気</Chip>
   </ChipRow>
 </section>
-<p>{data.apps.items.length}件（表示中）</p>
+<p>{data.apps.items.length}件</p>
 <div class="surface-card mobile-list">
   {#each data.apps.items as app (app.slug)}
     <AppRow {app} genres={data.genres.items} owned={data.owned.includes(app.slug)} />

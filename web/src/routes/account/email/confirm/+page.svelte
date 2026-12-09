@@ -1,0 +1,31 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { page } from '$app/stores';
+  import { json } from '$lib/api';
+  import { request, refreshMe, errorMessage } from '$lib/session';
+
+  let message = '確認中';
+  let error = '';
+  onMount(async () => {
+    try {
+      const token = $page.url.searchParams.get('token');
+      if (!token) throw Error('確認リンクが無効です');
+      await request('/v1/me/email/confirm', json('POST', { token }));
+      message = 'メールアドレスの変更が完了しました';
+      // 確認券はログイン券ではない。既存セッションだけを更新する。
+      await refreshMe();
+    } catch (e) {
+      error = errorMessage(e);
+      message = '';
+    }
+  });
+</script>
+
+<svelte:head><meta name="referrer" content="no-referrer" /></svelte:head>
+<section class="auth-card">
+  <h1>メールアドレス変更の確認</h1>
+  {#if error}<p role="alert">{error}</p>{/if}
+  {#if message}<p role="status">{message}</p>{/if}
+  <a href="/account">アカウント設定へ</a>
+  <a href="/login">ログイン</a>
+</section>

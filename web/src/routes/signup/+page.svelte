@@ -63,11 +63,7 @@
       type="button"
       on:click={() => navigateAuth('/v1/auth/google/start?return_to=/')}
     >
-      <img
-        src="https://developers.google.com/static/identity/images/g-logo.png"
-        alt=""
-        referrerpolicy="no-referrer"
-      />
+      <img src="/brand/google.svg" alt="" />
       Google でログイン
     </button>
     <p>または</p>

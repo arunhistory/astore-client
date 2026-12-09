@@ -86,7 +86,7 @@ const entries = [
     'afile',
     'アファイル',
     'ファイル整理とメディア管理をひとつに。',
-    'tools',
+    'tool',
     ['android'],
     '1.0.3',
     42000000,
@@ -97,9 +97,15 @@ const entries = [
 ] as const;
 export const genres = [
   { id: 'game', name: 'ゲーム' },
+  { id: 'tool', name: 'ツール' },
   { id: 'productivity', name: '仕事効率化' },
+  { id: 'education', name: '教育' },
+  { id: 'entertainment', name: 'エンタメ' },
   { id: 'music', name: '音楽' },
-  { id: 'tools', name: 'ツール' },
+  { id: 'lifestyle', name: 'ライフスタイル' },
+  { id: 'health', name: '健康' },
+  { id: 'finance', name: 'お金' },
+  { id: 'other', name: 'その他' },
 ];
 export const apps: AppSummary[] = entries.map((row, index) => ({
   slug: row[0],
@@ -134,7 +140,11 @@ export async function detail(owned: boolean, index = 0): Promise<AppDetail> {
   return {
     ...app,
     description_md: row[9] + '\n\n' + app.summary,
-    media: [{ kind: 'screenshot', url: '/mock/' + app.slug + '.svg', platform: null }],
+    media: [1, 2, 3].map((index) => ({
+      kind: 'screenshot',
+      url: '/mock/' + app.slug + '-' + index + '.svg',
+      platform: null,
+    })),
     builds: (['android', 'windows'] as Platform[]).map((platform) => {
       const available = app.platforms.includes(platform);
       return {
@@ -224,6 +234,7 @@ export function newUser(email: string, display_name: string): Me {
     status: 'active',
     purge_at: null,
     reauth_valid_until: null,
+    pending_email: null,
     consent_required: [],
     created_at: now(),
   };
@@ -239,6 +250,8 @@ type State = {
   verifiedTokenUsed: boolean;
   resetTokenUsed: boolean;
   resendAt: number;
+  googlePending?: { email: string; name: string; expires_at: string };
+  emailChange?: { expires_at: string; used: boolean };
   busyOnce: boolean;
   tickets: Ticket[];
   downloads: Record<string, { expires: number; platform: Platform }>;
@@ -246,7 +259,11 @@ type State = {
 const storageKey = 'astore-development-web';
 export async function readState(): Promise<State> {
   const saved = sessionStorage.getItem(storageKey);
-  if (saved) return JSON.parse(saved) as State;
+  if (saved) {
+    const state = JSON.parse(saved) as State;
+    state.user.pending_email ??= null;
+    return state;
+  }
   const state: State = {
     user: { ...newUser('library@example.test', 'ライブラリ試験'), email_verified: true },
     passwordHash: await sha256('fixture-only-pass'),

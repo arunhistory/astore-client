@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { timeLabel, osLabel } from '$lib/format';
+  import StatusPill from '$lib/ui/StatusPill.svelte';
   import type { PageData } from './$types';
   export let data: PageData;
 </script>
@@ -33,11 +35,12 @@
 </div>
 <h2>警告</h2>
 {#each data.result.alerts as alert, i (i)}<article>
-    <p>{alert.level} / {alert.at}</p>
+    <p>{alert.level} / {timeLabel(alert.at)}</p>
     <p>{alert.message}</p>
   </article>
 {:else}<p>警告なし</p>{/each}
 <h2>公開処理中</h2>
 {#each data.result.releases_in_progress as release (release.release_id)}<p>
-    {release.app_slug} / {release.platform} / {release.state} / {release.rollout_percent}%
+    {release.app_slug} / {osLabel(release.platform)} / <StatusPill status={release.state} /> / {release.rollout_percent}%
   </p>{/each}
+

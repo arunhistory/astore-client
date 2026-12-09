@@ -35,7 +35,7 @@ test('WP5-E02 承認→停止→戻す', async ({ page }) => {
   await login(page);
   await page.getByRole('link', { name: 'アプリ', exact: true }).click();
   await page.getByRole('link', { name: 'リリース管理' }).first().click();
-  await page.getByLabel('対象リリース').selectOption({ label: '2.0.0 / android / testing' });
+  await page.getByLabel('対象リリース').selectOption({ label: '2.0.0 / Android / testing' });
   await page.getByRole('button', { name: '本番承認', exact: true }).click();
   await confirm(page);
   await expect(page.getByText('状態：rolling')).toBeVisible();
@@ -52,7 +52,7 @@ test('WP5-E02 承認→停止→戻す', async ({ page }) => {
     .getByRole('button', { name: '実行' })
     .click();
   await expect(page.getByText('旧版の再取込を開始しました')).toBeVisible();
-  await page.getByLabel('対象リリース').selectOption({ label: '1.0.0 / android / superseded' });
+  await page.getByLabel('対象リリース').selectOption({ label: '1.0.0 / Android / superseded' });
   const approve = page.getByRole('button', { name: '本番承認', exact: true });
   await expect(approve).toBeVisible({ timeout: 10000 });
   await approve.click();
@@ -314,3 +314,27 @@ test('WP5-X11 別行の保存中・一覧再取得後も未保存の入力が残
   await expect(issueB.getByLabel('返信文')).toHaveValue('A保存中に入力した返信');
   await expect(addIssue.getByLabel('返信文')).toHaveValue('追加の未保存返信');
 });
+
+test('WP5D-E01 360pxで操作バー固定と許可操作のみ', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page);
+  await page.getByRole('link', { name: 'アプリ', exact: true }).click();
+  await page.getByRole('link', { name: 'リリース管理' }).first().click();
+  await page.getByLabel('対象リリース').selectOption({ label: '2.0.0 / Android / testing' });
+  const bar = page.locator('.action-bar');
+  await expect(bar).toBeVisible();
+  await expect(bar).toHaveCSS('position', 'fixed');
+  await expect(bar).toHaveCSS('bottom', '0px');
+  await expect(bar.getByRole('button', { name: '本番承認' })).toBeVisible();
+  await expect(bar.getByRole('button', { name: '停止', exact: true })).toHaveCount(0);
+  await expect(bar.getByRole('button', { name: '一時停止', exact: true })).toHaveCount(0);
+  await expect(bar.getByRole('button', { name: '再開', exact: true })).toHaveCount(0);
+  await expect(bar.getByRole('button', { name: 'テスト配信開始' })).toHaveCount(0);
+});
+test('WP5D-E02 1280pxでサイドナビ', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await login(page);
+  await expect(page.getByRole('navigation', { name: 'サイドナビゲーション' })).toBeVisible();
+  await expect(page.locator('.admin-mobile-nav')).toBeHidden();
+});
+

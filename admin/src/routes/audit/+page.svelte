@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { timeLabel } from '$lib/format';
   import { page } from '$app/stores';
   import { request, errorMessage } from '$lib/session';
   import type { PageData } from './$types';
@@ -36,12 +37,12 @@
 <button on:click={verify}>改ざん検査結果を取得</button>
 {#if error}<p role="alert">{error}</p>{/if}
 {#if result}<p role="status">
-    {result.ok ? '正常' : '不一致'} / {result.checked}件 / {result.checked_at} / {result.broken_at_id ??
+    {result.ok ? '正常' : '不一致'} / {result.checked}件 / {timeLabel(result.checked_at)} / {result.broken_at_id ??
       '—'}
   </p>{/if}
 {#each data.result.items as row (row.id)}<article>
     <h2>{row.action}</h2>
-    <p>{row.at} / {row.actor_type} / {row.actor_id ?? '—'} / {row.target_id ?? '—'}</p>
+    <p>{timeLabel(row.at)} / {row.actor_type} / {row.actor_id ?? '—'} / {row.target_id ?? '—'}</p>
     <pre>{JSON.stringify(row.detail, null, 2)}</pre>
   </article>{/each}
 {#if data.result.next_cursor}<a
@@ -51,3 +52,4 @@
         cursor: data.result.next_cursor,
       })}>次のページ</a
   >{/if}
+

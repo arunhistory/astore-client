@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { timeLabel } from '$lib/format';
+  import StatusPill from '$lib/ui/StatusPill.svelte';
   import GuardSettings from '$lib/GuardSettings.svelte';
   import { page } from '$app/stores';
   import { request, errorMessage } from '$lib/session';
@@ -46,7 +48,7 @@
 <label>対応メモ<input bind:value={note} /></label>
 {#each rows as row (row.id)}<article>
     <h2>{row.kind}</h2>
-    <p>{row.severity} / {row.at} / {row.ip ?? ''}</p>
+    <p><StatusPill status={row.severity} /> / {timeLabel(row.at)} / {row.ip ?? ''}</p>
     <p>自動処置：{row.action ?? 'なし'}</p>
     <pre>{JSON.stringify(row.detail, null, 2)}</pre>
     {#if row.handled_at}<p>対応済み：{row.handled_note}</p>{:else}
@@ -66,3 +68,4 @@
       })}>次のページ</a
   >{/if}
 <GuardSettings />
+

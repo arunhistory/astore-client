@@ -16,7 +16,7 @@ export const authHandlers = [
       state.session = {
         authenticated: true,
         admin: { id: id(90), email: b.email },
-        totp_fresh_until: null,
+        totp_fresh_until: future(300000),
       };
       audit(state, 'login', null);
       return HttpResponse.json(state.session);

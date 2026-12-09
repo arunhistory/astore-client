@@ -59,10 +59,10 @@
 <style>
   dialog {
     max-width: min(420px, 95vw);
-    border: 1px solid #65758a;
+    border: 1px solid var(--c-line-strong);
     border-radius: 12px;
   }
   dialog::backdrop {
-    background: #0008;
+    background: color-mix(in srgb, var(--c-ink) 55%, transparent);
   }
 </style>

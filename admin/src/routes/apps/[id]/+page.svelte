@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { genres, validGenre } from '$lib/genres';
+  import { ageLabel, osLabel } from '$lib/format';
   import { request, errorMessage } from '$lib/session';
   import AppMedia from '$lib/AppMedia.svelte';
   import type { AdminApp, AdminAppInput, Platform } from '$lib/types';
@@ -26,6 +28,7 @@
     }
   }
   function save() {
+    if (!validGenre(app.genre)) return;
     const input: AdminAppInput = {
       slug: app.slug,
       name: app.name,
@@ -62,11 +65,18 @@
   <label>アプリ名<input bind:value={app.name} required /></label>
   <label>概要<textarea bind:value={app.summary}></textarea></label>
   <label>詳細Markdown<textarea bind:value={app.description_md}></textarea></label>
-  <label>ジャンル<input bind:value={app.genre} required /></label>
+  <label>
+    ジャンル<select bind:value={app.genre} required>
+      <option value="" disabled>選択してください</option>
+      {#each genres as item (item.id)}
+        <option value={item.id}>{item.name}</option>
+      {/each}
+    </select>
+  </label>
   <label
     >年齢区分<select bind:value={app.age_rating}
       >{#each ['all', '12', '15', '18'] as age (age)}
-        <option value={age}>{age}</option>{/each}</select
+        <option value={age}>{ageLabel(age)}</option>{/each}</select
     ></label
   >
   <label
@@ -93,13 +103,13 @@
       bind:value={app.min_supported.windows}
     /></label
   >
-  <button disabled={busy}>保存</button>
+  <button disabled={busy || !validGenre(app.genre)}>保存</button>
 </form>
 <AppMedia bind:app />
 <section>
   <h2>署名証明書</h2>
   {#each app.signing_certs as cert, i (cert.platform + ':' + cert.cert_sha256)}<p>
-      {cert.platform} / {cert.cert_sha256} / {cert.note ?? ''}
+      {osLabel(cert.platform)} / {cert.cert_sha256} / {cert.note ?? ''}
     </p>
     <button
       disabled={busy}

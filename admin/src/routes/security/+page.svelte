@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { timeLabel } from '$lib/format';
+  import StatusPill from '$lib/ui/StatusPill.svelte';
   import GuardSettings from '$lib/GuardSettings.svelte';
   import { page } from '$app/stores';
   import { request, errorMessage } from '$lib/session';
@@ -44,20 +46,47 @@
   <button>絞り込み</button>
 </form>
 <label>対応メモ<input bind:value={note} /></label>
-{#each rows as row (row.id)}<article>
-    <h2>{row.kind}</h2>
-    <p>{row.severity} / {row.at} / {row.ip ?? ''}</p>
-    <p>自動処置：{row.action ?? 'なし'}</p>
-    <pre>{JSON.stringify(row.detail, null, 2)}</pre>
-    {#if row.handled_at}<p>対応済み：{row.handled_note}</p>{:else}
-      <button disabled={busy || !note.trim()} on:click={() => handle(row.id, false)}
-        >対応済みにする</button
-      >
-      <button disabled={busy || !note.trim() || !row.action} on:click={() => handle(row.id, true)}
-        >一時制限解除</button
-      >
-    {/if}
-  </article>{/each}
+<div class="mobile-records">
+  {#each rows as row (row.id)}<article>
+      <h2>{row.kind}</h2>
+      <p><StatusPill status={row.severity} /> / {timeLabel(row.at)} / {row.ip ?? ''}</p>
+      <p>自動処置：{row.action ?? 'なし'}</p>
+      <pre>{JSON.stringify(row.detail, null, 2)}</pre>
+      {#if row.handled_at}<p>対応済み：{row.handled_note}</p>{:else}
+        <button disabled={busy || !note.trim()} on:click={() => handle(row.id, false)}
+          >対応済みにする</button
+        >
+        <button disabled={busy || !note.trim() || !row.action} on:click={() => handle(row.id, true)}
+          >一時制限解除</button
+        >
+      {/if}
+    </article>{/each}
+</div>
+<div class="desktop-table surface-card">
+  <table>
+    <thead><tr><th>種類・時刻</th><th>重大度・処置</th><th>詳細</th><th>対応</th></tr></thead>
+    <tbody>
+      {#each rows as row (row.id)}
+        <tr>
+          <td>{row.kind}<br />{timeLabel(row.at)}<br />{row.ip ?? ''}</td>
+          <td><StatusPill status={row.severity} /><br />{row.action ?? 'なし'}</td>
+          <td><pre>{JSON.stringify(row.detail, null, 2)}</pre></td>
+          <td>
+            {#if row.handled_at}<p>対応済み：{row.handled_note}</p>{:else}
+              <button disabled={busy || !note.trim()} on:click={() => handle(row.id, false)}>
+                対応済みにする
+              </button>
+              <button
+                disabled={busy || !note.trim() || !row.action}
+                on:click={() => handle(row.id, true)}>一時制限解除</button
+              >
+            {/if}
+          </td>
+        </tr>
+      {/each}
+    </tbody>
+  </table>
+</div>
 {#if data.result.next_cursor}<a
     href={'/admin/security?' +
       new URLSearchParams({

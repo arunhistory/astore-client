@@ -3,6 +3,8 @@
   import { session, totpRequest } from '$lib/session';
   import { api } from '$lib/api';
   import { goto } from '$app/navigation';
+  import TopBar from '$lib/ui/TopBar.svelte';
+  import SideNav from '$lib/ui/SideNav.svelte';
   import TotpDialog from '$lib/TotpDialog.svelte';
   let error = '';
   async function logout() {
@@ -16,20 +18,15 @@
   }
 </script>
 
-<header>
-  <strong>A Store 管理コンソール</strong>
-  {#if $session.authenticated}
-    <nav aria-label="管理メニュー">
-      <a href="/admin/">ダッシュボード</a><a href="/admin/apps">アプリ</a>
-      <a href="/admin/users">アカウント</a><a href="/admin/tickets">問い合わせ</a>
-      <a href="/admin/notices">お知らせ</a><a href="/admin/security">セキュリティ</a>
-      <a href="/admin/audit">監査</a><a href="/admin/server">サーバー状態</a>
-      <a href="/admin/legal">規約</a>
-    </nav>
-    <button on:click={logout}>ログアウト</button>
-  {/if}
-</header>
-<main>
-  {#if error}<p role="alert">{error}</p>{/if}<slot />
-</main>
+<TopBar {logout} />
+<div class="admin-shell" class:authenticated={$session.authenticated}>
+  {#if $session.authenticated}<SideNav />{/if}
+  <main>
+    {#if error}<p role="alert">{error}</p>{/if}
+    <slot />
+    {#if import.meta.env.MODE === 'mock'}
+      <small class="mock-note">確認用の模擬データです。</small>
+    {/if}
+  </main>
+</div>
 {#if $totpRequest}<TotpDialog />{/if}

@@ -1,6 +1,7 @@
 import type {
   AdminApp,
   AdminRelease,
+  ImportJob,
   AdminUser,
   AdminTicket,
   AdminNotice,
@@ -28,6 +29,7 @@ export const anonymous: AdminSession = {
   totp_fresh_until: null,
 };
 export const demoApp: AdminApp = {
+  is_store: false,
   id: appId,
   slug: 'kingdom30',
   name: '30日王国',
@@ -194,10 +196,21 @@ export type SupportRule = {
   auto_reply: boolean;
 };
 export type AdminFaq = Faq & { sort_order: number };
+export type MockImport = {
+  job: ImportJob;
+  platform: Platform;
+  version: string;
+  changelog: string;
+  filename: string;
+  failure: string | null;
+};
+
 export type State = {
   session: AdminSession;
   apps: AdminApp[];
   releases: AdminRelease[];
+  imports: MockImport[];
+  noticeEmails: { notice_id: string; priority: 'high' | 'low' }[];
   users: AdminUser[];
   tickets: AdminTicket[];
   notices: AdminNotice[];
@@ -215,6 +228,8 @@ function initial(): State {
     session: anonymous,
     apps: [demoApp],
     releases: [current, previous],
+    imports: [],
+    noticeEmails: [],
     users: [user],
     tickets: [ticket],
     notices: [],
@@ -240,7 +255,10 @@ function initial(): State {
 const key = 'astore-development-admin';
 export function read(): State {
   const value = sessionStorage.getItem(key);
-  return value ? (JSON.parse(value) as State) : structuredClone(initial());
+  const state = value ? (JSON.parse(value) as State) : structuredClone(initial());
+  state.imports ??= [];
+  state.noticeEmails ??= [];
+  return state;
 }
 export function save(state: State) {
   sessionStorage.setItem(key, JSON.stringify(state));

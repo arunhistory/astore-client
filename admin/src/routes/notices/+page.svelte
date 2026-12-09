@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { canSendNotice, noticeEmailInput } from '$lib/notice-mail';
+  import { noticeLabel, timeLabel } from '$lib/format';
+  import StatusPill from '$lib/ui/StatusPill.svelte';
   import { request, errorMessage } from '$lib/session';
   import type { AdminNotice, NoticeKind, Platform, Page } from '$lib/types';
   import type { PageData } from './$types';
@@ -12,11 +15,14 @@
   let appId = '';
   let platforms: Platform[] = [];
   let ownersOnly = false;
+  let sendEmail = false;
+  $: if (!canSendNotice(kind) || id) sendEmail = false;
   let publishAt = '';
   let busy = false;
   let error = '';
   function edit(row: AdminNotice) {
     id = row.id;
+    sendEmail = false;
     kind = row.kind;
     title = row.title;
     body = row.body_md;
@@ -40,8 +46,10 @@
         platforms: platforms.length ? platforms : null,
         owners_only: ownersOnly,
         publish_at: new Date(publishAt + 'Z').toISOString(),
+        ...noticeEmailInput(kind, sendEmail, !!id),
       });
       id = '';
+      sendEmail = false;
       await reload();
     } catch (e) {
       error = errorMessage(e);
@@ -64,7 +72,8 @@
 {#if error}<p role="alert">{error}</p>{/if}
 {#each rows.items as row (row.id)}<article>
     <h2>{row.title}</h2>
-    <p>{row.publish_at}</p>
+    <StatusPill status={row.kind} label={noticeLabel(row.kind)} />
+    <p>{timeLabel(row.publish_at)}</p>
     <button on:click={() => edit(row)}>編集</button><button on:click={() => remove(row.id)}
       >削除</button
     >
@@ -77,9 +86,22 @@
   <label
     >種類<select bind:value={kind}
       >{#each noticeKinds as value (value)}
-        <option {value}>{value}</option>{/each}</select
+        <option {value}>{noticeLabel(value)}</option>{/each}</select
     ></label
   >
+  {#if !id}
+    <label>
+      <input type="checkbox" bind:checked={sendEmail} disabled={!canSendNotice(kind)} />
+      メールでも送る
+    </label>
+    {#if sendEmail && canSendNotice(kind)}
+      <p>
+        {kind === 'important'
+          ? '全利用者へ重要通知を送ります。'
+          : '宣伝メールを許可している利用者へ送ります。'}
+      </p>
+    {/if}
+  {/if}
   <label>タイトル<input bind:value={title} required /></label><label
     >本文<textarea bind:value={body} required></textarea></label
   >

@@ -1,11 +1,12 @@
 import { HttpResponse } from 'msw';
 import { endpoint, missing, invalid, paged, match } from './http';
 import { now, audit, future } from './data';
+import { canSendNotice } from '../lib/notice-mail';
 import type { GuardRule } from './data';
 import type { AdminNotice, LegalDoc, Dashboard, ServerStatus } from '../lib/types';
 
 type NoticeInput = Pick<AdminNotice, 'kind' | 'title' | 'body_md' | 'owners_only' | 'publish_at'> &
-  Partial<Pick<AdminNotice, 'app_id' | 'platforms'>>;
+  Partial<Pick<AdminNotice, 'app_id' | 'platforms'>> & { send_email?: boolean };
 export const operationsHandlers = [
   endpoint('get', '/dashboard', (state) => {
     const value: Dashboard = {
@@ -55,8 +56,10 @@ export const operationsHandlers = [
   ),
   endpoint('post', '/notices', async (state, { request }) => {
     const b = (await request.json()) as NoticeInput;
+    const { send_email, ...input } = b;
+    if (send_email !== undefined && typeof send_email !== 'boolean') return invalid();
     const row: AdminNotice = {
-      ...b,
+      ...input,
       id: crypto.randomUUID(),
       app_id: b.app_id ?? null,
       platforms: b.platforms ?? null,
@@ -64,12 +67,19 @@ export const operationsHandlers = [
       published_at: b.publish_at,
     };
     state.notices.push(row);
+    if (send_email && canSendNotice(row.kind)) {
+      state.noticeEmails.push({
+        notice_id: row.id,
+        priority: row.kind === 'important' ? 'high' : 'low',
+      });
+    }
     return HttpResponse.json(row, { status: 201 });
   }),
   endpoint('patch', '/notices/:id', async (state, { params, request }) => {
     const row = state.notices.find((n) => n.id === params.id);
     if (!row) return missing();
     const b = (await request.json()) as NoticeInput;
+    if (b.send_email !== undefined) return invalid();
     Object.assign(row, b, {
       app_slug: state.apps.find((a) => a.id === b.app_id)?.slug ?? null,
       published_at: b.publish_at,

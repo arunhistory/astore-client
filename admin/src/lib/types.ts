@@ -198,6 +198,7 @@ export interface ServerStatus {
 }
 
 export interface AdminApp {
+  is_store?: boolean; // ストア自身。管理APIでのみ表示する読み取り専用値
   id: UUID;
   slug: string;
   name: string;
@@ -218,7 +219,10 @@ export interface AdminApp {
   updated_at: Time;
 }
 export type AdminAppInput = Partial<
-  Omit<AdminApp, 'id' | 'signing_certs' | 'media' | 'icon_url' | 'created_at' | 'updated_at'>
+  Omit<
+    AdminApp,
+    'is_store' | 'id' | 'signing_certs' | 'media' | 'icon_url' | 'created_at' | 'updated_at'
+  >
 >;
 
 export type ReleaseState =
@@ -230,6 +234,19 @@ export type ReleaseState =
   | 'live'
   | 'halted'
   | 'superseded';
+
+export interface ImportJob {
+  id: UUID;
+  app_id: UUID;
+  source: 'github' | 'upload' | 'restore';
+  github_tag: string | null;
+  status: 'queued' | 'running' | 'failed' | 'done';
+  step: string | null;
+  error: string | null;
+  release_ids: UUID[];
+  created_at: Time;
+  finished_at: Time | null;
+}
 
 export interface AdminRelease {
   id: UUID;

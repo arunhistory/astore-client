@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { timeLabel } from '$lib/format';
   import { request, errorMessage } from '$lib/session';
   import { validReason } from '$lib/model';
   import type { AdminUser } from '$lib/types';
@@ -38,8 +39,9 @@
 <section>
   <h2>制限・テスター</h2>
   <p>
-    ロック：{user.locked_until ?? 'なし'} / ダウンロード制限：{user.download_suspended_until ??
-      'なし'}
+    ロック：{user.locked_until ? timeLabel(user.locked_until) : 'なし'} / ダウンロード制限：{user.download_suspended_until
+      ? timeLabel(user.download_suspended_until)
+      : 'なし'}
   </p>
   <button disabled={busy || !user.locked_until} on:click={() => run(root + '/unlock')}
     >ロック解除</button
@@ -96,7 +98,7 @@
 <section>
   <h2>セッション</h2>
   {#each user.sessions as row (row.id)}<p>
-      {row.device_label} / {row.last_seen_at} / {row.ip ?? '—'}
+      {row.device_label} / {timeLabel(row.last_seen_at)} / {row.ip ?? '—'}
     </p>{/each}
   <button disabled={busy} on:click={() => run(root + '/sessions/revoke-all')}
     >全セッション失効</button
@@ -105,5 +107,5 @@
 <section>
   <h2>最近のセキュリティイベント</h2>
   {#each user.recent_security_events as row (row.id)}
-    <p>{row.at} / {row.kind} / {row.severity}</p>{/each}
+    <p>{timeLabel(row.at)} / {row.kind} / {row.severity}</p>{/each}
 </section>

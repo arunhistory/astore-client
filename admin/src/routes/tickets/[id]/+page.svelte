@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { timeLabel } from '$lib/format';
   import { request, errorMessage } from '$lib/session';
   import type { AdminTicket } from '$lib/types';
   import type { PageData } from './$types';
@@ -38,7 +39,7 @@
 {#if error}<p role="alert">{error}</p>{/if}
 {#if message}<p role="status">{message}</p>{/if}
 {#each ticket.messages as row (row.id)}<article>
-    <p>{row.author} / {row.created_at}</p>
+    <p>{row.author} / {timeLabel(row.created_at)}</p>
     <p>{row.body}</p>
   </article>{/each}
 <form

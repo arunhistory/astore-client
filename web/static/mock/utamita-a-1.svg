@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="304" height="480" viewBox="0 0 304 480">
+  <rect width="304" height="480" rx="16" fill="#f8fafc"/>
+  <rect width="304" height="82" rx="12" fill="#a74676"/>
+  <text x="24" y="50" font-size="22" font-family="sans-serif" fill="white">録音</text>
+  <g fill="#a74676" opacity=".8"><rect x="24" y="108" width="120" height="94" rx="12"/><rect x="160" y="108" width="120" height="94" rx="12"/><rect x="24" y="218" width="120" height="94" rx="12"/><rect x="160" y="218" width="120" height="94" rx="12"/><rect x="24" y="328" width="120" height="94" rx="12"/><rect x="160" y="328" width="120" height="94" rx="12"/></g>
+  <text x="152" y="451" text-anchor="middle" font-size="13" font-family="sans-serif" fill="#475569">模擬画面 1</text>
+</svg>

@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { demo, detail, legal, notices, faq, readState } from './data';
+import { apps, genres, ownedAt, detail, legal, notices, faq, readState } from './data';
 import { guard, error, paged } from './http';
 
 export const catalogHandlers = [
@@ -17,40 +17,52 @@ export const catalogHandlers = [
     ({ request }) =>
       guard(request) ??
       HttpResponse.json({
-        featured: [demo],
-        new_arrivals: [demo],
+        featured: apps.slice(0, 4),
+        new_arrivals: apps,
       }),
   ),
   http.get('/v1/apps', ({ request }) => {
     const denied = guard(request);
     if (denied) return denied;
     const q = new URL(request.url).searchParams;
-    const found =
-      (!q.get('q') || demo.name.includes(q.get('q')!)) &&
-      (!q.get('genre') || q.get('genre') === demo.genre) &&
-      (!q.get('os') || demo.platforms.some((p) => p === q.get('os'))) &&
-      q.get('price') !== 'paid';
-    return HttpResponse.json(paged(found ? [demo] : [], request));
+    const term = q.get('q')?.toLowerCase() ?? '';
+    const found = apps.filter(
+      (app) =>
+        (!term || (app.name + app.summary).toLowerCase().includes(term)) &&
+        (!q.get('genre') || q.get('genre') === app.genre) &&
+        (!q.get('os') || app.platforms.some((p) => p === q.get('os'))) &&
+        q.get('price') !== 'paid',
+    );
+    if (q.get('sort') === 'popular') {
+      const ranks = [
+        'kingdom30',
+        'mickshoi',
+        'afile',
+        'utamita-a',
+        'wanwan-everyday',
+        'schedule-chan',
+      ];
+      found.sort((a, b) => ranks.indexOf(a.slug) - ranks.indexOf(b.slug));
+    }
+    return HttpResponse.json(paged(found, request));
   }),
   http.get('/v1/apps/:slug/changelog', async ({ request, params }) => {
     const denied = guard(request);
     if (denied) return denied;
-    if (params.slug !== demo.slug) return error(404, 'not_found', '見つかりません');
-    return HttpResponse.json(paged((await detail(false)).changelog, request));
+    const index = apps.findIndex((app) => app.slug === params.slug);
+    if (index < 0) return error(404, 'not_found', '見つかりません');
+    return HttpResponse.json(paged((await detail(false, index)).changelog, request));
   }),
   http.get('/v1/apps/:slug', async ({ request, params }) => {
     const denied = guard(request);
     if (denied) return denied;
     const state = await readState();
-    return params.slug === demo.slug
-      ? HttpResponse.json(await detail(state.logged && state.owned))
+    const index = apps.findIndex((app) => app.slug === params.slug);
+    return index >= 0
+      ? HttpResponse.json(await detail(state.logged && !!ownedAt(state, index), index))
       : error(404, 'not_found', '見つかりません');
   }),
-  http.get(
-    '/v1/genres',
-    ({ request }) =>
-      guard(request) ?? HttpResponse.json({ items: [{ id: 'game', name: 'ゲーム' }] }),
-  ),
+  http.get('/v1/genres', ({ request }) => guard(request) ?? HttpResponse.json({ items: genres })),
   http.get(
     '/v1/notices',
     ({ request }) => guard(request) ?? HttpResponse.json(paged(notices, request)),

@@ -10,11 +10,15 @@ it('WP4-X01 外部への戻り先を拒否', () => {
 });
 it('WP4-X02 ダウンロード券以外のURLを拒否', () => {
   expect(validateDownloadURL('/dl/test_123')).toBe('/dl/test_123');
+  expect(validateDownloadURL('/dl/payload.signature')).toBe('/dl/payload.signature');
   for (const p of [
     'https://outside.example',
     '//outside.example',
     '/dl/../admin',
     '/dl/test?other=1',
+    '/dl/a..b',
+    '/dl/.signature',
+    '/dl/payload.',
   ]) {
     expect(() => validateDownloadURL(p)).toThrow();
   }

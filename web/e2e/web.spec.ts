@@ -19,10 +19,14 @@ test('WP4-E01 登録→確認→入手→ダウンロード', async ({ page }) =
   await page.goto('/verify?token=mock-verify');
   await expect(page.getByText('メール確認が完了しました')).toBeVisible();
   await page.goto('/apps/kingdom30');
-  await expect(page.getByText('ゲーム', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: '入手する' }).first().click();
-  const button = page.getByRole('button', { name: 'ダウンロード（Android）' });
+  await expect(page.locator('main').getByText('ゲーム', { exact: false })).toBeVisible();
+  const acquire = page.getByRole('button', { name: '入手する' });
+  await expect(acquire).toHaveCount(1);
+  await acquire.click();
+  const button = page.getByRole('button', { name: 'Android にダウンロード' });
   await expect(button).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Windows をダウンロード' })).toBeVisible();
+  await expect(acquire).toHaveCount(0);
   const download = page.waitForEvent('download');
   await button.click();
   expect((await download).suggestedFilename()).toBe('astore-mock.txt');
@@ -45,7 +49,7 @@ test('WP4-E03 混雑時の自動再試行表示', async ({ page }) => {
 test('WP4-E04 ライブラリ', async ({ page }) => {
   await login(page, '/library');
   await expect(page.getByRole('link', { name: '30日王国' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'ダウンロード（Windows）' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Windows をダウンロード' })).toBeVisible();
 });
 test('WP4-E05 アカウント削除予約', async ({ page }) => {
   await login(page, '/account');
@@ -65,4 +69,66 @@ test('WP4-E06 問い合わせでFAQ候補表示', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'ログインできない場合' })).toBeVisible();
   await page.getByRole('button', { name: 'はい', exact: true }).click();
   await expect(page.getByText('問い合わせは送信していません。', { exact: false })).toBeVisible();
+});
+
+test('WP4D-E01 360px ホーム・詳細・ライブラリ', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page, '/library');
+  for (const path of ['/', '/apps/kingdom30', '/library']) {
+    await page.goto(path);
+    await expect(page.locator('main')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      360,
+    );
+  }
+});
+test('WP4D-E02 スマホナビ', async ({ page }) => {
+  await page.setViewportSize({ width: 899, height: 800 });
+  await page.goto('/');
+  await expect(page.getByRole('navigation', { name: '下部ナビゲーション' })).toBeVisible();
+  await expect(page.locator('.side-nav')).toBeHidden();
+});
+test('WP4D-E03 PCナビ', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.goto('/');
+  await expect(page.getByRole('navigation', { name: 'サイドナビゲーション' })).toBeVisible();
+  await expect(page.locator('.bottom-nav')).toBeHidden();
+});
+test('WP4D-E04 ISO日付を表示しない', async ({ page }) => {
+  await login(page, '/library');
+  for (const path of ['/', '/apps/kingdom30', '/library', '/notices', '/account']) {
+    await page.goto(path);
+    await expect(page.locator('main')).not.toContainText(/T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/);
+  }
+});
+
+test('WP4D-X-ARCH Windows x64 と Android のみを表示', async ({ page }) => {
+  await login(page, '/apps/kingdom30');
+  await expect(
+    page.getByRole('button', { name: 'Windows をダウンロード', exact: true }),
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole('button', { name: 'Android にダウンロード', exact: true }),
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole('button', { name: /Mac.*ダウンロード|iPhone.*ダウンロード/ }),
+  ).toHaveCount(0);
+  await expect(page.getByText('Windows 10／11（64 ビット）', { exact: false })).toBeVisible();
+  const request = page.waitForRequest(
+    (r) => r.url().endsWith('/v1/downloads') && r.method() === 'POST',
+  );
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Windows をダウンロード', exact: true }).click();
+  expect((await request).postDataJSON()).toEqual({
+    release_file_id: '00000000-0000-4000-8000-000000000003',
+  });
+  await download;
+  await page.goto('/apps/wanwan-everyday');
+  await page.getByRole('button', { name: '入手する', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Android にダウンロード', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Windows をダウンロード', exact: true }),
+  ).toHaveCount(0);
 });

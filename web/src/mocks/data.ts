@@ -20,50 +20,177 @@ export async function sha256(value: string) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
 }
-export const demo: AppSummary = {
-  slug: 'kingdom30',
-  name: '30日王国',
-  summary: 'テスト用アプリ情報',
+// 表示用の架空のカタログ。実際の配信・版番号を示すものではない。
+const entries = [
+  [
+    'kingdom30',
+    '30日王国',
+    '30日間で王国を発展させる育成シミュレーション。',
+    'game',
+    ['android', 'windows'],
+    '1.1.2',
+    87000000,
+    158000000,
+    '#315e84',
+    '資源を集め、施設を建て、仲間と王国の発展を目指そう。',
+  ],
+  [
+    'mickshoi',
+    'ミックしょい！',
+    '定番からオリジナルまで楽しめるテーブルゲーム集。',
+    'game',
+    ['android', 'windows'],
+    '1.2.0',
+    124000000,
+    210000000,
+    '#6745a2',
+    'トランプやボードゲームを一人でも友達とも遊べます。',
+  ],
+  [
+    'wanwan-everyday',
+    'わんわんエブリデイ',
+    '毎日のお世話で愛犬との暮らしを楽しもう。',
+    'game',
+    ['android'],
+    '1.0.1',
+    96000000,
+    0,
+    '#bd7341',
+    'ごはんや散歩を通じて、個性豊かなわんこと仲良くなれます。',
+  ],
+  [
+    'schedule-chan',
+    'スケジュールちゃん',
+    '予定と日々のタスクをまとめて管理。',
+    'productivity',
+    ['android'],
+    '1.3.0',
+    28000000,
+    0,
+    '#347c70',
+    '予定を整理し、今日やるべきことを手軽に確認できます。',
+  ],
+  [
+    'utamita-a',
+    'うたみたA',
+    '歌声の録音と編集をスマートフォンで。',
+    'music',
+    ['android'],
+    '1.0.2',
+    74000000,
+    0,
+    '#a74676',
+    '録音した歌声を編集し、音量やエフェクトを調整できます。',
+  ],
+  [
+    'afile',
+    'アファイル',
+    'ファイル整理とメディア管理をひとつに。',
+    'tool',
+    ['android'],
+    '1.0.3',
+    42000000,
+    0,
+    '#4268b4',
+    '端末内のファイルを検索し、種類別に整理できます。',
+  ],
+] as const;
+export const genres = [
+  { id: 'game', name: 'ゲーム' },
+  { id: 'tool', name: 'ツール' },
+  { id: 'productivity', name: '仕事効率化' },
+  { id: 'education', name: '教育' },
+  { id: 'entertainment', name: 'エンタメ' },
+  { id: 'music', name: '音楽' },
+  { id: 'lifestyle', name: 'ライフスタイル' },
+  { id: 'health', name: '健康' },
+  { id: 'finance', name: 'お金' },
+  { id: 'other', name: 'その他' },
+];
+export const apps: AppSummary[] = entries.map((row, index) => ({
+  slug: row[0],
+  name: row[1],
+  summary: row[2],
   icon_url: null,
-  genre: 'game',
-  platforms: ['android', 'windows'],
+  genre: row[3],
+  platforms: [...row[4]],
   price_from_jpy: null,
   is_free: true,
   age_rating: 'all',
-  updated_at: '2026-01-01T00:00:00Z',
-};
-export async function detail(owned: boolean): Promise<AppDetail> {
+  updated_at: new Date(Date.UTC(2026, 11, 8 - index, 2)).toISOString(),
+}));
+export const demo = apps[0];
+export function productFor(index: number) {
+  return index === 0 ? productId : id(100 + index * 10);
+}
+export function fileFor(index: number, platform: Platform) {
+  return index === 0 ? fileIds[platform] : id(101 + index * 10 + Number(platform === 'windows'));
+}
+export function ownedAt(state: State, index: number) {
+  return index === 0
+    ? state.owned
+      ? (state.acquiredAt ?? now())
+      : null
+    : (state.extraOwned?.[productFor(index)] ?? null);
+}
+export async function detail(owned: boolean, index = 0): Promise<AppDetail> {
+  const app = apps[index];
+  const row = entries[index];
   const hash = await sha256(dummyText);
   return {
-    ...demo,
-    description_md: '## 30日王国\n開発用の模擬情報です。',
-    media: [{ kind: 'screenshot', url: '/mock-image.svg', platform: null }],
-    builds: (['android', 'windows'] as Platform[]).map((platform) => ({
-      platform,
-      status: 'available',
-      release_file_id: fileIds[platform],
-      version_name: '0.0.0',
-      size_bytes: dummyFile.length,
-      sha256: hash,
-      min_os: platform === 'android' ? 'Android 13' : 'Windows 10',
-      permissions: [],
-      updated_at: demo.updated_at,
-      channel: 'live',
+    ...app,
+    description_md: row[9] + '\n\n' + app.summary,
+    media: [1, 2, 3].map((index) => ({
+      kind: 'screenshot' as const,
+      url: '/mock/' + app.slug + '-' + index + '.svg',
+      platform: null,
     })),
+    builds: (['android', 'windows'] as Platform[]).map((platform) => {
+      const available = app.platforms.includes(platform);
+      return {
+        platform,
+        status: available ? 'available' : 'none',
+        files: available
+          ? [
+              {
+                release_file_id: fileFor(index, platform),
+                arch: platform === 'windows' ? 'x64' : 'universal',
+                size_bytes: row[platform === 'android' ? 6 : 7],
+                sha256: hash,
+              },
+            ]
+          : [],
+        release_file_id: available ? fileFor(index, platform) : null,
+        version_name: available ? row[5] : null,
+        size_bytes: available ? row[platform === 'android' ? 6 : 7] : null,
+        sha256: available ? hash : null,
+        min_os: available
+          ? platform === 'android'
+            ? 'Android 13'
+            : 'Windows 10／11（64 ビット）'
+          : null,
+        permissions: [],
+        updated_at: available ? app.updated_at : null,
+        channel: available ? 'live' : null,
+      };
+    }),
     products: [
       {
-        id: productId,
-        sku: 'mock-free',
-        name: demo.name,
+        id: productFor(index),
+        sku: app.slug + '-free',
+        name: app.name,
         kind: 'free',
-        platforms: demo.platforms,
+        platforms: app.platforms,
         price_jpy: null,
         owned,
       },
     ],
-    changelog: [
-      { platform: 'android', version_name: '0.0.0', body: '模擬版', released_at: demo.updated_at },
-    ],
+    changelog: app.platforms.map((platform) => ({
+      platform,
+      version_name: row[5],
+      body: '操作性の改善と軽微な不具合の修正。',
+      released_at: app.updated_at,
+    })),
     help_url: '/help/login',
     status: 'published',
   };
@@ -107,6 +234,7 @@ export function newUser(email: string, display_name: string): Me {
     status: 'active',
     purge_at: null,
     reauth_valid_until: null,
+    pending_email: null,
     consent_required: [],
     created_at: now(),
   };
@@ -118,9 +246,13 @@ type State = {
   logged: boolean;
   owned: boolean;
   acquiredAt: string | null;
+  extraOwned?: Record<string, string>;
   verifiedTokenUsed: boolean;
   resetTokenUsed: boolean;
   resendAt: number;
+  resendQuotaUntil?: number;
+  googlePending?: { email: string; name: string; expires_at: string };
+  emailChange?: { expires_at: string; used: boolean };
   busyOnce: boolean;
   tickets: Ticket[];
   downloads: Record<string, { expires: number; platform: Platform }>;
@@ -128,7 +260,11 @@ type State = {
 const storageKey = 'astore-development-web';
 export async function readState(): Promise<State> {
   const saved = sessionStorage.getItem(storageKey);
-  if (saved) return JSON.parse(saved) as State;
+  if (saved) {
+    const state = JSON.parse(saved) as State;
+    state.user.pending_email ??= null;
+    return state;
+  }
   const state: State = {
     user: { ...newUser('library@example.test', 'ライブラリ試験'), email_verified: true },
     passwordHash: await sha256('fixture-only-pass'),

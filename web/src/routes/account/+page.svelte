@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { dateLabel, timeLabel } from '$lib/format';
+  import Icon from '$lib/ui/Icon.svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
   import { navigateAuth } from '$lib/navigation';
@@ -62,7 +64,13 @@
 {#if error}<p role="alert">{error}</p>{/if}
 {#if message}<p role="status">{message}</p>{/if}
 {#if $me}
-  <p>{$me.email} / {$me.email_verified ? '確認済み' : '未確認'}</p>
+  <section class="profile-heading">
+    <span class="account-avatar">{Array.from($me.display_name)[0] ?? 'A'}</span>
+    <div>
+      <h2>{$me.display_name}</h2>
+      <p>{$me.email} / {$me.email_verified ? '確認済み' : '未確認'}</p>
+    </div>
+  </section>
   {#if !$me.email_verified}
     <button
       disabled={busy}
@@ -72,7 +80,7 @@
             '/v1/auth/resend-verification',
             json('POST'),
           );
-          message = '確認メール再送：次回 ' + result.next_allowed_at;
+          message = '確認メール再送：次回 ' + timeLabel(result.next_allowed_at);
         })}>確認メール再送</button
     >
   {/if}
@@ -89,14 +97,18 @@
         message = '保存しました';
       })}
   >
+    <h2>プロフィール</h2>
     <label>表示名<input bind:value={displayName} /></label>
+    <h3>通知</h3>
     <label><input type="checkbox" bind:checked={marketing} />宣伝メールを受け取る</label>
     <button disabled={busy}>保存</button>
   </form>
   <section>
     <h2>端末・セッション</h2>
     {#each sessions as session (session.id)}
-      <p>{session.device_label} / {session.country ?? '不明'} / {session.last_seen_at}</p>
+      <p>
+        {session.device_label} / {timeLabel(session.last_seen_at)}
+      </p>
       {#if session.current}<p>現在の端末</p>{/if}
       <button
         disabled={busy}
@@ -122,7 +134,7 @@
     >
   </section>
   <section>
-    <h2>重要操作</h2>
+    <h2>ログイン方法</h2>
     {#if $me.has_password}<label
         >再認証パスワード<input type="password" bind:value={password} /></label
       >
@@ -130,6 +142,7 @@
         on:click={() => navigateAuth('/v1/auth/google/start?reauth=1&return_to=/account')}
         >Google再認証</button
       >{/if}
+    {#if $me.pending_email}<p role="status">確認待ち：{$me.pending_email}</p>{/if}
     <label>新メール<input type="email" bind:value={newEmail} /></label>
     <button
       disabled={busy}
@@ -169,9 +182,11 @@
             await navigateAuth('/v1/me/identities/google/link?return_to=/account');
           })}>Google連携追加</button
       >{/if}
-    <h3>アカウント削除</h3>
+  </section>
+  <section class="danger-section">
+    <h2>アカウント削除</h2>
     {#if $me.status === 'delete_pending'}
-      <p role="status">削除予約済み：{$me.purge_at}</p>
+      <p role="status">削除予約済み：{dateLabel($me.purge_at)}</p>
       <button
         disabled={busy}
         on:click={() =>
@@ -185,6 +200,7 @@
         ><input type="checkbox" bind:checked={confirmDelete} />削除予約の内容を確認しました</label
       >
       <button
+        class="danger"
         disabled={busy || !confirmDelete}
         on:click={() =>
           run(async () => {
@@ -198,6 +214,11 @@
           })}>削除を予約する</button
       >
     {/if}
+  </section>
+  <section>
+    <h2>規約・同意</h2>
+    <a class="settings-link" href="/legal/terms">利用規約<Icon name="chevron" /></a>
+    <a class="settings-link" href="/legal/privacy">プライバシー<Icon name="chevron" /></a>
   </section>
   {#if $me.consent_required.length}
     <section>

@@ -29,6 +29,7 @@ export interface Me {
   status: 'active' | 'delete_pending';
   purge_at: Time | null; // delete_pending のときの消去予定
   reauth_valid_until: Time | null; // 再認証の有効期限（null は未再認証）
+  pending_email: string | null;
   consent_required: Array<LegalKind>; // 再同意が必要な規約（空なら不要）
   created_at: Time;
 }
@@ -65,10 +66,20 @@ export interface AppSummary {
   updated_at: Time;
 }
 
+export type Arch = 'universal' | 'x64';
+
+export interface BuildFile {
+  release_file_id: UUID;
+  arch: Arch;
+  size_bytes: number;
+  sha256: Hex;
+}
+
 export interface Build {
   platform: Platform;
   status: BuildStatus;
-  release_file_id: UUID | null; // available のときのみ。ダウンロード券の要求に使う
+  files: BuildFile[];
+  release_file_id: UUID | null; // 互換用：files[0].release_file_id
   version_name: string | null;
   size_bytes: number | null;
   sha256: Hex | null;

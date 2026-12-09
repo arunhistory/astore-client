@@ -61,3 +61,40 @@ test('WP4E-E06 PC詳細にQR、Android直接配布なし', async ({ page }) => {
   const image = page.getByRole('img', { name: 'A Store アプリ入手用 QR コード' });
   await expect(image).toHaveAttribute('src', /^data:image\/png;base64,/);
 });
+
+test('WP4E-E07 PC詳細のQRはOS別情報のAndroid行だけにある', async ({ page }) => {
+  await login(page, '/login?return_to=/apps/kingdom30');
+  const osInfo = page.getByRole('region', { name: 'OS 別の情報' });
+  const android = osInfo.locator('.os-info-row').filter({
+    has: page.locator('summary').getByText('Android', { exact: true }),
+  });
+  const qrName = 'A Store アプリ入手用 QR コード';
+  const qr = android.getByRole('img', { name: qrName });
+  await expect(qr).toBeVisible();
+  await expect(qr).toHaveCSS('width', '96px');
+  await expect(qr).toHaveCSS('height', '96px');
+  await expect(android.getByRole('link', { name: '入手方法' })).toHaveAttribute('href', '/get-app');
+  await expect(page.getByRole('img', { name: qrName })).toHaveCount(1);
+  await expect(page.locator('.download-actions').getByRole('img', { name: qrName })).toHaveCount(
+    0,
+  );
+  await expect(page.locator('.download-actions')).not.toContainText('A Store アプリから入手できます');
+});
+
+test('WP4E-E08 iPhoneの案内は未対応の文だけ', async ({ browser }) => {
+  const context = await browser.newContext({ userAgent: 'Mozilla/5.0 (iPhone)' });
+  try {
+    const page = await context.newPage();
+    await page.goto('/get-app');
+    const guide = page.locator('.store-guide');
+    await expect(guide.getByRole('heading', { level: 1, name: 'A Store', exact: true })).toBeVisible();
+    await expect(
+      guide.getByText('iPhone には対応していません。パソコンからご利用ください'),
+    ).toBeVisible();
+    await expect(guide).not.toContainText(/Android|SHA-256/);
+    await expect(guide.getByRole('button')).toHaveCount(0);
+    await expect(guide.getByRole('img', { name: 'A Store アプリ入手用 QR コード' })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});

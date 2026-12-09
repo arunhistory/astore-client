@@ -24,7 +24,7 @@ export const storeAppHandlers = [
         version_name: '1.0.0',
         version_code: 1,
         release_file_id: id(501),
-        size_bytes: dummyFile.length,
+        size_bytes: 18_500_000,
         sha256: await sha256(dummyText),
         signer_sha256: '0'.repeat(64),
         min_os: 'Android 8.0',

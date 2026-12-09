@@ -51,7 +51,7 @@
 
 <section class="auth-card store-guide">
   <img src="/brand/astore-logo.svg" alt="A Store" />
-  <h1>Android アプリ</h1>
+  <h1>{device === 'iphone' ? 'A Store' : 'A Store アプリ'}</h1>
   {#if device === 'iphone'}
     <p>iPhone には対応していません。パソコンからご利用ください</p>
   {:else}

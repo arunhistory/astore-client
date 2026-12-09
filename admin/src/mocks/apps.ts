@@ -8,6 +8,7 @@ export const appHandlers = [
   endpoint('get', '/apps', (state) => HttpResponse.json({ items: state.apps })),
   endpoint('post', '/apps', async (state, { request }) => {
     const b = (await request.json()) as AdminAppInput;
+    if ('is_store' in b) return invalid();
     if (!b.slug || !b.name || !b.genre || !validGenre(b.genre)) return invalid();
     if (state.apps.some((a) => a.slug === b.slug))
       return error(409, 'slug_taken', 'Slugは使用済みです');
@@ -37,6 +38,7 @@ export const appHandlers = [
     const row = state.apps.find((a) => a.id === params.id);
     if (!row) return missing();
     const b = (await request.json()) as AdminAppInput;
+    if ('is_store' in b) return invalid();
     if (b.slug && state.apps.some((a) => a.id !== row.id && a.slug === b.slug))
       return error(409, 'slug_taken', 'Slugは使用済みです');
     if (b.genre !== undefined && !validGenre(b.genre)) return invalid();

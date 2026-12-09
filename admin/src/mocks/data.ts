@@ -29,6 +29,7 @@ export const anonymous: AdminSession = {
   totp_fresh_until: null,
 };
 export const demoApp: AdminApp = {
+  is_store: false,
   id: appId,
   slug: 'kingdom30',
   name: '30日王国',

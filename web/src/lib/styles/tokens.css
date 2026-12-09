@@ -1,13 +1,14 @@
 @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&family=Noto+Sans+JP:wght@400;500;700&display=swap');
 
 :root {
-  --c-primary: #2b3bc4;
-  --c-primary-strong: #1c288f;
-  --c-primary-soft: #e3e6fb;
-  --c-primary-deco: #3a4bd8;
+  --c-primary: #006cfb;
+  --c-primary-strong: #0050c0;
+  --c-primary-soft: #e0edff;
+  --c-primary-deco: #1a7bff;
   --c-gold: #f5b700;
   --c-gold-light: #ffd34d;
   --c-ink: #15172b;
+  --c-navy: #01020e;
   --c-ink-2: #3b3f5c;
   --c-muted: #5b5f7a;
   --c-line: #e6e8f2;
@@ -26,11 +27,11 @@
   --c-google-border: #747775;
   --c-google-text: #1f1f1f;
   --c-admin-bg: #f3f4f8;
-  --c-focus: #8f9aff;
+  --c-focus: #8fbaff;
   --c-fallback-1: #f5b700;
   --c-fallback-2: #ff7a59;
   --c-fallback-3: #39b37a;
-  --c-fallback-4: #2b3bc4;
+  --c-fallback-4: #006cfb;
   --c-fallback-5: #7a5cff;
   --c-fallback-6: #e0457b;
   --font-body: 'Noto Sans JP', sans-serif;

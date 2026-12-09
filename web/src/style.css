@@ -73,7 +73,12 @@ td, th { padding: 8px; border-bottom: 1px solid var(--c-line); text-align: left;
   gap: 8px; padding: 12px 16px 4px; }
 .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--c-ink);
   font: 800 22px var(--font-heading); min-height: 44px; white-space: nowrap; }
-.brand img { width: 36px; height: 36px; flex-shrink: 0; }
+.brand img {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
 .topbar-actions { display: flex; gap: 4px; align-items: center; }
 .icon-link { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px;
   color: var(--c-ink-2); }
@@ -199,7 +204,10 @@ main > .feature-hero { padding: 0; }
 @media (min-width: 900px) {
   .topbar-row { grid-template-columns: 220px minmax(0, 1fr) auto; padding: 12px 24px; }
   .topbar-search { grid-column: 2; grid-row: 1; max-width: 620px; }
-  .brand img { width: 38px; height: 38px; }
+  .brand img {
+    width: 44px;
+    height: 44px;
+  }
   .topbar-chips, .bottom-nav, .mobile-list, .card-icon-mobile { display: none; }
   .shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); }
   .side-nav { display: flex; flex-direction: column; padding: 16px 12px; gap: 4px; }

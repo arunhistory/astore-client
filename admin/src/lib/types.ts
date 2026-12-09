@@ -219,7 +219,10 @@ export interface AdminApp {
   updated_at: Time;
 }
 export type AdminAppInput = Partial<
-  Omit<AdminApp, 'is_store' | 'id' | 'signing_certs' | 'media' | 'icon_url' | 'created_at' | 'updated_at'>
+  Omit<
+    AdminApp,
+    'is_store' | 'id' | 'signing_certs' | 'media' | 'icon_url' | 'created_at' | 'updated_at'
+  >
 >;
 
 export type ReleaseState =

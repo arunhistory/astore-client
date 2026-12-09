@@ -14,9 +14,9 @@ export const load: PageLoad = async ({ parent, params }) => {
       items: AdminRelease[];
       rollback_candidate: Partial<Record<Platform, RollbackCandidate | null>>;
     }>('/admin/v1/apps/' + id + '/releases'),
-    failedImports: (await request<{ items: ImportJob[] }>(
-      '/admin/v1/apps/' + id + '/import-jobs?status=failed',
-    )).items,
+    failedImports: (
+      await request<{ items: ImportJob[] }>('/admin/v1/apps/' + id + '/import-jobs?status=failed')
+    ).items,
     github: await request<{
       items: {
         id: number;

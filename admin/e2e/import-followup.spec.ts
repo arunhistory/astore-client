@@ -15,8 +15,9 @@ async function releases(page: Page) {
 }
 async function importTag(page: Page, tag: string) {
   await page.getByLabel('タグ').selectOption(tag);
-  const response = page.waitForResponse((r) =>
-    r.url().endsWith('/releases/import') && r.request().method() === 'POST');
+  const response = page.waitForResponse(
+    (r) => r.url().endsWith('/releases/import') && r.request().method() === 'POST',
+  );
   await page.getByRole('button', { name: '取込', exact: true }).click();
   const result = await response;
   expect(result.status()).toBe(202);
@@ -30,7 +31,9 @@ test('ImportJob完了でリリース一覧更新', async ({ page }) => {
     timeout: 12000,
   });
   await expect(page.getByLabel('対象リリース').locator('option')).toContainText([
-    '選択してください', '2.0.0 / Android / testing', '1.0.0 / Android / superseded',
+    '選択してください',
+    '2.0.0 / Android / testing',
+    '1.0.0 / Android / superseded',
     '3.0.0 / Android / verified',
   ]);
   await page.getByLabel('ファイル').setInputFiles({
@@ -39,12 +42,14 @@ test('ImportJob完了でリリース一覧更新', async ({ page }) => {
     buffer: Buffer.from('mock file'),
   });
   await page.getByLabel('版番号').fill('3.0.2');
-  const uploaded = page.waitForResponse((r) =>
-    r.url().endsWith('/releases/upload') && r.request().method() === 'POST');
+  const uploaded = page.waitForResponse(
+    (r) => r.url().endsWith('/releases/upload') && r.request().method() === 'POST',
+  );
   await page.getByRole('button', { name: 'アップロード' }).click();
   expect((await uploaded).status()).toBe(202);
   await expect(page.getByLabel('対象リリース').locator('option').last()).toHaveText(
-    '3.0.2 / Android / verified', { timeout: 12000 },
+    '3.0.2 / Android / verified',
+    { timeout: 12000 },
   );
 });
 
@@ -62,7 +67,9 @@ test('失敗一覧を再取得する', async ({ page }) => {
   await releases(page);
   await importTag(page, 'v3.0.1');
   await expect(page.getByRole('region', { name: '失敗した取込' })).toContainText(
-    'Android APKが複数あります', { timeout: 12000 });
+    'Android APKが複数あります',
+    { timeout: 12000 },
+  );
   await page.reload();
   await expect(page.getByRole('region', { name: '失敗した取込' })).toContainText('v3.0.1');
 });
@@ -101,8 +108,9 @@ test('メール送信指定は対象種類だけ', async ({ page }) => {
   await page.getByLabel('タイトル').fill('試験通知');
   await page.getByLabel('本文').fill('試験用');
   await page.getByLabel('公開日時（UTC）').fill('2026-12-09T00:00');
-  const request = page.waitForRequest((r) =>
-    r.url().endsWith('/admin/v1/notices') && r.method() === 'POST');
+  const request = page.waitForRequest(
+    (r) => r.url().endsWith('/admin/v1/notices') && r.method() === 'POST',
+  );
   await page.getByRole('button', { name: '保存', exact: true }).click();
   expect((await request).postDataJSON()).toMatchObject({ kind: 'important', send_email: true });
   await expect(page.getByRole('heading', { name: '試験通知' })).toBeVisible();

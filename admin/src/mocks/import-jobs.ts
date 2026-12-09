@@ -15,13 +15,21 @@ export function queueImport(
   changelog: string,
   failure: string | null,
 ) {
-  if (state.imports.some(({ job }) =>
-    job.app_id === appId && tag !== null && job.github_tag === tag &&
-    (job.status === 'queued' || job.status === 'running')
-  )) {
-    return HttpResponse.json({
-      error: { code: 'already_importing', message: '取込中です', retry_after: null },
-    }, { status: 409 });
+  if (
+    state.imports.some(
+      ({ job }) =>
+        job.app_id === appId &&
+        tag !== null &&
+        job.github_tag === tag &&
+        (job.status === 'queued' || job.status === 'running'),
+    )
+  ) {
+    return HttpResponse.json(
+      {
+        error: { code: 'already_importing', message: '取込中です', retry_after: null },
+      },
+      { status: 409 },
+    );
   }
   const job: ImportJob = {
     id: crypto.randomUUID(),
@@ -46,12 +54,16 @@ function advance(state: State, item: MockImport) {
     job.step = 'verify';
   } else if (job.status === 'running') {
     job.finished_at = now();
-    const existing = state.releases.find((row) =>
-      row.app_id === job.app_id && row.platform === item.platform &&
-      (row.version_name === item.version || (job.github_tag !== null && row.github_tag === job.github_tag)),
+    const existing = state.releases.find(
+      (row) =>
+        row.app_id === job.app_id &&
+        row.platform === item.platform &&
+        (row.version_name === item.version ||
+          (job.github_tag !== null && row.github_tag === job.github_tag)),
     );
-    const failure = item.failure ?? (existing && existing.state !== 'rejected'
-      ? '版番号または取込状態が衝突しました' : null);
+    const failure =
+      item.failure ??
+      (existing && existing.state !== 'rejected' ? '版番号または取込状態が衝突しました' : null);
     if (failure) {
       job.status = 'failed';
       job.error = failure;
@@ -63,15 +75,17 @@ function advance(state: State, item: MockImport) {
     row.changelog = item.changelog;
     row.state = 'verified';
     row.import_job = { status: 'done', step: 'verified', error: null };
-    row.files = [{
-      id: crypto.randomUUID(),
-      filename: item.filename,
-      size_bytes: 12,
-      sha256: '0'.repeat(64),
-      status: 'present',
-    }];
+    row.files = [
+      {
+        id: crypto.randomUUID(),
+        filename: item.filename,
+        size_bytes: 12,
+        sha256: '0'.repeat(64),
+        status: 'present',
+      },
+    ];
     if (existing) {
-      state.releases = state.releases.map((release) => release.id === row.id ? row : release);
+      state.releases = state.releases.map((release) => (release.id === row.id ? row : release));
     } else {
       state.releases.push(row);
     }
@@ -92,7 +106,8 @@ export const importJobHandlers = [
     if (!state.apps.some((app) => app.id === params.id)) return missing();
     if (new URL(request.url).searchParams.get('status') !== 'failed') return invalid();
     return HttpResponse.json({
-      items: state.imports.map(({ job }) => job)
+      items: state.imports
+        .map(({ job }) => job)
         .filter((job) => job.app_id === params.id && job.status === 'failed')
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
         .slice(0, 20),

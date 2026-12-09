@@ -68,7 +68,10 @@ export const operationsHandlers = [
     };
     state.notices.push(row);
     if (send_email && canSendNotice(row.kind)) {
-      state.noticeEmails.push({ notice_id: row.id, priority: row.kind === 'important' ? 'high' : 'low' });
+      state.noticeEmails.push({
+        notice_id: row.id,
+        priority: row.kind === 'important' ? 'high' : 'low',
+      });
     }
     return HttpResponse.json(row, { status: 201 });
   }),

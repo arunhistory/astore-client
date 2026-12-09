@@ -4,7 +4,13 @@
   import { releasePath, rollbackPath, segment } from '$lib/api';
   import { actionNames } from '$lib/model';
   import ReleasePanel from '$lib/ReleasePanel.svelte';
-  import type { AdminRelease, ImportJob, ReleaseAction, Platform, RollbackCandidate } from '$lib/types';
+  import type {
+    AdminRelease,
+    ImportJob,
+    ReleaseAction,
+    Platform,
+    RollbackCandidate,
+  } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
   let result = data.result;
@@ -32,7 +38,8 @@
     }>(root + '/releases');
   }
   async function reloadFailed() {
-    failedImports = (await request<{ items: ImportJob[] }>(root + '/import-jobs?status=failed')).items;
+    failedImports = (await request<{ items: ImportJob[] }>(root + '/import-jobs?status=failed'))
+      .items;
   }
   function track(job: ImportJob) {
     if (job.app_id !== data.id) throw Error('取込対象が不正です');
@@ -95,7 +102,9 @@
       if (busy || polling || !mounted) return;
       polling = true;
       try {
-        for (const job of imports.filter((row) => row.status === 'queued' || row.status === 'running')) {
+        for (const job of imports.filter(
+          (row) => row.status === 'queued' || row.status === 'running',
+        )) {
           const next = await request<ImportJob>('/admin/v1/import-jobs/' + segment(job.id));
           if (!mounted) return;
           if (next.id !== job.id || next.app_id !== data.id) throw Error('取込対象が不正です');
@@ -109,8 +118,8 @@
           track(next);
         }
         // 旧版の復元は既存のリリース取得経路を維持する。
-        for (const row of result.items.filter((r) =>
-          r.import_job?.status === 'queued' || r.import_job?.status === 'running'
+        for (const row of result.items.filter(
+          (r) => r.import_job?.status === 'queued' || r.import_job?.status === 'running',
         )) {
           const next = await request<AdminRelease>('/admin/v1/releases/' + segment(row.id));
           if (!mounted) return;

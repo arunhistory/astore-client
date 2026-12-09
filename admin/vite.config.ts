@@ -47,10 +47,21 @@ function rejectMockBundle(): Plugin {
   };
 }
 export default defineConfig(({ mode, command }) => {
-  const source = new URL('../brand/astore-logo.svg', import.meta.url);
+  // 正本のブランド素材をそのまま配布用ディレクトリへ同期する。
   mkdirSync(new URL('./static/brand/', import.meta.url), { recursive: true });
-  copyFileSync(source, new URL('./static/brand/astore-logo.svg', import.meta.url));
-  copyFileSync(source, new URL('./static/favicon.svg', import.meta.url));
+  const assets = [
+    ['astore-logo.svg', 'brand/astore-logo.svg'],
+    ['astore-icon.svg', 'brand/astore-icon.svg'],
+    ['astore-icon-180.png', 'brand/astore-icon-180.png'],
+    ['favicon.ico', 'favicon.ico'],
+    ['astore-icon.svg', 'favicon.svg'],
+  ];
+  for (const [source, target] of assets) {
+    copyFileSync(
+      new URL('../brand/' + source, import.meta.url),
+      new URL('./static/' + target, import.meta.url),
+    );
+  }
   if (command === 'build' && mode === 'mock')
     throw new Error('mockモードでは配布用ビルドを作成できません');
   return {

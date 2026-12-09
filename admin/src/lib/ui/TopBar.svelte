@@ -17,7 +17,7 @@
 <header class="admin-topbar">
   <div class="admin-topbar-row">
     <a class="brand" href="/admin/">
-      <img src="/admin/brand/astore-logo.svg" alt="" />管理コンソール
+      <img src="/admin/brand/astore-icon.svg" alt="" />管理コンソール
     </a>
     {#if $session.authenticated}
       <div class="topbar-actions">

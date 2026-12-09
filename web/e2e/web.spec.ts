@@ -116,5 +116,7 @@ test('WP4D-X-ARCH Windows x64 と Android のみを表示', async ({ page }) => 
   });
   await download;
   await page.goto('/apps/wanwan-everyday');
+  await page.getByRole('button', { name: '入手する', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Android にダウンロード', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Windows をダウンロード', exact: true })).toHaveCount(0);
 });

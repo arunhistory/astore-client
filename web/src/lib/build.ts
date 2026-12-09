@@ -2,7 +2,7 @@ import type { Build, BuildFile, Platform } from './types';
 
 // 第1段階の配布対象以外を選ばない。旧互換フィールドにはフォールバックしない。
 export function downloadFile(build: Build | undefined): BuildFile | undefined {
-  if (!build || build.status !== 'available') return undefined;
+  if (!build || build.status !== 'available' || !Array.isArray(build.files)) return undefined;
   if (build.platform !== 'android' && build.platform !== 'windows') return undefined;
   const arch = build.platform === 'windows' ? 'x64' : 'universal';
   const matches = build.files.filter((file) => file.arch === arch);

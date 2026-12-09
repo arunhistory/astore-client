@@ -75,10 +75,10 @@ test('WP4E-E07 PC詳細のQRはOS別情報のAndroid行だけにある', async (
   await expect(qr).toHaveCSS('height', '96px');
   await expect(android.getByRole('link', { name: '入手方法' })).toHaveAttribute('href', '/get-app');
   await expect(page.getByRole('img', { name: qrName })).toHaveCount(1);
-  await expect(page.locator('.download-actions').getByRole('img', { name: qrName })).toHaveCount(
-    0,
+  await expect(page.locator('.download-actions').getByRole('img', { name: qrName })).toHaveCount(0);
+  await expect(page.locator('.download-actions')).not.toContainText(
+    'A Store アプリから入手できます',
   );
-  await expect(page.locator('.download-actions')).not.toContainText('A Store アプリから入手できます');
 });
 
 test('WP4E-E08 iPhoneの案内は未対応の文だけ', async ({ browser }) => {
@@ -87,7 +87,9 @@ test('WP4E-E08 iPhoneの案内は未対応の文だけ', async ({ browser }) => 
     const page = await context.newPage();
     await page.goto('/get-app');
     const guide = page.locator('.store-guide');
-    await expect(guide.getByRole('heading', { level: 1, name: 'A Store', exact: true })).toBeVisible();
+    await expect(
+      guide.getByRole('heading', { level: 1, name: 'A Store', exact: true }),
+    ).toBeVisible();
     await expect(
       guide.getByText('iPhone には対応していません。パソコンからご利用ください'),
     ).toBeVisible();

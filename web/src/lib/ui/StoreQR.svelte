@@ -21,8 +21,15 @@
 </script>
 
 <div class="store-qr">
-  <p>{compact ? 'A Store アプリから入手できます' : 'Android 版は A Store アプリから入手できます'}</p>
-  {#if image}<img src={image} alt="A Store アプリ入手用 QR コード" width={size} height={size} />{/if}
+  <p>
+    {compact ? 'A Store アプリから入手できます' : 'Android 版は A Store アプリから入手できます'}
+  </p>
+  {#if image}<img
+      src={image}
+      alt="A Store アプリ入手用 QR コード"
+      width={size}
+      height={size}
+    />{/if}
   {#if error}<p>QRコードを表示できませんでした。</p>{/if}
   <p><a href="/get-app">{compact ? '入手方法' : 'Android アプリの入手方法'}</a></p>
 </div>

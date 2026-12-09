@@ -1,0 +1,109 @@
+<script lang="ts">
+  import { request, errorMessage } from '$lib/session';
+  import { validReason } from '$lib/model';
+  import type { AdminUser } from '$lib/types';
+  import type { PageData } from './$types';
+  export let data: PageData;
+  let user = data.user;
+  let productId = '';
+  let grantReason = '';
+  let revokeReason = '';
+  let suspendReason = '';
+  let extendReason = '';
+  let hours = 24;
+  let error = '';
+  let message = '';
+  let busy = false;
+  const root = '/admin/v1/users/' + user.id;
+  async function run(path: string, body?: unknown) {
+    if (busy) return;
+    busy = true;
+    error = '';
+    try {
+      user = await request<AdminUser>(path, 'POST', body);
+      message = '更新しました';
+    } catch (e) {
+      error = errorMessage(e);
+    } finally {
+      busy = false;
+    }
+  }
+</script>
+
+<h1>アカウント詳細</h1>
+<p>{user.display_name} / {user.email} / {user.status}</p>
+<p>確認：{user.email_verified ? '済' : '未'} / 連携：{user.identities.join(', ')}</p>
+{#if error}<p role="alert">{error}</p>{/if}
+{#if message}<p role="status">{message}</p>{/if}
+<section>
+  <h2>制限・テスター</h2>
+  <p>
+    ロック：{user.locked_until ?? 'なし'} / ダウンロード制限：{user.download_suspended_until ??
+      'なし'}
+  </p>
+  <button disabled={busy || !user.locked_until} on:click={() => run(root + '/unlock')}
+    >ロック解除</button
+  >
+  <button
+    disabled={busy || !user.download_suspended_until}
+    on:click={() => run(root + '/download-suspension', { action: 'lift' })}>一時制限解除</button
+  >
+  <label>延長時間<input type="number" min="1" bind:value={hours} /></label>
+  <label>延長理由<input bind:value={extendReason} /></label>
+  <button
+    disabled={busy || !validReason(extendReason) || !hours || hours < 1}
+    on:click={() =>
+      run(root + '/download-suspension', { action: 'extend', hours, reason: extendReason })}
+    >延長</button
+  >
+  <button disabled={busy} on:click={() => run(root + '/tester', { is_tester: !user.is_tester })}
+    >{user.is_tester ? 'テスター解除' : 'テスター設定'}</button
+  >
+  <label>停止理由<input bind:value={suspendReason} /></label>
+  <button
+    disabled={busy || !validReason(suspendReason)}
+    on:click={() => run(root + '/suspend', { reason: suspendReason })}>アカウント停止</button
+  >
+  <button disabled={busy || user.status !== 'suspended'} on:click={() => run(root + '/unsuspend')}
+    >停止解除</button
+  >
+</section>
+<section>
+  <h2>権利</h2>
+  <label>停止理由<input bind:value={revokeReason} /></label>
+  {#each user.entitlements as entitlement (entitlement.id)}<article>
+      <p>{entitlement.product.name} / {entitlement.status}</p>
+      <button
+        disabled={busy || !validReason(revokeReason) || entitlement.status !== 'active'}
+        on:click={() =>
+          run('/admin/v1/entitlements/' + entitlement.id + '/revoke', { reason: revokeReason })}
+        >権利停止</button
+      >
+    </article>{/each}
+  <label
+    >付与商品<select bind:value={productId}
+      ><option value="">選択</option>{#each data.products as product (product.id)}
+        <option value={product.id}>{product.name}</option>{/each}</select
+    ></label
+  >
+  <label>付与理由<input bind:value={grantReason} /></label>
+  <button
+    disabled={busy || !productId || !validReason(grantReason)}
+    on:click={() => run(root + '/entitlements', { product_id: productId, reason: grantReason })}
+    >権利付与</button
+  >
+</section>
+<section>
+  <h2>セッション</h2>
+  {#each user.sessions as row (row.id)}<p>
+      {row.device_label} / {row.last_seen_at} / {row.ip ?? '—'}
+    </p>{/each}
+  <button disabled={busy} on:click={() => run(root + '/sessions/revoke-all')}
+    >全セッション失効</button
+  >
+</section>
+<section>
+  <h2>最近のセキュリティイベント</h2>
+  {#each user.recent_security_events as row (row.id)}
+    <p>{row.at} / {row.kind} / {row.severity}</p>{/each}
+</section>

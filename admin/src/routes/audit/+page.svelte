@@ -42,22 +42,27 @@
       '—'}
   </p>{/if}
 <div class="mobile-records">
-{#each data.result.items as row (row.id)}<article>
-    <h2>{row.action}</h2>
-    <StatusPill status={row.actor_type} />
-    <p>{timeLabel(row.at)} / {row.actor_type} / {row.actor_id ?? '—'} / {row.target_id ?? '—'}</p>
-    <pre>{JSON.stringify(row.detail, null, 2)}</pre>
-  </article>{/each}
+  {#each data.result.items as row (row.id)}<article>
+      <h2>{row.action}</h2>
+      <StatusPill status={row.actor_type} />
+      <p>{timeLabel(row.at)} / {row.actor_type} / {row.actor_id ?? '—'} / {row.target_id ?? '—'}</p>
+      <pre>{JSON.stringify(row.detail, null, 2)}</pre>
+    </article>{/each}
 </div>
 <div class="desktop-table surface-card">
   <table>
     <thead><tr><th>時刻</th><th>操作</th><th>操作者・対象</th><th>詳細</th></tr></thead>
     <tbody>
       {#each data.result.items as row (row.id)}
-        <tr><td>{timeLabel(row.at)}</td><td>{row.action}</td>
-          <td><StatusPill status={row.actor_type} /> {row.actor_id ?? '—'}
-            / {row.target_id ?? '—'}</td>
-          <td><pre>{JSON.stringify(row.detail, null, 2)}</pre></td></tr>
+        <tr
+          ><td>{timeLabel(row.at)}</td><td>{row.action}</td>
+          <td
+            ><StatusPill status={row.actor_type} />
+            {row.actor_id ?? '—'}
+            / {row.target_id ?? '—'}</td
+          >
+          <td><pre>{JSON.stringify(row.detail, null, 2)}</pre></td></tr
+        >
       {/each}
     </tbody>
   </table>
@@ -69,4 +74,3 @@
         cursor: data.result.next_cursor,
       })}>次のページ</a
   >{/if}
-

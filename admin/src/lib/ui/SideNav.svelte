@@ -3,6 +3,7 @@
   import Icon from './Icon.svelte';
   import { adminLinks, navActive } from './adminNav';
 </script>
+
 <nav class="side-nav" aria-label="サイドナビゲーション">
   {#each adminLinks as link (link.href)}
     {@const active = navActive($page.url.pathname, link.href)}
@@ -11,4 +12,3 @@
     </a>
   {/each}
 </nav>
-

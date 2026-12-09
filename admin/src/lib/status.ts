@@ -26,4 +26,3 @@ export function statusColors(state: string): [string, string] {
       return ['--c-field', '--c-ink-2'];
   }
 }
-

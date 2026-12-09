@@ -28,8 +28,10 @@
     <thead><tr><th>件名</th><th>メール</th><th>状態</th></tr></thead>
     <tbody>
       {#each data.result.items as row (row.id)}
-        <tr><td><a href={'/admin/tickets/' + row.id}>{row.subject}</a></td>
-          <td>{row.email}</td><td><StatusPill status={row.status} /></td></tr>
+        <tr
+          ><td><a href={'/admin/tickets/' + row.id}>{row.subject}</a></td>
+          <td>{row.email}</td><td><StatusPill status={row.status} /></td></tr
+        >
       {/each}
     </tbody>
   </table>
@@ -43,4 +45,3 @@
   >{/if}
 
 <SupportSettings />
-

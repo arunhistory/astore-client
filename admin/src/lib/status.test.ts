@@ -6,14 +6,11 @@ it('WP5D-U01 imported・verified', () => {
 });
 it('WP5D-U02 testing', () =>
   expect(statusColors('testing')).toEqual(['--c-primary-soft', '--c-primary-strong']));
-it('WP5D-U03 rolling', () =>
-  expect(statusColors('rolling')).toEqual(['--c-warn-bg', '--c-warn']));
-it('WP5D-U04 live', () =>
-  expect(statusColors('live')).toEqual(['--c-success-bg', '--c-success']));
+it('WP5D-U03 rolling', () => expect(statusColors('rolling')).toEqual(['--c-warn-bg', '--c-warn']));
+it('WP5D-U04 live', () => expect(statusColors('live')).toEqual(['--c-success-bg', '--c-success']));
 it('WP5D-U05 halted・rejected', () => {
   expect(statusColors('halted')).toEqual(['--c-danger-bg', '--c-danger']);
   expect(statusColors('rejected')).toEqual(['--c-danger-bg', '--c-danger']);
 });
 it('WP5D-U06 superseded', () =>
   expect(statusColors('superseded')).toEqual(['--c-field', '--c-muted']));
-

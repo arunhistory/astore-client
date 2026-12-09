@@ -17,6 +17,7 @@
     }
   }
 </script>
+
 <TopBar {logout} />
 <div class="admin-shell" class:authenticated={$session.authenticated}>
   {#if $session.authenticated}<SideNav />{/if}
@@ -29,4 +30,3 @@
   </main>
 </div>
 {#if $totpRequest}<TotpDialog />{/if}
-

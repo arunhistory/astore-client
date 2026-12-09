@@ -14,7 +14,10 @@
         title: label,
         width: Math.max(1, root.clientWidth),
         height: 200,
-        series: [{}, { label, stroke: getComputedStyle(root).getPropertyValue('--c-primary').trim() }],
+        series: [
+          {},
+          { label, stroke: getComputedStyle(root).getPropertyValue('--c-primary').trim() },
+        ],
       },
       points,
       root,
@@ -37,4 +40,3 @@
     <p>{timeLabel(new Date(x * 1000).toISOString())}：{points[1][i]}</p>
   {/each}
 </details>
-

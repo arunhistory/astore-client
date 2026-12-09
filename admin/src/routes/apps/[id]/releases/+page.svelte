@@ -173,4 +173,3 @@
     background: color-mix(in srgb, var(--c-ink) 55%, transparent);
   }
 </style>
-

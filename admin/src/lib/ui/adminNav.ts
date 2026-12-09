@@ -10,7 +10,7 @@ export const adminLinks = [
   { href: '/admin/legal', label: '規約', icon: 'library' },
 ];
 export function navActive(path: string, href: string) {
-  return href === '/admin/' ? path === '/admin/' || path === '/admin'
+  return href === '/admin/'
+    ? path === '/admin/' || path === '/admin'
     : path === href || path.startsWith(href + '/');
 }
-

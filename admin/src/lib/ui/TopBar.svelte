@@ -14,6 +14,7 @@
     return () => clearInterval(timer);
   });
 </script>
+
 <header class="admin-topbar">
   <div class="admin-topbar-row">
     <a class="brand" href="/admin/">
@@ -21,8 +22,7 @@
     </a>
     {#if $session.authenticated}
       <div class="topbar-actions">
-        <StatusPill status={fresh ? 'live' : 'warn'}
-          label={fresh ? 'TOTP 確認済み' : '要 TOTP'} />
+        <StatusPill status={fresh ? 'live' : 'warn'} label={fresh ? 'TOTP 確認済み' : '要 TOTP'} />
         <button type="button" class="button outline" on:click={logout}>ログアウト</button>
       </div>
     {/if}
@@ -32,9 +32,10 @@
   <nav class="admin-mobile-nav" aria-label="管理メニュー">
     <ChipRow>
       {#each adminLinks as link (link.href)}
-        <Chip href={link.href} selected={navActive($page.url.pathname, link.href)}>{link.label}</Chip>
+        <Chip href={link.href} selected={navActive($page.url.pathname, link.href)}
+          >{link.label}</Chip
+        >
       {/each}
     </ChipRow>
   </nav>
 {/if}
-

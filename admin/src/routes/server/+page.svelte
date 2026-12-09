@@ -23,17 +23,18 @@
 </dl>
 {#each metrics as [key, label] (key)}
   <section>
-  {#key data.result.series}<MetricChart
-      {label}
-      points={[
-        data.result.series.map((p) => Date.parse(p.at) / 1000),
-        data.result.series.map((p) => p[key]),
-      ]}
-    />{/key}
+    {#key data.result.series}<MetricChart
+        {label}
+        points={[
+          data.result.series.map((p) => Date.parse(p.at) / 1000),
+          data.result.series.map((p) => p[key]),
+        ]}
+      />{/key}
   </section>
 {/each}
 <h2>バックアップ</h2>
 <p>
-  {data.result.backup.last_success_at ? timeLabel(data.result.backup.last_success_at) : '未実行'} / {data.result.backup.last_error ?? 'エラーなし'}
+  {data.result.backup.last_success_at ? timeLabel(data.result.backup.last_success_at) : '未実行'} / {data
+    .result.backup.last_error ?? 'エラーなし'}
 </p>
 <p>証明書期限：{dateLabel(data.result.cert_expires_at)}</p>

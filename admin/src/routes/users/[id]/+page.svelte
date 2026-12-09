@@ -39,8 +39,7 @@
 <section>
   <h2>制限・テスター</h2>
   <p>
-    ロック：{user.locked_until ? timeLabel(user.locked_until) : 'なし'} /
-    ダウンロード制限：{user.download_suspended_until
+    ロック：{user.locked_until ? timeLabel(user.locked_until) : 'なし'} / ダウンロード制限：{user.download_suspended_until
       ? timeLabel(user.download_suspended_until)
       : 'なし'}
   </p>

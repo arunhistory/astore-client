@@ -43,4 +43,3 @@
 {#each data.result.releases_in_progress as release (release.release_id)}<p>
     {release.app_slug} / {osLabel(release.platform)} / <StatusPill status={release.state} /> / {release.rollout_percent}%
   </p>{/each}
-

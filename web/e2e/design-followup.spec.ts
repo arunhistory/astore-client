@@ -80,7 +80,9 @@ test('Google画像は同一オリジン', async ({ page }) => {
     await page.goto(path);
     const image = page.getByRole('button', { name: 'Google でログイン' }).locator('img');
     await expect(image).toHaveAttribute('src', '/brand/google.svg');
-    await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+    await expect
+      .poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth))
+      .toBeGreaterThan(0);
   }
 });
 

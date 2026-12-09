@@ -53,20 +53,9 @@
   {downloadLabel(build.platform)}
 </button>
 {#if error}<p role="alert" class="error">{error}</p>{/if}
-{#if false}
-  <details>
-    <summary>Android インストール手順</summary>
-    <p>
-      信頼できる配布元であることを確認し、
-      必要な場合だけブラウザに「不明なアプリのインストール」を許可してください。
-      インストール後は許可を解除してください。
-    </p>
-  </details>
-{:else}
+
   <details>
     <summary>Windows SmartScreen</summary>
     <p>配布元とSHA-256を確認し、 信頼できる場合のみ「詳細情報」から「実行」を選択してください。</p>
   </details>
-{/if}
-
 {/if}

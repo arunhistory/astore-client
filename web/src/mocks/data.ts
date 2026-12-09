@@ -139,6 +139,7 @@ export async function detail(owned: boolean, index = 0): Promise<AppDetail> {
   const hash = await sha256(dummyText);
   return {
     ...app,
+    android_package: 'com.arunhistory.' + app.slug.replaceAll('-', ''),
     description_md: row[9] + '\n\n' + app.summary,
     media: [1, 2, 3].map((index) => ({
       kind: 'screenshot' as const,
@@ -157,6 +158,8 @@ export async function detail(owned: boolean, index = 0): Promise<AppDetail> {
                 arch: platform === 'windows' ? 'x64' : 'universal',
                 size_bytes: row[platform === 'android' ? 6 : 7],
                 sha256: hash,
+                version_code: platform === 'android' ? 1 : null,
+                signer_sha256: platform === 'android' ? '0'.repeat(64) : null,
               },
             ]
           : [],

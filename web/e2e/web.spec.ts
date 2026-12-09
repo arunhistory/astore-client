@@ -23,9 +23,9 @@ test('WP4-E01 登録→確認→入手→ダウンロード', async ({ page }) =
   const acquire = page.getByRole('button', { name: '入手する' });
   await expect(acquire).toHaveCount(1);
   await acquire.click();
-  const button = page.getByRole('button', { name: 'Android にダウンロード' });
+  const button = page.getByRole('button', { name: 'Windows をダウンロード' });
   await expect(button).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Windows をダウンロード' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Android にダウンロード' })).toHaveCount(0);
   await expect(acquire).toHaveCount(0);
   const download = page.waitForEvent('download');
   await button.click();
@@ -71,7 +71,7 @@ test('WP4-E06 問い合わせでFAQ候補表示', async ({ page }) => {
   await expect(page.getByText('問い合わせは送信していません。', { exact: false })).toBeVisible();
 });
 
-test('WP4D-E01 360px ホーム・詳細・ライブラリ', async ({ page }) => {
+test('WP4D-E01 360px ホーム・詳細・ライブラリ（PC UA）', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await login(page, '/library');
   for (const path of ['/', '/apps/kingdom30', '/library']) {
@@ -102,14 +102,14 @@ test('WP4D-E04 ISO日付を表示しない', async ({ page }) => {
   }
 });
 
-test('WP4D-X-ARCH Windows x64 と Android のみを表示', async ({ page }) => {
+test('WP4D-X-ARCH Windows x64 のみ配布、Android は案内', async ({ page }) => {
   await login(page, '/apps/kingdom30');
   await expect(
     page.getByRole('button', { name: 'Windows をダウンロード', exact: true }),
   ).toHaveCount(1);
   await expect(
     page.getByRole('button', { name: 'Android にダウンロード', exact: true }),
-  ).toHaveCount(1);
+  ).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: /Mac.*ダウンロード|iPhone.*ダウンロード/ }),
   ).toHaveCount(0);
@@ -124,10 +124,11 @@ test('WP4D-X-ARCH Windows x64 と Android のみを表示', async ({ page }) => 
   });
   await download;
   await page.goto('/apps/wanwan-everyday');
-  await page.getByRole('button', { name: '入手する', exact: true }).click();
+  await expect(page.getByRole('button', { name: '入手する', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('img', { name: 'A Store アプリ入手用 QR コード' })).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Android にダウンロード', exact: true }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Windows をダウンロード', exact: true }),
   ).toHaveCount(0);

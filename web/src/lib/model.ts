@@ -36,7 +36,8 @@ export function safeReturn(value: string | null): string {
   return value;
 }
 export function validateDownloadURL(value: string): string {
-  if (!/^\/dl\/[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?$/.test(value)) throw Error('ダウンロードURLが不正です');
+  if (!/^\/dl\/[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?$/.test(value))
+    throw Error('ダウンロードURLが不正です');
   return value;
 }
 

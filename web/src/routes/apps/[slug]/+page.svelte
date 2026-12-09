@@ -26,11 +26,13 @@
   $: history = historyOverride?.source === data.app ? historyOverride.items : app.changelog;
   $: cursor = historyOverride?.source === data.app ? historyOverride.cursor : undefined;
   $: genreName = data.genres.find((genre) => genre.id === app.genre)?.name ?? '不明なジャンル';
-  $: builds = app.builds.filter((b) => b.platform === 'android' || b.platform === 'windows').sort(
-    (a, b) =>
-      Number(!!downloadFile(b)) - Number(!!downloadFile(a)) ||
-      Number(b.platform === preferred) - Number(a.platform === preferred),
-  );
+  $: builds = app.builds
+    .filter((b) => b.platform === 'android' || b.platform === 'windows')
+    .sort(
+      (a, b) =>
+        Number(!!downloadFile(b)) - Number(!!downloadFile(a)) ||
+        Number(b.platform === preferred) - Number(a.platform === preferred),
+    );
   $: primary = builds.find((build) => downloadFile(build)) ?? builds[0];
   let loadingHistory = false;
   let busy = false;
@@ -137,9 +139,7 @@
       {#if build.status === 'halted'}
         <div>
           <OsBadge platform={build.platform} />
-          <button disabled>
-            現在配信を停止しています
-          </button>
+          <button disabled> 現在配信を停止しています </button>
         </div>
       {:else if downloadFile(build) && $me && app.products.some((product) => product.owned && product.platforms.includes(build.platform))}
         <div>
@@ -180,7 +180,9 @@
               ? '配信停止'
               : '未対応'}
         />
-        {minOS(build)} · {sizeLabel(downloadFile(build)?.size_bytes)} · {dateLabel(build.updated_at)}
+        {minOS(build)} · {sizeLabel(downloadFile(build)?.size_bytes)} · {dateLabel(
+          build.updated_at,
+        )}
       </summary>
       <p>必要な権限 {build.permissions.join('、') || 'なし'}</p>
       <p>配信区分：{build.channel ?? '—'}</p>

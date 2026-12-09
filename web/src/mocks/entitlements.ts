@@ -60,7 +60,12 @@ export const entitlementHandlers = [
       const app = await detail(true, index);
       items.push({
         app: { slug: app.slug, name: app.name, icon_url: app.icon_url },
-        products: app.products.map(({ id, sku, name, platforms }) => ({ id, sku, name, platforms })),
+        products: app.products.map(({ id, sku, name, platforms }) => ({
+          id,
+          sku,
+          name,
+          platforms,
+        })),
         builds: app.builds,
         acquired_at: acquired,
       });
@@ -75,10 +80,10 @@ export const entitlementHandlers = [
     if (blocked) return blocked;
     const b = (await request.json()) as { release_file_id: string };
     const index = apps.findIndex((app, i) =>
-      app.platforms.some((platform) => fileFor(i, platform) === b.release_file_id));
+      app.platforms.some((platform) => fileFor(i, platform) === b.release_file_id),
+    );
     if (index < 0) return error(404, 'not_found', '見つかりません');
-    if (!ownedAt(state, index))
-      return error(403, 'no_entitlement', 'このアプリを入手していません');
+    if (!ownedAt(state, index)) return error(403, 'no_entitlement', 'このアプリを入手していません');
     const platform = apps[index].platforms.find((p) => fileFor(index, p) === b.release_file_id)!;
     const key = token();
     const expires = Date.now() + 600000;

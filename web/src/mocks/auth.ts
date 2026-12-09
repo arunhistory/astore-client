@@ -166,9 +166,9 @@ export const authHandlers = [
         };
         state.logged = true;
         state.owned = false;
-      state.extraOwned = {};
-      state.acquiredAt = null;
-      state.downloads = {};
+        state.extraOwned = {};
+        state.acquiredAt = null;
+        state.downloads = {};
       }
       return new HttpResponse(null, {
         status: 302,

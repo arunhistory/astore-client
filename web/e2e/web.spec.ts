@@ -104,11 +104,19 @@ test('WP4D-E04 ISO日付を表示しない', async ({ page }) => {
 
 test('WP4D-X-ARCH Windows x64 と Android のみを表示', async ({ page }) => {
   await login(page, '/apps/kingdom30');
-  await expect(page.getByRole('button', { name: 'Windows をダウンロード', exact: true })).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'Android にダウンロード', exact: true })).toHaveCount(1);
-  await expect(page.getByRole('button', { name: /Mac.*ダウンロード|iPhone.*ダウンロード/ })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Windows をダウンロード', exact: true }),
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole('button', { name: 'Android にダウンロード', exact: true }),
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole('button', { name: /Mac.*ダウンロード|iPhone.*ダウンロード/ }),
+  ).toHaveCount(0);
   await expect(page.getByText('Windows 10／11（64 ビット）', { exact: false })).toBeVisible();
-  const request = page.waitForRequest((r) => r.url().endsWith('/v1/downloads') && r.method() === 'POST');
+  const request = page.waitForRequest(
+    (r) => r.url().endsWith('/v1/downloads') && r.method() === 'POST',
+  );
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Windows をダウンロード', exact: true }).click();
   expect((await request).postDataJSON()).toEqual({
@@ -117,6 +125,10 @@ test('WP4D-X-ARCH Windows x64 と Android のみを表示', async ({ page }) => 
   await download;
   await page.goto('/apps/wanwan-everyday');
   await page.getByRole('button', { name: '入手する', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Android にダウンロード', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Windows をダウンロード', exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Android にダウンロード', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Windows をダウンロード', exact: true }),
+  ).toHaveCount(0);
 });

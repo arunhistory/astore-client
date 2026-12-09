@@ -26,14 +26,22 @@ export const catalogHandlers = [
     if (denied) return denied;
     const q = new URL(request.url).searchParams;
     const term = q.get('q')?.toLowerCase() ?? '';
-    const found = apps.filter((app) =>
-      (!term || (app.name + app.summary).toLowerCase().includes(term)) &&
-      (!q.get('genre') || q.get('genre') === app.genre) &&
-      (!q.get('os') || app.platforms.some((p) => p === q.get('os'))) &&
-      q.get('price') !== 'paid'
+    const found = apps.filter(
+      (app) =>
+        (!term || (app.name + app.summary).toLowerCase().includes(term)) &&
+        (!q.get('genre') || q.get('genre') === app.genre) &&
+        (!q.get('os') || app.platforms.some((p) => p === q.get('os'))) &&
+        q.get('price') !== 'paid',
     );
     if (q.get('sort') === 'popular') {
-      const ranks = ['kingdom30', 'mickshoi', 'afile', 'utamita-a', 'wanwan-everyday', 'schedule-chan'];
+      const ranks = [
+        'kingdom30',
+        'mickshoi',
+        'afile',
+        'utamita-a',
+        'wanwan-everyday',
+        'schedule-chan',
+      ];
       found.sort((a, b) => ranks.indexOf(a.slug) - ranks.indexOf(b.slug));
     }
     return HttpResponse.json(paged(found, request));
@@ -54,11 +62,7 @@ export const catalogHandlers = [
       ? HttpResponse.json(await detail(state.logged && !!ownedAt(state, index), index))
       : error(404, 'not_found', '見つかりません');
   }),
-  http.get(
-    '/v1/genres',
-    ({ request }) =>
-      guard(request) ?? HttpResponse.json({ items: genres }),
-  ),
+  http.get('/v1/genres', ({ request }) => guard(request) ?? HttpResponse.json({ items: genres })),
   http.get(
     '/v1/notices',
     ({ request }) => guard(request) ?? HttpResponse.json(paged(notices, request)),

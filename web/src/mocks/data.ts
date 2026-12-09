@@ -23,91 +23,77 @@ export async function sha256(value: string) {
 // 表示用の架空のカタログ。実際の配信・版番号を示すものではない。
 const entries = [
   [
-    "kingdom30",
-    "30日王国",
-    "30日間で王国を発展させる育成シミュレーション。",
-    "game",
-    [
-      "android",
-      "windows"
-    ],
-    "1.1.2",
+    'kingdom30',
+    '30日王国',
+    '30日間で王国を発展させる育成シミュレーション。',
+    'game',
+    ['android', 'windows'],
+    '1.1.2',
     87000000,
     158000000,
-    "#315e84",
-    "資源を集め、施設を建て、仲間と王国の発展を目指そう。"
+    '#315e84',
+    '資源を集め、施設を建て、仲間と王国の発展を目指そう。',
   ],
   [
-    "mickshoi",
-    "ミックしょい！",
-    "定番からオリジナルまで楽しめるテーブルゲーム集。",
-    "game",
-    [
-      "android",
-      "windows"
-    ],
-    "1.2.0",
+    'mickshoi',
+    'ミックしょい！',
+    '定番からオリジナルまで楽しめるテーブルゲーム集。',
+    'game',
+    ['android', 'windows'],
+    '1.2.0',
     124000000,
     210000000,
-    "#6745a2",
-    "トランプやボードゲームを一人でも友達とも遊べます。"
+    '#6745a2',
+    'トランプやボードゲームを一人でも友達とも遊べます。',
   ],
   [
-    "wanwan-everyday",
-    "わんわんエブリデイ",
-    "毎日のお世話で愛犬との暮らしを楽しもう。",
-    "game",
-    [
-      "android"
-    ],
-    "1.0.1",
+    'wanwan-everyday',
+    'わんわんエブリデイ',
+    '毎日のお世話で愛犬との暮らしを楽しもう。',
+    'game',
+    ['android'],
+    '1.0.1',
     96000000,
     0,
-    "#bd7341",
-    "ごはんや散歩を通じて、個性豊かなわんこと仲良くなれます。"
+    '#bd7341',
+    'ごはんや散歩を通じて、個性豊かなわんこと仲良くなれます。',
   ],
   [
-    "schedule-chan",
-    "スケジュールちゃん",
-    "予定と日々のタスクをまとめて管理。",
-    "productivity",
-    [
-      "android"
-    ],
-    "1.3.0",
+    'schedule-chan',
+    'スケジュールちゃん',
+    '予定と日々のタスクをまとめて管理。',
+    'productivity',
+    ['android'],
+    '1.3.0',
     28000000,
     0,
-    "#347c70",
-    "予定を整理し、今日やるべきことを手軽に確認できます。"
+    '#347c70',
+    '予定を整理し、今日やるべきことを手軽に確認できます。',
   ],
   [
-    "utamita-a",
-    "うたみたA",
-    "歌声の録音と編集をスマートフォンで。",
-    "music",
-    [
-      "android"
-    ],
-    "1.0.2",
+    'utamita-a',
+    'うたみたA',
+    '歌声の録音と編集をスマートフォンで。',
+    'music',
+    ['android'],
+    '1.0.2',
     74000000,
     0,
-    "#a74676",
-    "録音した歌声を編集し、音量やエフェクトを調整できます。"
+    '#a74676',
+    '録音した歌声を編集し、音量やエフェクトを調整できます。',
   ],
   [
-    "afile",
-    "アファイル",
-    "ファイル整理とメディア管理をひとつに。",
-    "tools",
-    [
-      "android"
-    ],
-    "1.0.3",
+    'afile',
+    'アファイル',
+    'ファイル整理とメディア管理をひとつに。',
+    'tools',
+    ['android'],
+    '1.0.3',
     42000000,
     0,
-    "#4268b4",
-    "端末内のファイルを検索し、種類別に整理できます。"
-  ]
+    '#4268b4',
+    '端末内のファイルを検索し、種類別に整理できます。',
+  ],
 ] as const;
 export const genres = [
   { id: 'game', name: 'ゲーム' },
@@ -135,8 +121,11 @@ export function fileFor(index: number, platform: Platform) {
   return index === 0 ? fileIds[platform] : id(101 + index * 10 + Number(platform === 'windows'));
 }
 export function ownedAt(state: State, index: number) {
-  return index === 0 ? (state.owned ? state.acquiredAt ?? now() : null) :
-    state.extraOwned?.[productFor(index)] ?? null;
+  return index === 0
+    ? state.owned
+      ? (state.acquiredAt ?? now())
+      : null
+    : (state.extraOwned?.[productFor(index)] ?? null);
 }
 export async function detail(owned: boolean, index = 0): Promise<AppDetail> {
   const app = apps[index];
@@ -151,28 +140,45 @@ export async function detail(owned: boolean, index = 0): Promise<AppDetail> {
       return {
         platform,
         status: available ? 'available' : 'none',
-        files: available ? [{
-          release_file_id: fileFor(index, platform),
-          arch: platform === 'windows' ? 'x64' : 'universal',
-          size_bytes: row[platform === 'android' ? 6 : 7],
-          sha256: hash,
-        }] : [],
+        files: available
+          ? [
+              {
+                release_file_id: fileFor(index, platform),
+                arch: platform === 'windows' ? 'x64' : 'universal',
+                size_bytes: row[platform === 'android' ? 6 : 7],
+                sha256: hash,
+              },
+            ]
+          : [],
         release_file_id: available ? fileFor(index, platform) : null,
         version_name: available ? row[5] : null,
         size_bytes: available ? row[platform === 'android' ? 6 : 7] : null,
         sha256: available ? hash : null,
-        min_os: available ? (platform === 'android' ? 'Android 13' : 'Windows 10／11（64 ビット）') : null,
+        min_os: available
+          ? platform === 'android'
+            ? 'Android 13'
+            : 'Windows 10／11（64 ビット）'
+          : null,
         permissions: [],
         updated_at: available ? app.updated_at : null,
         channel: available ? 'live' : null,
       };
     }),
-    products: [{
-      id: productFor(index), sku: app.slug + '-free', name: app.name,
-      kind: 'free', platforms: app.platforms, price_jpy: null, owned,
-    }],
+    products: [
+      {
+        id: productFor(index),
+        sku: app.slug + '-free',
+        name: app.name,
+        kind: 'free',
+        platforms: app.platforms,
+        price_jpy: null,
+        owned,
+      },
+    ],
     changelog: app.platforms.map((platform) => ({
-      platform, version_name: row[5], body: '操作性の改善と軽微な不具合の修正。',
+      platform,
+      version_name: row[5],
+      body: '操作性の改善と軽微な不具合の修正。',
       released_at: app.updated_at,
     })),
     help_url: '/help/login',

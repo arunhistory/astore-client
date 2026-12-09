@@ -30,11 +30,13 @@
     { id: 'updates', label: 'アップデート' },
   ];
   function sortedBuilds(builds: LibraryItem['builds']) {
-    return builds.filter((b) => b.platform === 'android' || b.platform === 'windows').sort(
-      (a, b) =>
-        Number(!!downloadFile(b)) - Number(!!downloadFile(a)) ||
-        Number(b.platform === preferred) - Number(a.platform === preferred),
-    );
+    return builds
+      .filter((b) => b.platform === 'android' || b.platform === 'windows')
+      .sort(
+        (a, b) =>
+          Number(!!downloadFile(b)) - Number(!!downloadFile(a)) ||
+          Number(b.platform === preferred) - Number(a.platform === preferred),
+      );
   }
 </script>
 
@@ -55,7 +57,7 @@
     </div>
     {#each sortedBuilds(item.builds) as build, i (build.platform)}
       <p><OsBadge platform={build.platform} /> {build.version_name ?? '—'}</p>
-      {#if downloadFile(build) && item.products.some((product) => product.platforms.includes(build.platform))}
+      {#if downloadFile(build) && item.products.some( (product) => product.platforms.includes(build.platform), )}
         <Download
           {build}
           secondary={i !== 0}

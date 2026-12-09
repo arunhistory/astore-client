@@ -22,8 +22,7 @@
         if (!(e instanceof ApiError) || e.detail.code !== 'not_current') throw e;
         const next = await reload();
         const replacement = downloadFile(next);
-        if (!replacement || next?.platform !== platform)
-          throw Error('配信状況が変わりました');
+        if (!replacement || next?.platform !== platform) throw Error('配信状況が変わりました');
         ticket = await issueDownload(replacement.release_file_id, request);
       }
       if (import.meta.env.MODE === 'mock') {

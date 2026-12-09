@@ -21,7 +21,9 @@ it('WP4D-X-ARCH01 Windows は files の x64 だけを使う', () => {
   expect(downloadLabel('windows')).toBe('Windows をダウンロード');
   expect(minOS(windows)).toBe('Windows 10／11（64 ビット）');
   expect(downloadFile({ ...windows, files: [] })).toBeUndefined();
-  expect(downloadFile({ ...windows, files: [{ ...windows.files[0], arch: 'universal' }] })).toBeUndefined();
+  expect(
+    downloadFile({ ...windows, files: [{ ...windows.files[0], arch: 'universal' }] }),
+  ).toBeUndefined();
   expect(downloadFile({ ...windows, files: [...windows.files, ...windows.files] })).toBeUndefined();
 });
 

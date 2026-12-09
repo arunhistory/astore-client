@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
+  import { page } from '$app/stores';
+  import { safeReturn } from '$lib/model';
   import { ApiError, json } from '$lib/api';
   import { navigateAuth } from '$lib/navigation';
   import { validName } from '$lib/model';
@@ -17,6 +19,8 @@
   let busy = true;
   let expired = false;
   let error = '';
+  $: destination = safeReturn($page.url.searchParams.get('return_to'));
+  $: appDestination = destination.startsWith('/app-login?') ? destination : '/account';
 
   function failed(e: unknown) {
     expired = e instanceof ApiError && e.detail.code === 'signup_expired';
@@ -51,7 +55,7 @@
           json('POST', { display_name: displayName, consents, marketing_email: marketing }),
         ),
       );
-      await goto('/account');
+      await goto(appDestination);
     } catch (e) {
       failed(e);
     } finally {
@@ -66,7 +70,7 @@
   {#if error}<p role="alert" class="error">{error}</p>{/if}
   {#if expired}
     <button class="google-button" type="button"
-      on:click={() => navigateAuth('/v1/auth/google/start?return_to=/')}>
+      on:click={() => navigateAuth('/v1/auth/google/start?return_to=' + encodeURIComponent(appDestination))}>
       <img src="/brand/google.svg" alt="" />
       もう一度 Google でログイン
     </button>

@@ -12,7 +12,7 @@
   let build: StoreAppBuild | null = null;
   let error = '';
   let busy = false;
-  let loading = true;
+  let loading = device !== 'iphone';
 
   onMount(async () => {
     if (device === 'iphone') return;

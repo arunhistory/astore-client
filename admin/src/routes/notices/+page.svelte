@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { noticeLabel, timeLabel } from '$lib/format';
+  import StatusPill from '$lib/ui/StatusPill.svelte';
   import { request, errorMessage } from '$lib/session';
   import type { AdminNotice, NoticeKind, Platform, Page } from '$lib/types';
   import type { PageData } from './$types';
@@ -64,6 +66,8 @@
 {#if error}<p role="alert">{error}</p>{/if}
 {#each rows.items as row (row.id)}<article>
     <h2>{row.title}</h2>
+    <StatusPill status={row.kind} label={noticeLabel(row.kind)} />
+    <p>{timeLabel(row.publish_at)}</p>
     <p>{row.publish_at}</p>
     <button on:click={() => edit(row)}>編集</button><button on:click={() => remove(row.id)}
       >削除</button

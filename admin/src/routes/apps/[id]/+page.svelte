@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ageLabel, osLabel } from '$lib/format';
   import { request, errorMessage } from '$lib/session';
   import AppMedia from '$lib/AppMedia.svelte';
   import type { AdminApp, AdminAppInput, Platform } from '$lib/types';
@@ -66,7 +67,7 @@
   <label
     >年齢区分<select bind:value={app.age_rating}
       >{#each ['all', '12', '15', '18'] as age (age)}
-        <option value={age}>{age}</option>{/each}</select
+        <option value={age}>{ageLabel(age)}</option>{/each}</select
     ></label
   >
   <label
@@ -99,7 +100,7 @@
 <section>
   <h2>署名証明書</h2>
   {#each app.signing_certs as cert, i (cert.platform + ':' + cert.cert_sha256)}<p>
-      {cert.platform} / {cert.cert_sha256} / {cert.note ?? ''}
+      {osLabel(cert.platform)} / {cert.cert_sha256} / {cert.note ?? ''}
     </p>
     <button
       disabled={busy}

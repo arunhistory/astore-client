@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { osLabel } from './format';
   import { request, errorMessage } from './session';
   import type { AdminApp, Platform } from './types';
   export let app: AdminApp;
@@ -53,7 +54,7 @@
   >
   {#each app.media as media, i (media.id)}
     <article>
-      <p>{media.kind} / {media.platform ?? '共通'}</p>
+      <p>{media.kind} / {media.platform ? osLabel(media.platform) : '共通'}</p>
       {#if media.kind === 'screenshot'}<img src={media.url} alt={app.name + 'の画像'} />{:else}<p>
           {media.url}
         </p>{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StatusPill from '$lib/ui/StatusPill.svelte';
   import { timeLabel } from '$lib/format';
   import { page } from '$app/stores';
   import { request, errorMessage } from '$lib/session';
@@ -40,11 +41,27 @@
     {result.ok ? '正常' : '不一致'} / {result.checked}件 / {timeLabel(result.checked_at)} / {result.broken_at_id ??
       '—'}
   </p>{/if}
+<div class="mobile-records">
 {#each data.result.items as row (row.id)}<article>
     <h2>{row.action}</h2>
+    <StatusPill status={row.actor_type} />
     <p>{timeLabel(row.at)} / {row.actor_type} / {row.actor_id ?? '—'} / {row.target_id ?? '—'}</p>
     <pre>{JSON.stringify(row.detail, null, 2)}</pre>
   </article>{/each}
+</div>
+<div class="desktop-table surface-card">
+  <table>
+    <thead><tr><th>時刻</th><th>操作</th><th>操作者・対象</th><th>詳細</th></tr></thead>
+    <tbody>
+      {#each data.result.items as row (row.id)}
+        <tr><td>{timeLabel(row.at)}</td><td>{row.action}</td>
+          <td><StatusPill status={row.actor_type} /> {row.actor_id ?? '—'}
+            / {row.target_id ?? '—'}</td>
+          <td><pre>{JSON.stringify(row.detail, null, 2)}</pre></td></tr>
+      {/each}
+    </tbody>
+  </table>
+</div>
 {#if data.result.next_cursor}<a
     href={'/admin/audit?' +
       new URLSearchParams({

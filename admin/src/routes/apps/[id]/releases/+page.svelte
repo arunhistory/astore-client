@@ -100,6 +100,7 @@
 </script>
 
 <h1>リリース管理</h1>
+<p>{data.app.name}</p>
 {#if error}<p role="alert">{error}</p>{/if}
 {#if message}<p role="status">{message}</p>{/if}
 <ReleasePanel

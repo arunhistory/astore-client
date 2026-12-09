@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dateLabel, timeLabel, legalLabel } from '$lib/format';
   import { request, errorMessage } from '$lib/session';
   import type { LegalDoc, LegalKind, Page } from '$lib/types';
   import type { PageData } from './$types';
@@ -46,15 +47,15 @@
 <h1>規約管理</h1>
 {#if error}<p role="alert">{error}</p>{/if}
 {#each rows as row (row.document_id)}<article>
-    <h2>{row.kind} / {row.version}</h2>
-    <p>{row.published_at} / 同意 {row.consent_count}件</p>
+    <h2>{legalLabel(row.kind)} / {row.version}</h2>
+    <p>{dateLabel(row.published_at)} / 同意 {row.consent_count}件</p>
     <p>{row.body_md}</p>
     <button on:click={() => consents(row.document_id)}>同意履歴</button>
   </article>{/each}
 {#if consentPage}<section>
     <h2>同意履歴</h2>
     {#each consentPage.items as row (row.user_id)}
-      <p>{row.email} / {row.consented_at}</p>{/each}
+      <p>{row.email} / {timeLabel(row.consented_at)}</p>{/each}
     {#if consentPage.next_cursor}<button
         on:click={() => consents(selected, consentPage?.next_cursor ?? '')}>次のページ</button
       >{/if}

@@ -45,14 +45,14 @@
 </script>
 
 {#if build.platform === 'windows'}
-<button
-  class={secondary ? 'button outline' : 'button primary lg download-primary'}
-  disabled={busy || !file}
-  on:click={download}
->
-  {downloadLabel(build.platform)}
-</button>
-{#if error}<p role="alert" class="error">{error}</p>{/if}
+  <button
+    class={secondary ? 'button outline' : 'button primary lg download-primary'}
+    disabled={busy || !file}
+    on:click={download}
+  >
+    {downloadLabel(build.platform)}
+  </button>
+  {#if error}<p role="alert" class="error">{error}</p>{/if}
 
   <details>
     <summary>Windows SmartScreen</summary>

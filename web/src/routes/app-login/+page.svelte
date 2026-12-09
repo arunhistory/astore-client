@@ -13,8 +13,10 @@
     busy = true;
     error = '';
     try {
-      const value = await request<{ redirect: string }>('/v1/app/handoff',
-        json('POST', { state: data.state, challenge: data.challenge }));
+      const value = await request<{ redirect: string }>(
+        '/v1/app/handoff',
+        json('POST', { state: data.state, challenge: data.challenge }),
+      );
       location.assign(handoffURL(value.redirect, data.state));
     } catch (e) {
       error = errorMessage(e);

@@ -7,16 +7,27 @@ export function browserDevice(ua: string): BrowserDevice {
 }
 
 const exceptions = new Set([
-  '/get-app', '/app-login', '/login', '/signup', '/signup/google', '/verify',
-  '/reset', '/reset/confirm', '/account/email/confirm', '/contact',
+  '/get-app',
+  '/app-login',
+  '/login',
+  '/signup',
+  '/signup/google',
+  '/verify',
+  '/reset',
+  '/reset/confirm',
+  '/account/email/confirm',
+  '/contact',
 ]);
 
 export function mobileRedirect(path: string, device: BrowserDevice) {
   if (device === 'pc') return false;
   const clean = path.replace(/\/+$/, '') || '/';
-  return !exceptions.has(clean) &&
-    !['/legal', '/notices', '/help'].some((prefix) =>
-      clean === prefix || clean.startsWith(prefix + '/'));
+  return (
+    !exceptions.has(clean) &&
+    !['/legal', '/notices', '/help'].some(
+      (prefix) => clean === prefix || clean.startsWith(prefix + '/'),
+    )
+  );
 }
 
 export function appParam(value: string | null): value is string {
@@ -26,8 +37,11 @@ export function appParam(value: string | null): value is string {
 export function handoffURL(value: string, state: string) {
   const parsed = new URL(value);
   const code = parsed.searchParams.get('code');
-  if (!appParam(code) || !appParam(state) ||
-      value !== 'astore://login?code=' + code + '&state=' + state) {
+  if (
+    !appParam(code) ||
+    !appParam(state) ||
+    value !== 'astore://login?code=' + code + '&state=' + state
+  ) {
     throw Error('アプリへの戻り先が不正です');
   }
   return value;

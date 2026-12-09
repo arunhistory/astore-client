@@ -47,7 +47,9 @@ test('WP4E-E02 iPhoneは未対応', async ({ browser }) => {
     const page = await context.newPage();
     await page.goto('/');
     await expect(page).toHaveURL(/\/get-app$/);
-    await expect(page.getByText('iPhone には対応していません。パソコンからご利用ください')).toBeVisible();
+    await expect(
+      page.getByText('iPhone には対応していません。パソコンからご利用ください'),
+    ).toBeVisible();
   } finally {
     await context.close();
   }

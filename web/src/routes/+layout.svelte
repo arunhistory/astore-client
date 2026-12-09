@@ -9,7 +9,11 @@
   import type { LayoutData } from './$types';
   export let data: LayoutData;
   beforeNavigate(({ to, cancel }) => {
-    if (to?.url && to.url.origin === location.origin && mobileRedirect(to.url.pathname, data.device)) {
+    if (
+      to?.url &&
+      to.url.origin === location.origin &&
+      mobileRedirect(to.url.pathname, data.device)
+    ) {
       cancel();
       void goto('/get-app', { replaceState: true });
     }

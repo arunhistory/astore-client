@@ -69,8 +69,12 @@
   <h1>Google で新規登録</h1>
   {#if error}<p role="alert" class="error">{error}</p>{/if}
   {#if expired}
-    <button class="google-button" type="button"
-      on:click={() => navigateAuth('/v1/auth/google/start?return_to=' + encodeURIComponent(appDestination))}>
+    <button
+      class="google-button"
+      type="button"
+      on:click={() =>
+        navigateAuth('/v1/auth/google/start?return_to=' + encodeURIComponent(appDestination))}
+    >
       <img src="/brand/google.svg" alt="" />
       もう一度 Google でログイン
     </button>
@@ -80,7 +84,9 @@
       <label>表示名<input bind:value={displayName} required /></label>
       {#each docs as doc (doc.document_id)}
         <details>
-          <summary>{doc.kind === 'terms' ? '利用規約' : 'プライバシーポリシー'} {doc.version}</summary>
+          <summary
+            >{doc.kind === 'terms' ? '利用規約' : 'プライバシーポリシー'} {doc.version}</summary
+          >
           <Markdown body={doc.body_md} />
         </details>
         <label>

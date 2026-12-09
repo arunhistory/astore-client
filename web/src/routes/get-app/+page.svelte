@@ -19,7 +19,10 @@
     try {
       build = await request<StoreAppBuild>('/v1/store-app');
     } catch (e) {
-      error = e instanceof ApiError && e.status === 404 ? '現在配信中の版はありません。' : errorMessage(e);
+      error =
+        e instanceof ApiError && e.status === 404
+          ? '現在配信中の版はありません。'
+          : errorMessage(e);
     } finally {
       loading = false;
     }
@@ -74,6 +77,11 @@
 </section>
 
 <style>
-  .store-guide ol { text-align: left; }
-  .store-hash { font-size: 12px; overflow-wrap: anywhere; }
+  .store-guide ol {
+    text-align: left;
+  }
+  .store-hash {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
 </style>

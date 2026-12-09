@@ -888,6 +888,17 @@ main > .auth-card {
   }
 }
 
-.mobile-guide-header { padding: 12px; text-align: center; }
-.store-qr img { display: block; width: 160px; height: 160px; max-width: 100%; }
-.store-qr { max-width: 360px; overflow-wrap: anywhere; }
+.mobile-guide-header {
+  padding: 12px;
+  text-align: center;
+}
+.store-qr img {
+  display: block;
+  width: 160px;
+  height: 160px;
+  max-width: 100%;
+}
+.store-qr {
+  max-width: 360px;
+  overflow-wrap: anywhere;
+}

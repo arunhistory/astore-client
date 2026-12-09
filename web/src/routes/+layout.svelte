@@ -1,16 +1,28 @@
 <script lang="ts">
   import '../style.css';
+  import { beforeNavigate, goto } from '$app/navigation';
+  import { mobileRedirect } from '$lib/store-app';
   import { notice } from '$lib/session';
   import TopBar from '$lib/ui/TopBar.svelte';
   import BottomNav from '$lib/ui/BottomNav.svelte';
   import SideNav from '$lib/ui/SideNav.svelte';
   import type { LayoutData } from './$types';
   export let data: LayoutData;
+  beforeNavigate(({ to, cancel }) => {
+    if (to?.url && to.url.origin === location.origin && mobileRedirect(to.url.pathname, data.device)) {
+      cancel();
+      void goto('/get-app', { replaceState: true });
+    }
+  });
 </script>
 
-<TopBar genres={data.navGenres} />
+{#if data.device === 'pc'}
+  <TopBar genres={data.navGenres} />
+{:else}
+  <header class="mobile-guide-header"><a href="/get-app">A Store</a></header>
+{/if}
 <div class="shell">
-  <SideNav />
+  {#if data.device === 'pc'}<SideNav />{/if}
   <main>
     {#if $notice}<p role="status" class="info-banner">{$notice}</p>{/if}
     <slot />
@@ -27,4 +39,4 @@
   {#if import.meta.env.MODE === 'mock'}<small class="mock-note">確認用の模擬データです。</small
     >{/if}
 </footer>
-<BottomNav />
+{#if data.device === 'pc'}<BottomNav />{/if}

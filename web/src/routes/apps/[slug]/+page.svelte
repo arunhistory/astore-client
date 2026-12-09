@@ -13,6 +13,7 @@
   import { me, request, errorMessage } from '$lib/session';
   import Markdown from '$lib/Markdown.svelte';
   import Download from '$lib/Download.svelte';
+  import StoreQR from '$lib/ui/StoreQR.svelte';
   import type { AppDetail, Build, ChangelogEntry, Page, Product } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
@@ -122,7 +123,7 @@
   {/if}
   <div class="download-actions">
     {#each app.products as product (product.id)}
-      {#if (!$me || !product.owned) && builds.some((build) => product.platforms.includes(build.platform) && downloadFile(build))}
+      {#if (!$me || !product.owned) && builds.some((build) => build.platform === 'windows' && product.platforms.includes(build.platform) && downloadFile(build))}
         <div>
           {#if app.products.length > 1}<p>{product.name}</p>{/if}
           {#if !$me || product.kind === 'free'}
@@ -141,7 +142,9 @@
           <OsBadge platform={build.platform} />
           <button disabled> 現在配信を停止しています </button>
         </div>
-      {:else if downloadFile(build) && $me && app.products.some((product) => product.owned && product.platforms.includes(build.platform))}
+      {:else if build.platform === 'android' && downloadFile(build)}
+        <StoreQR />
+      {:else if build.platform === 'windows' && downloadFile(build) && $me && app.products.some((product) => product.owned && product.platforms.includes(build.platform))}
         <div>
           <OsBadge platform={build.platform} />
           <Download

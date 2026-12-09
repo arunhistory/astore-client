@@ -7,6 +7,7 @@
   import { detectOS } from '$lib/model';
   import { dateLabel, osLabel } from '$lib/format';
   import Download from '$lib/Download.svelte';
+  import StoreQR from '$lib/ui/StoreQR.svelte';
   import { request } from '$lib/session';
   import type { LibraryItem, Platform } from '$lib/types';
   import type { PageData } from './$types';
@@ -57,7 +58,9 @@
     </div>
     {#each sortedBuilds(item.builds) as build, i (build.platform)}
       <p><OsBadge platform={build.platform} /> {build.version_name ?? '—'}</p>
-      {#if downloadFile(build) && item.products.some( (product) => product.platforms.includes(build.platform), )}
+      {#if build.platform === 'android' && downloadFile(build)}
+        <StoreQR />
+      {:else if build.platform === 'windows' && downloadFile(build) && item.products.some( (product) => product.platforms.includes(build.platform), )}
         <Download
           {build}
           secondary={i !== 0}

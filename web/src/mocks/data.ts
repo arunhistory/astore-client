@@ -251,6 +251,7 @@ type State = {
   resetTokenUsed: boolean;
   resendAt: number;
   resendQuotaUntil?: number;
+  storeDownloads?: number[];
   googlePending?: { email: string; name: string; expires_at: string };
   emailChange?: { expires_at: string; used: boolean };
   busyOnce: boolean;

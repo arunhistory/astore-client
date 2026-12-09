@@ -20,9 +20,13 @@ test('WP4-E01 登録→確認→入手→ダウンロード', async ({ page }) =
   await expect(page.getByText('メール確認が完了しました')).toBeVisible();
   await page.goto('/apps/kingdom30');
   await expect(page.locator('main').getByText('ゲーム', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: '入手する' }).first().click();
+  const acquire = page.getByRole('button', { name: '入手する' });
+  await expect(acquire).toHaveCount(1);
+  await acquire.click();
   const button = page.getByRole('button', { name: 'ダウンロード（Android）' });
   await expect(button).toBeVisible();
+  await expect(page.getByRole('button', { name: 'ダウンロード（Windows）' })).toBeVisible();
+  await expect(acquire).toHaveCount(0);
   const download = page.waitForEvent('download');
   await button.click();
   expect((await download).suggestedFilename()).toBe('astore-mock.txt');

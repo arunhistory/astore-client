@@ -61,6 +61,7 @@ export const authHandlers = [
       state.owned = false;
       state.extraOwned = {};
       state.acquiredAt = null;
+      state.downloads = {};
       state.verifiedTokenUsed = false;
       return userJson(state, 201);
     }),
@@ -167,6 +168,7 @@ export const authHandlers = [
         state.owned = false;
       state.extraOwned = {};
       state.acquiredAt = null;
+      state.downloads = {};
       }
       return new HttpResponse(null, {
         status: 302,

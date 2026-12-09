@@ -3,6 +3,7 @@
   import { errorMessage, request } from './session';
   import type { Build } from './types';
   export let build: Build;
+  export let secondary = false;
   export let reload: () => Promise<Build | undefined>;
   let busy = false;
   let error = '';
@@ -40,7 +41,8 @@
   }
 </script>
 
-<button disabled={busy || !build.release_file_id} on:click={download}>
+<button class={secondary ? 'button outline' : 'button primary lg'}
+  disabled={busy || !build.release_file_id} on:click={download}>
   ダウンロード（{build.platform === 'android' ? 'Android' : 'Windows'}）
 </button>
 {#if error}<p role="alert" class="error">{error}</p>{/if}

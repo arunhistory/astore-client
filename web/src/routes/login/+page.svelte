@@ -43,7 +43,7 @@
 <form on:submit|preventDefault={submit}>
   <label>メール<input type="email" bind:value={email} required /></label>
   <label>パスワード<input type="password" bind:value={password} required /></label>
-  <button disabled={busy}>ログイン</button>
+  <button type="submit" disabled={busy}>ログイン</button>
 </form>
 
 <p><a href="/signup">新規登録</a> / <a href="/reset">パスワード再設定</a></p>

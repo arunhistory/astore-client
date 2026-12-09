@@ -217,3 +217,16 @@ main > .feature-hero { padding: 0; }
     grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 12px; }
 }
 
+
+.profile-heading { display: flex; align-items: center; gap: 12px; }
+.profile-heading h2, .profile-heading p { margin: 0; }
+.settings-link { display: flex; align-items: center; justify-content: space-between;
+  min-height: 44px; border-bottom: 1px solid var(--c-line); }
+.danger-section h2 { color: var(--c-danger); }
+@media (max-width: 899px) { .shell { min-height: calc(100vh - 220px); } }
+main > .auth-card { margin-inline: auto; }
+.detail-page .download-actions > div { min-width: 0; flex: 1 1 180px; }
+.detail-page .download-actions > div > button { width: 100%; }
+.status-important, .status-incident { background: var(--c-danger-bg); color: var(--c-danger); }
+.status-maintenance, .status-sale { background: var(--c-warn-bg); color: var(--c-warn); }
+.status-new, .status-update { background: var(--c-primary-soft); color: var(--c-primary-strong); }

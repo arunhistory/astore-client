@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { timeLabel } from '$lib/format';
   import { json } from '$lib/api';
   import { request, errorMessage } from '$lib/session';
   import type { TicketView } from '$lib/types';
@@ -38,7 +39,7 @@
 <p>{ticket.status}</p>
 {#each ticket.messages as message, i (i)}
   <article>
-    <p>{message.author} / {message.created_at}</p>
+    <p>{message.author} / {timeLabel(message.created_at)}</p>
     <p>{message.body}</p>
   </article>
 {/each}

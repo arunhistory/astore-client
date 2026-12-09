@@ -43,3 +43,13 @@ export function iconColor(slug: string) {
   return iconColors[sum % iconColors.length];
 }
 
+
+export function noticeLabel(kind: string) {
+  return ({ new: '新着', update: '更新', sale: 'セール', incident: '障害',
+    maintenance: 'メンテナンス', important: '重要' } as Record<string, string>)[kind] ?? kind;
+}
+export function legalLabel(kind: string) {
+  return ({ terms: '利用規約', privacy: 'プライバシーポリシー',
+    tokushoho: '特商法表記', refund: '返金規定',
+    license: 'ライセンス規約' } as Record<string, string>)[kind] ?? kind;
+}

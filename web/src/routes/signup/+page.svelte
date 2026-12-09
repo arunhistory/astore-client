@@ -80,7 +80,7 @@
       >
     {/each}
     <label><input type="checkbox" bind:checked={marketing} />宣伝メールを受け取る</label>
-    <button disabled={busy}>登録する</button>
+    <button type="submit" disabled={busy}>登録する</button>
   </form>
 
 {/if}

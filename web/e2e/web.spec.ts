@@ -19,7 +19,7 @@ test('WP4-E01 登録→確認→入手→ダウンロード', async ({ page }) =
   await page.goto('/verify?token=mock-verify');
   await expect(page.getByText('メール確認が完了しました')).toBeVisible();
   await page.goto('/apps/kingdom30');
-  await expect(page.getByText('ゲーム', { exact: false })).toBeVisible();
+  await expect(page.locator('main').getByText('ゲーム', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: '入手する' }).first().click();
   const button = page.getByRole('button', { name: 'ダウンロード（Android）' });
   await expect(button).toBeVisible();
@@ -66,3 +66,33 @@ test('WP4-E06 問い合わせでFAQ候補表示', async ({ page }) => {
   await page.getByRole('button', { name: 'はい', exact: true }).click();
   await expect(page.getByText('問い合わせは送信していません。', { exact: false })).toBeVisible();
 });
+
+test('WP4D-E01 360px ホーム・詳細・ライブラリ', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page, '/library');
+  for (const path of ['/', '/apps/kingdom30', '/library']) {
+    await page.goto(path);
+    await expect(page.locator('main')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  }
+});
+test('WP4D-E02 スマホナビ', async ({ page }) => {
+  await page.setViewportSize({ width: 899, height: 800 });
+  await page.goto('/');
+  await expect(page.getByRole('navigation', { name: '下部ナビゲーション' })).toBeVisible();
+  await expect(page.locator('.side-nav')).toBeHidden();
+});
+test('WP4D-E03 PCナビ', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.goto('/');
+  await expect(page.getByRole('navigation', { name: 'サイドナビゲーション' })).toBeVisible();
+  await expect(page.locator('.bottom-nav')).toBeHidden();
+});
+test('WP4D-E04 ISO日付を表示しない', async ({ page }) => {
+  await login(page, '/library');
+  for (const path of ['/', '/apps/kingdom30', '/library', '/notices', '/account']) {
+    await page.goto(path);
+    await expect(page.locator('main')).not.toContainText(/T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/);
+  }
+});
+

@@ -1,4 +1,10 @@
 <script lang="ts">
+  import AppIcon from '$lib/ui/AppIcon.svelte';
+  import Tabs from '$lib/ui/Tabs.svelte';
+  import InfoBanner from '$lib/ui/InfoBanner.svelte';
+  import OsBadge from '$lib/ui/OsBadge.svelte';
+  import { detectOS } from '$lib/model';
+  import { dateLabel, osLabel } from '$lib/format';
   import Download from '$lib/Download.svelte';
   import { request } from '$lib/session';
   import type { LibraryItem, Platform } from '$lib/types';
@@ -15,20 +21,32 @@
       .find((item) => item.app.slug === slug)
       ?.builds.find((b) => b.platform === platform);
   }
-</script>
 
+  let tab = 'owned';
+  const preferred = detectOS(navigator.userAgent);
+  const tabs = [{ id: 'owned', label: '入手済み' }, { id: 'updates', label: 'アップデート' }];
+</script>
 <h1>ライブラリ</h1>
+<Tabs items={tabs} selected={tab} change={(id) => (tab = id)} />
+{#if tab === 'updates'}
+  <InfoBanner title="アップデート">配信中の最新版を各アプリから取得できます。</InfoBanner>
+{/if}
+<p>{items.length}件 · この端末：{osLabel(preferred)}</p>
 {#each items as item (item.app.slug)}
   <article>
-    <h2><a href={'/apps/' + item.app.slug}>{item.app.name}</a></h2>
-    <p>取得日 {item.acquired_at}</p>
-    {#each item.builds as build (build.platform)}
-      <p>{build.platform} {build.version_name ?? '—'}</p>
-      {#if build.status === 'available'}<Download
-          {build}
-          reload={() => reload(item.app.slug, build.platform)}
-        />
+    <div class="library-title"><AppIcon app={item.app} size={56} />
+      <div><h2><a href={'/apps/' + item.app.slug}>{item.app.name}</a></h2>
+        <small>取得日 {dateLabel(item.acquired_at)}</small></div>
+    </div>
+    {#each [...item.builds].sort((a, b) =>
+      Number(b.platform === preferred) - Number(a.platform === preferred)) as build (build.platform)}
+      <p><OsBadge platform={build.platform} /> {build.version_name ?? '—'}</p>
+      {#if build.status === 'available'}
+        <Download {build} reload={() => reload(item.app.slug, build.platform)} />
       {:else}<p>{build.status === 'halted' ? '現在配信を停止しています' : '未対応'}</p>{/if}
     {/each}
   </article>
 {:else}<p>取得済みアプリがありません</p>{/each}
+<InfoBanner title="インストール手順">
+  ダウンロードしたファイルは、各OSのインストール手順を確認してから実行してください。
+</InfoBanner>

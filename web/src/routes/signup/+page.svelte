@@ -50,12 +50,20 @@
   }
 </script>
 
+<section class="auth-card">
+<img src="/brand/astore-logo.svg" alt="A Store" />
 <h1>新規登録</h1>
 {#if error}<p role="alert" class="error">{error}</p>{/if}
 {#if done}
   <p role="status">確認メールを送信しました。メールのリンクから確認してください。</p>
   <a href="/account">アカウントへ</a>
 {:else}
+<button class="google-button" type="button"
+  on:click={() => navigateAuth('/v1/auth/google/start?return_to=/')}>
+  <img src="https://developers.google.com/identity/sign-in/g-normal.png" alt="" />
+  Google でログイン
+</button>
+<p>または</p>
   <form on:submit|preventDefault={submit}>
     <label>メール<input type="email" bind:value={email} required /></label>
     <label>表示名<input bind:value={displayName} required /></label>
@@ -74,5 +82,7 @@
     <label><input type="checkbox" bind:checked={marketing} />宣伝メールを受け取る</label>
     <button disabled={busy}>登録する</button>
   </form>
-  <button on:click={() => navigateAuth('/v1/auth/google/start?return_to=/')}>Googleで登録</button>
+
 {/if}
+
+</section>

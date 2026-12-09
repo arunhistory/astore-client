@@ -1,4 +1,11 @@
 <script lang="ts">
+  import AppIcon from '$lib/ui/AppIcon.svelte';
+  import StatsRow from '$lib/ui/StatsRow.svelte';
+  import OsBadge from '$lib/ui/OsBadge.svelte';
+  import ScreenshotStrip from '$lib/ui/ScreenshotStrip.svelte';
+  import StatusPill from '$lib/ui/StatusPill.svelte';
+  import Icon from '$lib/ui/Icon.svelte';
+  import { ageLabel, sizeLabel, osLabel, dateLabel, priceLabel } from '$lib/format';
   import { goto } from '$app/navigation';
   import { detectOS, buttonState } from '$lib/model';
   import { json } from '$lib/api';
@@ -21,6 +28,7 @@
   $: builds = [...app.builds].sort(
     (a, b) => Number(b.platform === preferred) - Number(a.platform === preferred),
   );
+  $: primary = builds.find((build) => build.status === 'available') ?? builds[0];
   let loadingHistory = false;
   let busy = false;
   let error = '';
@@ -87,54 +95,84 @@
       loadingHistory = false;
     }
   }
-</script>
 
-<h1>{app.name}</h1>
-{#if app.icon_url}<img src={app.icon_url} alt={app.name + 'のアイコン'} />{/if}
-<p>{app.summary} · {genreName} · 年齢区分 {app.age_rating}</p>
-<Markdown body={app.description_md} />
-{#each app.media as media, i (i)}
-  {#if media.kind === 'screenshot'}
-    <img src={media.url} alt={app.name + 'のスクリーンショット'} />
-  {:else if /^https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]+$/.test(media.url)}
-    <iframe src={media.url} title={app.name + 'の紹介動画'} allowfullscreen></iframe>
+  async function share() {
+    try {
+      if (navigator.share) await navigator.share({ title: app.name, url: location.href });
+      else await navigator.clipboard.writeText(location.href);
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === 'AbortError')) error = errorMessage(e);
+    }
+  }
+</script>
+<div class="detail-page">
+  <div class="section-heading">
+    <a class="icon-link" href="/apps" aria-label="戻る"><Icon name="back" /></a>
+    <button class="button soft" type="button" on:click={share} aria-label="共有">
+      <Icon name="share" />
+    </button>
+  </div>
+  <div class="detail-title">
+    <AppIcon {app} size={84} />
+    <div><h1>{app.name}</h1><p>ある〜ん · {genreName}</p><p>{app.summary}</p></div>
+  </div>
+  <StatsRow items={[
+    { label: 'サイズ', value: sizeLabel(primary?.size_bytes) },
+    { label: '年齢区分', value: ageLabel(app.age_rating) },
+    { label: 'バージョン', value: primary?.version_name ?? '—' },
+  ]} />
+  {#if error}<p role="alert" class="error">{error}</p>{/if}
+  {#if !app.builds.some((b) => b.platform === preferred && b.status === 'available')}
+    <p>この端末（{osLabel(preferred)}）向けの版はありません</p>
   {/if}
-{/each}
-{#if error}<p role="alert" class="error">{error}</p>{/if}
-{#if !app.builds.some((b) => b.platform === preferred && b.status !== 'none')}
-  <p>この OS には未対応</p>
-{/if}
-{#each builds as build (build.platform)}
-  {@const button = state(build, app.products, $me)}
-  <article>
-    <h2>{build.platform}</h2>
-    <p>バージョン {build.version_name ?? '—'} · {build.size_bytes ?? '—'} bytes</p>
-    <p>動作環境 {build.min_os ?? '—'} / 更新日 {build.updated_at ?? '—'}</p>
-    <p>必要な権限 {build.permissions.join('、')} / {build.channel ?? '—'}</p>
-    <p>SHA-256: {build.sha256 ?? '—'}</p>
-    {#if button === 'login' || button === 'acquire'}
-      <button disabled={busy} on:click={() => acquire(build)}>入手する</button>
-    {:else if button === 'download'}
-      <Download {build} reload={() => reload(build.platform)} />
-    {:else if button === 'unsupported'}
-      <button disabled>この OS には未対応</button>
-    {:else if button === 'halted'}
-      <button disabled>現在配信を停止しています</button>
-    {:else}
-      <button disabled
-        >¥{app.products.find((p) => p.platforms.includes(build.platform) && p.kind === 'paid_app')
-          ?.price_jpy ?? '—'}で購入（後日対応）</button
-      >
-    {/if}
-  </article>
-{/each}
-<h2>更新履歴</h2>
-{#each history as entry (entry.platform + ':' + entry.version_name)}
-  <article>
-    <h3>{entry.version_name} / {entry.platform}</h3>
-    <p>{entry.released_at}</p>
-    <Markdown body={entry.body} />
-  </article>
-{/each}
-{#if cursor !== null}<button disabled={loadingHistory} on:click={more}>もっと見る</button>{/if}
-{#if app.help_url}<a href={app.help_url}>アプリのヘルプ</a>{/if}
+  <div class="download-actions">
+    {#each builds as build (build.platform)}
+      {@const button = state(build, app.products, $me)}
+      <div>
+        <OsBadge platform={build.platform} />
+        {#if button === 'login' || button === 'acquire'}
+          <button disabled={busy} on:click={() => acquire(build)}>入手する</button>
+        {:else if button === 'download'}
+          <Download {build} reload={() => reload(build.platform)} />
+        {:else if button === 'unsupported'}
+          <button disabled>この OS には未対応</button>
+        {:else if button === 'halted'}
+          <button disabled>現在配信を停止しています</button>
+        {:else}
+          <button disabled>{priceLabel(app.products.find((p) =>
+            p.platforms.includes(build.platform) && p.kind === 'paid_app')?.price_jpy ?? null)}
+            で購入（後日対応）</button>
+        {/if}
+      </div>
+    {/each}
+  </div>
+  <ScreenshotStrip media={app.media} name={app.name} />
+  <h2>このアプリについて</h2>
+  <Markdown body={app.description_md} />
+  <h2>新機能</h2>
+  {#each history as entry (entry.platform + ':' + entry.version_name)}
+    <article>
+      <h3>{entry.version_name} / {osLabel(entry.platform)}</h3>
+      <p>{dateLabel(entry.released_at)}</p>
+      <Markdown body={entry.body} />
+    </article>
+  {/each}
+  {#if cursor !== null}<button class="button soft" disabled={loadingHistory}
+    on:click={more}>もっと見る</button>{/if}
+  <h2>OS 別の情報</h2>
+  {#each builds as build (build.platform)}
+    <details>
+      <summary><OsBadge platform={build.platform} />
+        <StatusPill status={build.status} label={build.status === 'available' ? '入手可'
+          : build.status === 'halted' ? '配信停止' : '未対応'} />
+        {build.min_os ?? '—'} · {sizeLabel(build.size_bytes)} · {dateLabel(build.updated_at)}
+      </summary>
+      <p>必要な権限 {build.permissions.join('、') || 'なし'}</p>
+      <p>SHA-256: <code>{build.sha256 ?? '—'}</code></p>
+    </details>
+  {/each}
+  <h2>サポート</h2>
+  {#if app.help_url}<p><a href={app.help_url}>アプリのヘルプ</a></p>{/if}
+  <p><a href="/contact">不具合報告</a></p>
+  <p><a href="/legal/license">ライセンス規約</a></p>
+</div>

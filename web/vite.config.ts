@@ -1,6 +1,7 @@
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
 import type { Plugin } from 'vite';
+import { copyFileSync, mkdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -46,6 +47,10 @@ function rejectMockBundle(): Plugin {
   };
 }
 export default defineConfig(({ mode, command }) => {
+  const source = new URL('../brand/astore-logo.svg', import.meta.url);
+  mkdirSync(new URL('./static/brand/', import.meta.url), { recursive: true });
+  copyFileSync(source, new URL('./static/brand/astore-logo.svg', import.meta.url));
+  copyFileSync(source, new URL('./static/favicon.svg', import.meta.url));
   if (command === 'build' && mode === 'mock')
     throw new Error('mockモードでは配布用ビルドを作成できません');
   return {
@@ -53,3 +58,4 @@ export default defineConfig(({ mode, command }) => {
     test: { include: ['src/**/*.test.ts'] },
   };
 });
+

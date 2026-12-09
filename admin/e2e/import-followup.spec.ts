@@ -33,6 +33,19 @@ test('ImportJob完了でリリース一覧更新', async ({ page }) => {
     '選択してください', '2.0.0 / Android / testing', '1.0.0 / Android / superseded',
     '3.0.0 / Android / verified',
   ]);
+  await page.getByLabel('ファイル').setInputFiles({
+    name: 'fixture.apk',
+    mimeType: 'application/vnd.android.package-archive',
+    buffer: Buffer.from('mock file'),
+  });
+  await page.getByLabel('版番号').fill('3.0.2');
+  const uploaded = page.waitForResponse((r) =>
+    r.url().endsWith('/releases/upload') && r.request().method() === 'POST');
+  await page.getByRole('button', { name: 'アップロード' }).click();
+  expect((await uploaded).status()).toBe(202);
+  await expect(page.getByLabel('対象リリース').locator('option').last()).toHaveText(
+    '3.0.2 / Android / verified', { timeout: 12000 },
+  );
 });
 
 test('ImportJob失敗を表示してリリースを追加しない', async ({ page }) => {

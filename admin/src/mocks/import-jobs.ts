@@ -46,12 +46,19 @@ function advance(state: State, item: MockImport) {
     job.step = 'verify';
   } else if (job.status === 'running') {
     job.finished_at = now();
-    if (item.failure) {
+    const existing = state.releases.find((row) =>
+      row.app_id === job.app_id && row.platform === item.platform &&
+      (row.version_name === item.version || (job.github_tag !== null && row.github_tag === job.github_tag)),
+    );
+    const failure = item.failure ?? (existing && existing.state !== 'rejected'
+      ? '版番号または取込状態が衝突しました' : null);
+    if (failure) {
       job.status = 'failed';
-      job.error = item.failure;
+      job.error = failure;
       return;
     }
     const row = newRelease(job.app_id, item.platform, item.version, Date.now());
+    if (existing) row.id = existing.id;
     row.github_tag = job.github_tag;
     row.changelog = item.changelog;
     row.state = 'verified';
@@ -63,7 +70,11 @@ function advance(state: State, item: MockImport) {
       sha256: '0'.repeat(64),
       status: 'present',
     }];
-    state.releases.push(row);
+    if (existing) {
+      state.releases = state.releases.map((release) => release.id === row.id ? row : release);
+    } else {
+      state.releases.push(row);
+    }
     job.release_ids = [row.id];
     job.status = 'done';
     job.step = 'verified';

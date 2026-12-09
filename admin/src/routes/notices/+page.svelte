@@ -94,6 +94,9 @@
       <input type="checkbox" bind:checked={sendEmail} disabled={!canSendNotice(kind)} />
       メールでも送る
     </label>
+    {#if sendEmail && canSendNotice(kind)}
+      <p>{kind === 'important' ? '全利用者へ重要通知を送ります。' : '宣伝メールを許可している利用者へ送ります。'}</p>
+    {/if}
   {/if}
   <label>タイトル<input bind:value={title} required /></label><label
     >本文<textarea bind:value={body} required></textarea></label

@@ -165,7 +165,7 @@ export interface TicketView {
   number: number;
   category: string;
   subject: string;
-  status: 'open' | 'waiting' | 'closed';
+  status: 'open' | 'waiting' | 'resolved' | 'closed';
   messages: Array<{ author: 'user' | 'admin' | 'system'; body: string; created_at: Time }>;
 }
 

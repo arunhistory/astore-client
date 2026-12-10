@@ -34,8 +34,8 @@ export const supportHandlers = [
   endpoint('post', '/tickets/:id/reply', async (state, { params, request }) => {
     const row = state.tickets.find((t) => t.id === params.id);
     if (!row) return missing();
-    const b = (await request.json()) as { body: string; status?: 'waiting' | 'closed' };
-    if (!b.body?.trim()) return invalid();
+    const b = (await request.json()) as { body: string; status?: 'waiting' | 'resolved' | 'closed' };
+    if (!b.body?.trim() || row.status === 'closed' || row.status === 'resolved') return invalid();
     row.messages.push({
       id: row.messages.length + 1,
       author: 'admin',

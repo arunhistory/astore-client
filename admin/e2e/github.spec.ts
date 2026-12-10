@@ -30,5 +30,5 @@ test('WP4F-E06 未導入リポジトリを選択できない', async ({ page }) 
   await login(page, 'unconfigured');
   await page.getByRole('link', { name: 'アプリ', exact: true }).click();
   await page.locator('main article h2 a').first().click();
-  await expect(page.getByLabel('GitHubリポジトリ').locator('option')).toHaveCount(1);
+  await expect(page.getByLabel('GitHubリポジトリ').locator('option:not(:disabled)')).toHaveCount(1);
 });

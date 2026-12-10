@@ -7,9 +7,11 @@ import { supportHandlers } from './support';
 import { operationsHandlers } from './operations';
 
 import { githubHandlers } from './github';
+import { adminDeviceHandlers } from './adminDevices';
 
 export const handlers = [
   ...githubHandlers,
+  ...adminDeviceHandlers,
   ...authHandlers,
   ...appHandlers,
   ...releaseHandlers,

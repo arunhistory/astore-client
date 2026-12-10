@@ -1,5 +1,5 @@
 import { HttpResponse } from 'msw';
-import { endpoint, conflict } from './http';
+import { endpoint, conflict, missing } from './http';
 import { githubFixture } from './github-fixture';
 import type { State } from './data';
 function status(state: State) {
@@ -16,4 +16,13 @@ export const githubHandlers = [
     });
   }, { dangerous: true }),
   endpoint('post', '/github/sync', (state) => HttpResponse.json(status(state))),
+  endpoint('post', '/github/disconnect', (state) => {
+    const app = status(state).app;
+    if (!app) return missing();
+    state.github = githubFixture('unconfigured');
+    return HttpResponse.json({
+      slug: app.slug,
+      message: 'GitHub の Settings → Developer settings → GitHub Apps から ' + app.slug + ' を削除してください',
+    });
+  }, { dangerous: true }),
 ];

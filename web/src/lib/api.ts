@@ -73,7 +73,7 @@ export async function api<T>(path: string, init: RequestInit = {}, opts: Options
     const seconds = Number.isFinite(parsed) ? parsed : (detail.retry_after ?? 5);
     // 確認メール再送の429は待機・再送せず、サーバーの案内を直ちに表示する。
     const showResendLimit = path === '/v1/auth/resend-verification' && res.status === 429;
-    if (!showResendLimit && (res.status === 429 || res.status === 503) && attempt < 5) {
+    if (!showResendLimit && detail.code !== 'mail_unavailable' && (res.status === 429 || res.status === 503) && attempt < 5) {
       const ms = retryDelay(seconds, opts.random);
       opts.onRetry?.(Math.ceil(ms / 1000));
       await sleep(ms);

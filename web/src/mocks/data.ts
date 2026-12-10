@@ -199,7 +199,7 @@ export async function detail(owned: boolean, index = 0): Promise<AppDetail> {
   };
 }
 export const legal: LegalDoc[] = (
-  ['terms', 'privacy', 'tokushoho', 'refund', 'license'] as const
+  ['terms', 'privacy', 'tokushoho', 'refund', 'license', 'guidelines'] as const
 ).map((kind, i) => ({
   document_id: id(10 + i),
   kind,

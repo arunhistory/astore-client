@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { publicConfig, signupClosed, mailUnavailable } from '$lib/features';
   import { json } from '$lib/api';
   import { navigateAuth } from '$lib/navigation';
   import { validEmail, validName, validPassword } from '$lib/model';
@@ -16,6 +17,7 @@
   let done = false;
   let busy = false;
   async function submit() {
+    if (!$publicConfig.signup_enabled) return;
     if (
       !validEmail(email) ||
       !validName(displayName) ||
@@ -54,10 +56,16 @@
   <img src="/brand/astore-logo.svg" alt="A Store" />
   <h1>新規登録</h1>
   {#if error}<p role="alert" class="error">{error}</p>{/if}
-  {#if done}
-    <p role="status">確認メールを送信しました。メールのリンクから確認してください。</p>
+  {#if !$publicConfig.signup_enabled}
+    <p role="status">{signupClosed}</p>
+    <a href="/login">ログインへ</a>
+  {:else if done}
+    {#if $publicConfig.mail_enabled}
+      <p role="status">確認メールを送信しました。メールのリンクから確認してください。</p>
+    {:else}<p role="status">{mailUnavailable}</p>{/if}
     <a href="/account">アカウントへ</a>
   {:else}
+{#if $publicConfig.google_login_enabled}
     <button
       class="google-button"
       type="button"
@@ -67,6 +75,7 @@
       Google でログイン
     </button>
     <p>または</p>
+{/if}
     <form on:submit|preventDefault={submit}>
       <label>メール<input type="email" bind:value={email} required /></label>
       <label>表示名<input bind:value={displayName} required /></label>

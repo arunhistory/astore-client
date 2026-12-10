@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { publicConfig, mailUnavailable } from '$lib/features';
   import { onMount } from 'svelte';
   import { page } from '$app/stores';
   import { json } from '$lib/api';
@@ -7,6 +8,10 @@
   let message = '確認中';
   let error = '';
   onMount(async () => {
+    if (!$publicConfig.mail_enabled) {
+      message = mailUnavailable;
+      return;
+    }
     try {
       me.set(
         await request<Me>(

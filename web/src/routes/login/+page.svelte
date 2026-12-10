@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { publicConfig } from '$lib/features';
   import { goto } from '$app/navigation';
   import { navigateAuth } from '$lib/navigation';
   import { page } from '$app/stores';
@@ -34,6 +35,7 @@
   {#if $page.url.searchParams.get('error') === 'email_exists'}<p role="alert">
       既存アカウントでログインしてください。
     </p>{/if}
+{#if $publicConfig.google_login_enabled}
   <button
     class="google-button"
     type="button"
@@ -43,11 +45,15 @@
     Google でログイン
   </button>
   <p>または</p>
+{/if}
   <form on:submit|preventDefault={submit}>
     <label>メール<input type="email" bind:value={email} required /></label>
     <label>パスワード<input type="password" bind:value={password} required /></label>
     <button type="submit" disabled={busy}>ログイン</button>
   </form>
 
-  <p><a href="/signup">新規登録</a> / <a href="/reset">パスワード再設定</a></p>
+  <p>
+    {#if $publicConfig.signup_enabled}<a href="/signup">新規登録</a>{/if}
+    {#if $publicConfig.mail_enabled}<a href="/reset">パスワード再設定</a>{/if}
+  </p>
 </section>

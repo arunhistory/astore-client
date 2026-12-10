@@ -21,7 +21,7 @@ func payload(available: bool, required: bool) -> PackedByteArray:
 
 func _initialize() -> void:
 	verify(Policy.decode(200, payload(true, false)).get("update_available") == true, "WP10-G01 更新あり")
-	verify(Policy.decode(200, payload(false, false)).get("update_available") == false, "WP10-G02 更新なし")
+	verify(Policy.decode(200, payload(false, false)).get("update_available") == false and Policy.decode(200, payload(false, false)).get("required") == false, "WP10-G02 更新なし")
 	verify(Policy.decode(200, payload(true, true)).get("required") == true, "WP10-G03 必須更新")
 	verify(Policy.response(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedByteArray()).has("error"), "WP10-G04 通信失敗")
 	verify(Policy.TIMEOUT == 10.0 and Policy.response(HTTPRequest.RESULT_TIMEOUT, 0, PackedByteArray()).get("error") == "タイムアウト", "WP10-G05 タイムアウト")

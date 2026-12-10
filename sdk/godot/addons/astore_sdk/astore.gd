@@ -37,6 +37,15 @@ func check_update() -> void:
 	var version: String = str(ProjectSettings.get_setting("application/config/version", ""))
 	if _platform == "Android":
 		version = str(ProjectSettings.get_setting("astore/version_code", 1))
+		if not version.is_valid_int() or version.to_int() <= 0:
+			update_checked.emit({"error": "Androidの版コードが不正です"})
+			return
+	else:
+		var version_regex := RegEx.new()
+		version_regex.compile("^v?[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}$")
+		if version_regex.search(version) == null:
+			update_checked.emit({"error": "Windowsの版名が不正です"})
+			return
 	_result_key = key + "/" + version
 	var now: int = int(Time.get_unix_time_from_system())
 	var last: int = int(config.get_value("checks", key, 0))
@@ -58,9 +67,10 @@ func check_update() -> void:
 	add_child(request)
 	var url: String = _base + "/v1/sdk/update?app=" + _slug.uri_encode()
 	url += "&platform=" + _platform.to_lower()
-	url += "&version_name=" + str(ProjectSettings.get_setting("application/config/version", "")).uri_encode()
 	if _platform == "Android":
-		url += "&version_code=" + str(ProjectSettings.get_setting("astore/version_code", 1))
+		url += "&version_code=" + version.uri_encode()
+	else:
+		url += "&version_name=" + version.uri_encode()
 	request.request_completed.connect(func(result: int, code: int, _headers: PackedStringArray,
 			body: PackedByteArray) -> void:
 		request.queue_free()
@@ -85,7 +95,9 @@ func show_update_dialog(result: Dictionary) -> void:
 		return
 	if is_instance_valid(_dialog):
 		return
-	var latest: Dictionary = result.get("latest", {})
+	var latest: Variant = result.get("latest")
+	if not latest is Dictionary:
+		return
 	var required: bool = result.get("required", false)
 	var dialog := ConfirmationDialog.new()
 	_dialog = dialog
@@ -107,7 +119,7 @@ func show_update_dialog(result: Dictionary) -> void:
 	dialog.confirmed.connect(func() -> void:
 		var opened: int = Policy.open_store(_platform, str(result.get("store_url", "")), _base, _slug, OS.shell_open)
 		if opened != OK:
-			dialog.dialog_text += "\nストアを開けませんでした。"
+			dialog.dialog_text = "ストアを開けませんでした。\n" + str(result.get("changelog", ""))
 			dialog.show()
 		elif not required:
 			dialog.queue_free()

@@ -12,6 +12,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 object AStore {
     private const val INTERVAL_MS = 86_400_000L
     private val lock = Any()
+    private val inFlight = mutableSetOf<String>()
     @Volatile private var base = "https://153.115.12.103/".toHttpUrl()
 
     // アプリ側の固定設定として指定する。平文通信・任意のパスを許さない。
@@ -32,6 +33,7 @@ object AStore {
         val key = origin.host + ":" + slug
         val resultKey = "$key:$versionCode:result"
         synchronized(lock) {
+            if (key in inFlight) return SdkUpdate.skipped()
             val now = System.currentTimeMillis()
             val last = prefs.getLong("$key:last", 0)
             if (last > 0 && now - last < INTERVAL_MS) {
@@ -43,12 +45,17 @@ object AStore {
             if (!prefs.edit().putLong("$key:last", now).remove(resultKey).commit()) {
                 return SdkUpdate.failure("確認時刻を保存できません")
             }
+            inFlight.add(key)
         }
-        val update = UpdateClient(origin).check(slug, versionCode)
-        synchronized(lock) {
-            prefs.edit().putString(resultKey, sdkJson.encodeToString(SdkUpdate.serializer(), update)).apply()
+        return try {
+            val update = UpdateClient(origin).check(slug, versionCode)
+            synchronized(lock) {
+                prefs.edit().putString(resultKey, sdkJson.encodeToString(SdkUpdate.serializer(), update)).apply()
+            }
+            update
+        } finally {
+            synchronized(lock) { inFlight.remove(key) }
         }
-        return update
     }
 
     fun showUpdateDialog(activity: Activity, update: SdkUpdate) {

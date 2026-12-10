@@ -26,7 +26,7 @@ static func decode(status: int, body: PackedByteArray) -> Dictionary:
 		return {"error": "応答を解析できません"}
 	if value.get("update_available") or value.get("required"):
 		var latest: Variant = value.get("latest")
-		if not latest is Dictionary or not latest.get("version_name") is String:
+		if not latest is Dictionary or not latest.get("version_name") is String or latest.get("version_name").is_empty():
 			return {"error": "最新版の情報がありません"}
 	return value
 

@@ -56,12 +56,17 @@ class UpdateClientTest {
 
     @Test fun noUpdate() {
         server.enqueue(MockResponse().setBody(payload(false, false)))
-        assertFalse(runCheck().updateAvailable)
+        val result = runCheck()
+        assertNull(result.error)
+        assertFalse(result.updateAvailable)
+        assertFalse(result.required)
     }
 
     @Test fun required() {
         server.enqueue(MockResponse().setBody(payload(true, true)))
-        assertTrue(runCheck().required)
+        val result = runCheck()
+        assertNull(result.error)
+        assertTrue(result.required)
     }
 
     @Test fun failure() {

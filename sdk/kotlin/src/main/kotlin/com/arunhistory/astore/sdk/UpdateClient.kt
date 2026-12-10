@@ -14,14 +14,16 @@ import okhttp3.Response
 
 internal val sdkJson = Json { ignoreUnknownKeys = true }
 
-internal class UpdateClient(
-    private val base: HttpUrl,
-    private val http: OkHttpClient = OkHttpClient.Builder()
+private val sharedHttp = OkHttpClient.Builder()
         .callTimeout(10, TimeUnit.SECONDS)
         .followRedirects(false)
         .followSslRedirects(false)
         .retryOnConnectionFailure(false)
         .build()
+
+internal class UpdateClient(
+    private val base: HttpUrl,
+    private val http: OkHttpClient = sharedHttp,
 ) {
     suspend fun check(slug: String, versionCode: Long): SdkUpdate {
         if (!slug.matches(Regex("[a-z0-9][a-z0-9-]{0,40}")) || versionCode <= 0) {
@@ -56,7 +58,7 @@ internal class UpdateClient(
         if (response.code == 429) {
             return SdkUpdate.failure("確認回数の上限に達しました")
         }
-        if (!response.isSuccessful) return SdkUpdate.failure("HTTP " + response.code)
+        if (response.code != 200) return SdkUpdate.failure("HTTP " + response.code)
         val body = response.body ?: return SdkUpdate.failure("空の応答")
         // 読み込みサイズを制限し、異常に大きな応答をメモリに蓄積しない。
         val source = body.source()
@@ -64,7 +66,8 @@ internal class UpdateClient(
         val update = sdkJson.decodeFromString<SdkUpdate>(source.readUtf8())
         if (update.error != null || update.skipped ||
             update.storeUrl != "astore://app/$slug" ||
-            ((update.updateAvailable || update.required) && update.latest == null)
+            ((update.updateAvailable || update.required) &&
+                (update.latest == null || update.latest.versionName.isBlank()))
         ) {
             return SdkUpdate.failure("応答を解析できません")
         }

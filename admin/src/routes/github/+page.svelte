@@ -26,6 +26,9 @@
     await run(async () => {
       const result = await request<{ start_url: string }>('/admin/v1/github/manifest', 'POST');
       start = manifestURL(result.start_url);
+      // 本番の専用管理アプリはこの遷移だけをCustom Tabへ渡す。
+      // 模擬環境はGitHubに実際の作成操作を送らない。
+      if (import.meta.env.MODE !== 'mock') location.assign(start);
     });
   }
   async function sync() {
@@ -54,7 +57,9 @@
   <button disabled={busy} on:click={create}>GitHub App を作る</button>
   {#if start}
     <p>10分以内にGitHubで作成してください。</p>
-    <a href={start} rel="noreferrer noopener" target="_blank">GitHub へ進む</a>
+    {#if import.meta.env.MODE !== 'mock'}
+      <a href={start} rel="noreferrer">GitHub へ進む</a>
+    {:else}<p>確認用：GitHub への遷移は行いません。</p>{/if}
   {/if}
 {:else if status.app}
   <p>GitHub App 作成済み：{status.app.slug}</p>
@@ -62,7 +67,9 @@
     <p role="alert">hook URL が現在のホストと一致していません。</p>
   {/if}
   <p>ホスト変更後はGitHubのApp設定で redirect_url と setup_url を修正してください。</p>
-  <a href={installationURL(status.app.slug)} rel="noreferrer noopener" target="_blank">リポジトリに入れる</a>
+  {#if import.meta.env.MODE !== 'mock'}
+    <a href={installationURL(status.app.slug)} rel="noreferrer">リポジトリに入れる</a>
+  {:else}<button type="button" disabled>リポジトリに入れる（模擬）</button>{/if}
   <button disabled={busy} on:click={sync}>一覧を更新</button>
   <h2>導入先</h2>
   {#each status.installations as installation (installation.installation_id)}

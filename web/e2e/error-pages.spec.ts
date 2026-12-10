@@ -15,9 +15,14 @@ test('APIの500は再読み込み可能な500画面を表示', async ({ page }) 
     window.fetch = (input, init) => {
       const url = new URL(input instanceof Request ? input.url : String(input), location.href);
       if (url.pathname === '/v1/apps/error-fixture') {
-        return Promise.resolve(new Response(JSON.stringify({
-          error: { code: 'internal_error', message: 'fixture', retry_after: null },
-        }), { status: 500, headers: { 'Content-Type': 'application/json' } }));
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              error: { code: 'internal_error', message: 'fixture', retry_after: null },
+            }),
+            { status: 500, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
       }
       return original(input, init);
     };

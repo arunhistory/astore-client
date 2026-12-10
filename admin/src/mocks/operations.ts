@@ -14,7 +14,12 @@ export const operationsHandlers = [
       today: mockToday,
       open_tickets: state.tickets.filter((t) => t.status === 'open').length,
       alerts: [
-        { level: 'warn', kind: 'monitor_warn', message: '【模擬】配信の混雑を検知', at: future(-3600000) },
+        {
+          level: 'warn',
+          kind: 'monitor_warn',
+          message: '【模擬】配信の混雑を検知',
+          at: future(-3600000),
+        },
       ],
       releases_in_progress: state.releases
         .filter((r) => r.state === 'rolling' || r.state === 'imported')

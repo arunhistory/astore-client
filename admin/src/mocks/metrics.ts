@@ -21,7 +21,7 @@ export function mockServerStatus(count: number, clock = Date.now()): ServerStatu
       at: new Date(tick * interval).toISOString(),
       load1: Math.round((0.24 + wave * 0.94 + day * 0.05 + jitter * 0.012) * 100) / 100,
       mem_avail_mb: Math.round(1820 - wave * 290 - day * 34 - jitter * 4),
-      disk_free_pct: Math.round((78 - day * 0.8 - phase / 288 * 0.4) * 10) / 10,
+      disk_free_pct: Math.round((78 - day * 0.8 - (phase / 288) * 0.4) * 10) / 10,
       dl_active: 1 + Math.floor(wave * 5) + (jitter % 2),
       dl_busy: jitter % 7 === 0 ? 2 : 1,
       api_req: Math.round(32 + wave * 145 + day * 9 + jitter * 3),

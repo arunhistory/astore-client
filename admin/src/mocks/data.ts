@@ -260,7 +260,8 @@ function initial(): State {
 }
 // Pagesのmainとstagingは同じオリジンなので、検証データの保存先を分ける。
 // stagingの旧データはリセットせず元のキーに残す。
-const key = 'astore-development-admin' +
+const key =
+  'astore-development-admin' +
   (typeof location !== 'undefined' && location.pathname.startsWith('/astore-client/staging/')
     ? '-staging-expanded'
     : '');

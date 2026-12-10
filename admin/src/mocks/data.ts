@@ -13,6 +13,8 @@ import type {
   Platform,
   ReleaseAction,
 } from '../lib/types';
+import { notices, faqs, legal } from './content';
+import { seedActivity } from './activity';
 
 export const id = (n: number) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
 export const now = () => new Date().toISOString();
@@ -224,19 +226,23 @@ export type State = {
   lastActivity: number;
 };
 function initial(): State {
+  const activity = seedActivity(user, ticket, event);
   return {
     session: anonymous,
     apps: [demoApp],
     releases: [current, previous],
     imports: [],
     noticeEmails: [],
-    users: [user],
-    tickets: [ticket],
-    notices: [],
-    legal: [],
-    events: [event],
-    audit: [],
-    faqs: [],
+    ...activity,
+    notices: notices.map((notice) => ({
+      ...notice,
+      app_id: notice.app_slug ? appId : null,
+      platforms: null,
+      owners_only: false,
+      publish_at: notice.published_at,
+    })),
+    legal: legal.map((doc) => ({ ...doc, consent_count: doc.requires_consent ? 12 : 0 })),
+    faqs: faqs.map((faq, sort_order) => ({ ...faq, sort_order })),
     knownIssues: [],
     supportRules: [],
     guardRules: [
@@ -252,7 +258,12 @@ function initial(): State {
     lastActivity: Date.now(),
   };
 }
-const key = 'astore-development-admin';
+// Pagesのmainとstagingは同じオリジンなので、検証データの保存先を分ける。
+// stagingの旧データはリセットせず元のキーに残す。
+const key = 'astore-development-admin' +
+  (typeof location !== 'undefined' && location.pathname.startsWith('/astore-client/staging/')
+    ? '-staging-expanded'
+    : '');
 export function read(): State {
   const value = sessionStorage.getItem(key);
   const state = value ? (JSON.parse(value) as State) : structuredClone(initial());

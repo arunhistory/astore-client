@@ -3,16 +3,19 @@ import { endpoint, missing, invalid, paged, match } from './http';
 import { now, audit, future } from './data';
 import { canSendNotice } from '../lib/notice-mail';
 import type { GuardRule } from './data';
-import type { AdminNotice, LegalDoc, Dashboard, ServerStatus } from '../lib/types';
+import type { AdminNotice, LegalDoc, Dashboard } from '../lib/types';
+import { mockServerStatus, mockToday } from './metrics';
 
 type NoticeInput = Pick<AdminNotice, 'kind' | 'title' | 'body_md' | 'owners_only' | 'publish_at'> &
   Partial<Pick<AdminNotice, 'app_id' | 'platforms'>> & { send_email?: boolean };
 export const operationsHandlers = [
   endpoint('get', '/dashboard', (state) => {
     const value: Dashboard = {
-      today: { acquires: 0, downloads: 0, busy: 0, signups: 0 },
+      today: mockToday,
       open_tickets: state.tickets.filter((t) => t.status === 'open').length,
-      alerts: [],
+      alerts: [
+        { level: 'warn', kind: 'monitor_warn', message: '【模擬】配信の混雑を検知', at: future(-3600000) },
+      ],
       releases_in_progress: state.releases
         .filter((r) => r.state === 'rolling' || r.state === 'imported')
         .map((r) => ({
@@ -27,28 +30,7 @@ export const operationsHandlers = [
   }),
   endpoint('get', '/server-status', (...[, { request }]) => {
     const count = new URL(request.url).searchParams.get('range') === '7d' ? 2016 : 288;
-    const value: ServerStatus = {
-      now: {
-        load1: 0.2,
-        mem_avail_mb: 1024,
-        swap_used_mb: 0,
-        disk_free_pct: 80,
-        dl_active: 0,
-        dl_slots: 4,
-      },
-      series: Array.from({ length: count }, (_, i) => ({
-        at: future(-(count - 1 - i) * 300000),
-        load1: 0.2,
-        mem_avail_mb: 1024,
-        disk_free_pct: 80,
-        dl_active: 0,
-        dl_busy: 0,
-        api_req: 0,
-        api_5xx: 0,
-      })),
-      backup: { last_success_at: now(), last_error: null },
-      cert_expires_at: future(30 * 86400000),
-    };
+    const value = mockServerStatus(count);
     return HttpResponse.json(value);
   }),
   endpoint('get', '/notices', (state, { request }) =>
@@ -108,8 +90,14 @@ export const operationsHandlers = [
     return HttpResponse.json(doc, { status: 201 });
   }),
   endpoint('get', '/legal/:id/consents', (state, { params, request }) => {
-    if (!state.legal.some((d) => d.document_id === params.id)) return missing();
-    return HttpResponse.json(paged([], request));
+    const doc = state.legal.find((d) => d.document_id === params.id);
+    if (!doc) return missing();
+    const rows = state.users.slice(0, doc.consent_count).map((user) => ({
+      user_id: user.id,
+      email: user.email,
+      consented_at: doc.published_at,
+    }));
+    return HttpResponse.json(paged(rows, request));
   }),
   endpoint('get', '/security-events', (state, { request }) => {
     const q = new URL(request.url).searchParams;

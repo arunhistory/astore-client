@@ -73,7 +73,12 @@ test('WP5-E04 一時制限の解除', async ({ page }) => {
   await login(page);
   await page.getByRole('link', { name: 'セキュリティ', exact: true }).click();
   await page.getByLabel('対応メモ').fill('誤検知の確認済み');
-  await page.getByRole('button', { name: '一時制限解除' }).click();
+  // 模擬事象が複数あるため、一時制限の対象になっている元の行だけを操作する。
+  await page
+    .getByRole('button', { name: '一時制限解除' })
+    .filter({ visible: true })
+    .and(page.locator('button:enabled'))
+    .click();
   // 画面幅で片方だけ表示する一覧（スマホ用カードとPC用表）が両方DOMにあるため、見えている方だけを数える
   await expect(page.getByText('対応済み：誤検知の確認済み').filter({ visible: true })).toHaveCount(
     1,

@@ -1,4 +1,5 @@
-import { request, me } from '$lib/session';
+import { pageRequest as request } from '$lib/page-request';
+import { me } from '$lib/session';
 import { get } from 'svelte/store';
 import type { AppSummary, Page, LibraryItem } from '$lib/types';
 import type { PageLoad } from './$types';

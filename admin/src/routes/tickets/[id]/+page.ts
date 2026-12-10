@@ -1,6 +1,7 @@
 import { get } from 'svelte/store';
 import { redirect } from '@sveltejs/kit';
-import { session, request } from '$lib/session';
+import { pageRequest as request } from '$lib/page-request';
+import { session } from '$lib/session';
 import type { AdminTicket } from '$lib/types';
 import type { PageLoad } from './$types';
 export const load: PageLoad = async ({ parent, params }) => {

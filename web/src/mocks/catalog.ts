@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { apps, genres, ownedAt, detail, legal, notices, faq, readState } from './data';
+import { apps, genres, ownedAt, detail, legal, notices, faqs, readState } from './data';
 import { guard, error, paged } from './http';
 
 export const catalogHandlers = [
@@ -88,17 +88,19 @@ export const catalogHandlers = [
     const denied = guard(request);
     if (denied) return denied;
     const q = new URL(request.url).searchParams;
-    const match =
-      (!q.get('q') || faq.title.includes(q.get('q')!) || faq.body_md.includes(q.get('q')!)) &&
-      (!q.get('app') || faq.app_slug === q.get('app') || faq.app_slug === null);
-    return HttpResponse.json(paged(match ? [faq] : [], request));
+    const term = q.get('q') ?? '';
+    const app = q.get('app');
+    const found = faqs.filter(
+      (faq) =>
+        (!term || faq.title.includes(term) || faq.body_md.includes(term)) &&
+        (!app || faq.app_slug === app || faq.app_slug === null),
+    );
+    return HttpResponse.json(paged(found, request));
   }),
-  http.get(
-    '/v1/faqs/:slug',
-    ({ request, params }) =>
-      guard(request) ??
-      (params.slug === faq.slug
-        ? HttpResponse.json(faq)
-        : error(404, 'not_found', '見つかりません')),
-  ),
+  http.get('/v1/faqs/:slug', ({ request, params }) => {
+    const denied = guard(request);
+    if (denied) return denied;
+    const row = faqs.find((faq) => faq.slug === params.slug);
+    return row ? HttpResponse.json(row) : error(404, 'not_found', '見つかりません');
+  }),
 ];

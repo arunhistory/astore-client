@@ -1,4 +1,4 @@
-import { request } from '$lib/session';
+import { pageRequest as request } from '$lib/page-request';
 import type { AppDetail } from '$lib/types';
 import type { PageLoad } from './$types';
 

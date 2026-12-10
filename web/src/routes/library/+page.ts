@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { get } from 'svelte/store';
-import { me, request } from '$lib/session';
+import { pageRequest as request } from '$lib/page-request';
+import { me } from '$lib/session';
 import type { LibraryItem } from '$lib/types';
 import type { PageLoad } from './$types';
 export const load: PageLoad = async ({ parent }) => {

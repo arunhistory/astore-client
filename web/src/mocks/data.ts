@@ -1,13 +1,11 @@
 import type {
   AppDetail,
   AppSummary,
-  Faq,
-  LegalDoc,
   Me,
-  Notice,
   Platform,
   TicketView,
 } from '../lib/types';
+import { faqs } from './content';
 
 export const id = (n: number) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
 export const now = () => new Date().toISOString();
@@ -198,32 +196,8 @@ export async function detail(owned: boolean, index = 0): Promise<AppDetail> {
     status: 'published',
   };
 }
-export const legal: LegalDoc[] = (
-  ['terms', 'privacy', 'tokushoho', 'refund', 'license'] as const
-).map((kind, i) => ({
-  document_id: id(10 + i),
-  kind,
-  version: 'mock',
-  body_md: '開発用のダミー文書です。',
-  published_at: demo.updated_at,
-  requires_consent: i < 2,
-}));
-export const faq: Faq = {
-  slug: 'login',
-  title: 'ログインできない場合',
-  body_md: 'メールアドレスを確認してください。',
-  app_slug: null,
-};
-export const notices: Notice[] = [
-  {
-    id: id(20),
-    kind: 'new',
-    title: '30日王国の模擬公開',
-    body_md: '開発用のお知らせです。',
-    app_slug: demo.slug,
-    published_at: demo.updated_at,
-  },
-];
+export { legal, notices, faqs } from './content';
+export const faq = faqs[0];
 export function newUser(email: string, display_name: string): Me {
   return {
     id: id(30),

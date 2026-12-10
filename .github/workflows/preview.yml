@@ -1,0 +1,62 @@
+# プレビュー（模擬データ）を GitHub Pages に公開する。
+# main → https://arunhistory.github.io/astore-client/
+# staging → https://arunhistory.github.io/astore-client/staging/
+# 公開リポジトリなので Actions の分数は数えられない。それでも Web・管理画面・素材の変更時だけ動かす。
+name: プレビュー公開
+
+on:
+  push:
+    branches: [main, staging]
+    paths:
+      - 'web/**'
+      - 'admin/**'
+      - 'brand/**'
+      - 'preview/**'
+      - '.github/workflows/preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: preview-pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: main を取得
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+      - name: staging を取得
+        uses: actions/checkout@v4
+        with:
+          ref: staging
+          path: staging
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            main/web/package-lock.json
+            main/admin/package-lock.json
+            staging/web/package-lock.json
+            staging/admin/package-lock.json
+      - name: 組み立て（main）
+        run: bash main/preview/build.sh main site 'A Store プレビュー'
+      - name: 組み立て（staging）
+        run: bash main/preview/build.sh staging site/staging 'A Store プレビュー（staging）'
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

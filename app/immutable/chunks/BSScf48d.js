@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./CRnSxfpI.js","./BFxM7soe.js","./Di5ddlEJ.js","./YjVQwqRB.js","./CA-_jwit.js","./CYgJF_JY.js"])))=>i.map(i=>d[i]);
+import{_ as n}from"./Dp1pzeXC.js";async function r(t){{const{navigateMock:a}=await n(async()=>{const{navigateMock:i}=await import("./CRnSxfpI.js");return{navigateMock:i}},__vite__mapDeps([0,1,2,3,4,5]),import.meta.url);await a(t);return}}export{r as n};

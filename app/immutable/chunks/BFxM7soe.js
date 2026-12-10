@@ -1,0 +1,1 @@
+import{g as i}from"./Di5ddlEJ.js";function s(t,o){if(typeof t=="string"&&t.startsWith("/")){const r=t.replace(/^\/admin(?=\/|$|\?)/,"")||"/";return i("#"+(r.startsWith("/")?r:"/"+r),o)}return i(t,o)}export{s as g};

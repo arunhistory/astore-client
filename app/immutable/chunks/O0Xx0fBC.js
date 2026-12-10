@@ -1,0 +1,1 @@
+import{a as o,t as m,s as i}from"./D0KgNbLz.js";import"./DeMEooGS.js";import{t as f,c as u,r as n}from"./CA-_jwit.js";import{s as c}from"./Bzpyz6NF.js";import{p as e}from"./CCgYcpeJ.js";var v=m("<span> </span>");function h(r,a){let s=e(a,"status",8),p=e(a,"label",8,"");var t=v(),l=u(t,!0);n(t),f(()=>{c(t,1,"status-pill status-"+s()),i(l,p()||s())}),o(r,t)}export{h as S};

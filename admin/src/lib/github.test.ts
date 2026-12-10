@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { githubState, installationURL, manifestURL } from './github';
-import { githubFixture } from '../mocks/github';
+import { githubFixture } from '../mocks/github-fixture';
 it('WP4F-04 未作成', () => {
   expect(githubState(githubFixture('unconfigured'))).toBe('unconfigured');
 });

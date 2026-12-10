@@ -7,6 +7,7 @@
   import type { PageData } from './$types';
   export let data: PageData;
   let app = data.result;
+  const originalRepo = data.result.github_repo;
   let certPlatform: Platform = 'android';
   let certHash = '';
   let certNote = '';
@@ -88,8 +89,8 @@
   <label>GitHubリポジトリ
     <select bind:value={app.github_repo}>
       <option value={null}>未選択</option>
-      {#if app.github_repo && !data.github.repos.some((r) => r.full_name === app.github_repo)}
-        <option value={app.github_repo} disabled>{app.github_repo}（未導入）</option>
+      {#if originalRepo && !data.github.repos.some((r) => r.full_name === originalRepo)}
+        <option value={originalRepo} disabled>{originalRepo}（未導入）</option>
       {/if}
       {#each data.github.repos as repo (repo.full_name)}
         <option value={repo.full_name}>{repo.full_name}</option>

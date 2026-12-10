@@ -343,7 +343,7 @@ export const authHandlers = [
     ),
   ),
   http.delete('/v1/me/sessions/:id', async ({ request, params }) => {
-    const denied = guard(request);
+    const denied = guard(request) ?? featureError(request);
     if (denied) return denied;
     const state = await readState();
     const blocked = auth(state);

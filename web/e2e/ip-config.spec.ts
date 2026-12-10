@@ -19,6 +19,7 @@ test('WP4F-E03 メール停止案内', async ({ page }) => {
   await page.getByLabel('パスワード', { exact: true }).fill('fixture-only-pass');
   await page.getByRole('button', { name: 'ログイン', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'アカウント設定' })).toBeVisible();
-  await expect(page.getByText('メール機能は現在利用できません').first()).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'メール機能は現在利用できません' })).toBeVisible();
+  await expect(page.getByText('library@example.test / 未確認')).toBeVisible();
   await expect(page.getByRole('button', { name: '確認メール再送' })).toHaveCount(0);
 });

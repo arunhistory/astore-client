@@ -270,7 +270,7 @@ export async function readState(): Promise<State> {
     return state;
   }
   const state: State = {
-    user: { ...newUser('library@example.test', 'ライブラリ試験'), email_verified: true },
+    user: { ...newUser('library@example.test', 'ライブラリ試験'), email_verified: sessionStorage.getItem('astore-preview-ip-mode') !== 'true' },
     passwordHash: await sha256('fixture-only-pass'),
     logged: false,
     owned: true,

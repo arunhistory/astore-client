@@ -21,6 +21,12 @@ function previewRewrite(): Plugin {
       );
       out = out.replace(/href=(\{?)(['"`])(?:\/admin)?\/(?!v1\/|admin\/v1\/|dl\/)/g, 'href=$1$2#/');
       out = out.replace(/redirect\((\d+), (['"`])(?:\/admin)?\//g, 'redirect($1, $2#/');
+      // ハッシュ方式では url.pathname が公開場所（/astore-client/ など）のままなので、
+      // スマホ判定は # の後ろの道筋で行う（そうしないと案内ページへの切り替えが終わらない）
+      out = out.replace(
+        /mobileRedirect\(url\.pathname,/g,
+        "mobileRedirect((url.hash.startsWith('#/') ? url.hash.slice(1).split('?')[0] : url.pathname),",
+      );
       out = out.replace(/(["'`(])(?:\/admin)?\/brand\//g, '$1./brand/');
       return out === code ? undefined : out;
     },

@@ -17,11 +17,11 @@ export async function startMock() {
     }
     return original(input, init);
   };
-  // 確認用の案内帯（ログイン情報と、ストア⇔管理画面の切替リンク）
+  // 確認用の案内帯（ログイン情報と、ストア⇔管理画面の切替リンク）。画面の一番上に置く
   const isAdmin = location.pathname.includes('/admin/');
   const bar = document.createElement('div');
   bar.style.cssText =
-    'position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#006cfb;color:#fff;' +
+    'position:relative;z-index:9999;background:#006cfb;color:#fff;' +
     'font:13px/1.5 sans-serif;padding:6px 10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center';
   const info = document.createElement('span');
   info.textContent = isAdmin
@@ -32,10 +32,27 @@ export async function startMock() {
   link.textContent = isAdmin ? '→ ストア側へ' : '→ 管理画面へ';
   link.style.cssText = 'color:#fff;font-weight:bold';
   bar.append(info, link);
-  document.body.append(bar);
-  document.body.style.paddingBottom = '64px';
+  // 画面の一番上に置く（下に固定すると、スマホ幅で下のメニューを隠してしまう）
+  document.body.prepend(bar);
   // 確認用の枠では confirm が使えないため、常に「はい」とする
   window.confirm = () => true;
+  // 画面の中で作られるリンク（下のメニューのホームなど、href="/..."）は、
+  // 公開場所の一番上（別のサイト）へ飛んでしまうので、画面内の移動に変える
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+      const href = a.getAttribute('href') ?? '';
+      if (!href.startsWith('/') || href.startsWith('//')) return;
+      if (/^\/(v1|admin\/v1|dl)\//.test(href)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      void goto(isAdmin ? href.replace(/^\/admin(?=\/|$)/, '') || '/' : href);
+    },
+    true,
+  );
   // GET フォーム（検索など）を画面内の移動に変える
   document.addEventListener('submit', (e) => {
     const form = e.target as HTMLFormElement;

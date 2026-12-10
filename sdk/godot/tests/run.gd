@@ -23,11 +23,8 @@ func _initialize() -> void:
 	verify(Policy.decode(200, payload(true, false)).get("update_available") == true, "WP10-G01 更新あり")
 	verify(Policy.decode(200, payload(false, false)).get("update_available") == false, "WP10-G02 更新なし")
 	verify(Policy.decode(200, payload(true, true)).get("required") == true, "WP10-G03 必須更新")
-	verify(Policy.decode(503, PackedByteArray()).has("error"), "WP10-G04 通信失敗")
-	var timeout := HTTPRequest.new()
-	timeout.timeout = 10.0
-	verify(timeout.timeout == 10.0 and Policy.decode(0, PackedByteArray()).has("error"), "WP10-G05 タイムアウト")
-	timeout.free()
+	verify(Policy.response(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedByteArray()).has("error"), "WP10-G04 通信失敗")
+	verify(Policy.TIMEOUT == 10.0 and Policy.response(HTTPRequest.RESULT_TIMEOUT, 0, PackedByteArray()).get("error") == "タイムアウト", "WP10-G05 タイムアウト")
 	verify(not Policy.due(100, 86499) and Policy.due(100, 86500), "WP10-G06 24時間")
 	var base := "https://153.115.12.103"
 	var win := base + "/apps/kingdom"

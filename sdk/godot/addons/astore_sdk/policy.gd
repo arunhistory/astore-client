@@ -1,6 +1,14 @@
 extends RefCounted
 
 const INTERVAL: int = 86400
+const TIMEOUT: float = 10.0
+
+static func response(result: int, status: int, body: PackedByteArray) -> Dictionary:
+	if result == HTTPRequest.RESULT_TIMEOUT:
+		return {"error": "タイムアウト"}
+	if result != HTTPRequest.RESULT_SUCCESS:
+		return {"error": "通信に失敗しました"}
+	return decode(status, body)
 
 static func due(last: int, now: int) -> bool:
 	return last <= 0 or now - last >= INTERVAL

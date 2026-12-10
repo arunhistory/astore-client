@@ -64,7 +64,7 @@
   <h2>規約版登録</h2>
   <label
     >種類<select bind:value={kind}
-      >{#each ['terms', 'privacy', 'tokushoho', 'refund', 'license'] as value (value)}
+      >{#each ['terms', 'privacy', 'tokushoho', 'refund', 'license', 'guidelines'] as value (value)}
         <option {value}>{legalLabel(value)}</option>{/each}</select
     ></label
   >

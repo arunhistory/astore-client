@@ -85,7 +85,17 @@
         <option value={status}>{status}</option>{/each}</select
     ></label
   >
-  <label>GitHubリポジトリ<input bind:value={app.github_repo} /></label>
+  <label>GitHubリポジトリ
+    <select bind:value={app.github_repo}>
+      <option value={null}>未選択</option>
+      {#if app.github_repo && !data.github.repos.some((r) => r.full_name === app.github_repo)}
+        <option value={app.github_repo} disabled>{app.github_repo}（未導入）</option>
+      {/if}
+      {#each data.github.repos as repo (repo.full_name)}
+        <option value={repo.full_name}>{repo.full_name}</option>
+      {/each}
+    </select>
+  </label>
   <label><input type="checkbox" bind:checked={app.auto_import} />自動取込</label>
   <label>Androidパッケージ<input bind:value={app.android_package} /></label>
   <label>特集順位<input type="number" bind:value={app.featured_rank} /></label>

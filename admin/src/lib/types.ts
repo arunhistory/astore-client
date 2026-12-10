@@ -121,7 +121,7 @@ export interface Notice {
   published_at: Time;
 }
 
-export type LegalKind = 'terms' | 'privacy' | 'tokushoho' | 'refund' | 'license';
+export type LegalKind = 'terms' | 'privacy' | 'tokushoho' | 'refund' | 'license' | 'guidelines';
 export interface LegalDoc {
   document_id: UUID;
   kind: LegalKind;

@@ -24,8 +24,11 @@
       message = '端末の鍵を失効しました。';
       if (target.current) {
         message += 'この端末は以後管理画面を利用できません。';
-        rows = rows.map((row) => row.fingerprint === target.fingerprint
-          ? { ...row, revoked_at: new Date().toISOString() } : row);
+        rows = rows.map((row) =>
+          row.fingerprint === target.fingerprint
+            ? { ...row, revoked_at: new Date().toISOString() }
+            : row,
+        );
       } else {
         rows = (await request<{ items: AdminDevice[] }>('/admin/v1/devices')).items;
       }
@@ -55,7 +58,11 @@
 {/each}
 {#if selected}
   <section>
-    <p>{selected.label} の鍵を失効します。{selected.current ? 'この端末から管理できなくなります。' : ''}</p>
+    <p>
+      {selected.label} の鍵を失効します。{selected.current
+        ? 'この端末から管理できなくなります。'
+        : ''}
+    </p>
     <button disabled={busy} on:click={revoke}>失効を確定</button>
     <button disabled={busy} on:click={() => (selected = null)}>キャンセル</button>
   </section>

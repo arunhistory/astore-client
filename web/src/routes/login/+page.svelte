@@ -35,17 +35,18 @@
   {#if $page.url.searchParams.get('error') === 'email_exists'}<p role="alert">
       既存アカウントでログインしてください。
     </p>{/if}
-{#if $publicConfig.google_login_enabled}
-  <button
-    class="google-button"
-    type="button"
-    on:click={() => navigateAuth('/v1/auth/google/start?return_to=' + encodeURIComponent(returnTo))}
-  >
-    <img src="/brand/google.svg" alt="" />
-    Google でログイン
-  </button>
-  <p>または</p>
-{/if}
+  {#if $publicConfig.google_login_enabled}
+    <button
+      class="google-button"
+      type="button"
+      on:click={() =>
+        navigateAuth('/v1/auth/google/start?return_to=' + encodeURIComponent(returnTo))}
+    >
+      <img src="/brand/google.svg" alt="" />
+      Google でログイン
+    </button>
+    <p>または</p>
+  {/if}
   <form on:submit|preventDefault={submit}>
     <label>メール<input type="email" bind:value={email} required /></label>
     <label>パスワード<input type="password" bind:value={password} required /></label>

@@ -65,17 +65,17 @@
     {:else}<p role="status">{mailUnavailable}</p>{/if}
     <a href="/account">アカウントへ</a>
   {:else}
-{#if $publicConfig.google_login_enabled}
-    <button
-      class="google-button"
-      type="button"
-      on:click={() => navigateAuth('/v1/auth/google/start?return_to=/')}
-    >
-      <img src="/brand/google.svg" alt="" />
-      Google でログイン
-    </button>
-    <p>または</p>
-{/if}
+    {#if $publicConfig.google_login_enabled}
+      <button
+        class="google-button"
+        type="button"
+        on:click={() => navigateAuth('/v1/auth/google/start?return_to=/')}
+      >
+        <img src="/brand/google.svg" alt="" />
+        Google でログイン
+      </button>
+      <p>または</p>
+    {/if}
     <form on:submit|preventDefault={submit}>
       <label>メール<input type="email" bind:value={email} required /></label>
       <label>表示名<input bind:value={displayName} required /></label>

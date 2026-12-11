@@ -13,10 +13,16 @@ export function installationURL(slug: string) {
 }
 export function manifestURL(value: string) {
   const url = new URL(value);
-  if (url.protocol !== 'https:' || url.username || url.password || url.port ||
-      url.pathname !== '/v1/github/manifest-start' || url.hash ||
-      Array.from(url.searchParams.keys()).length !== 1 ||
-      !/^[A-Za-z0-9_-]{43}$/.test(url.searchParams.get('state') ?? '')) {
+  if (
+    url.protocol !== 'https:' ||
+    url.username ||
+    url.password ||
+    url.port ||
+    url.pathname !== '/v1/github/manifest-start' ||
+    url.hash ||
+    Array.from(url.searchParams.keys()).length !== 1 ||
+    !/^[A-Za-z0-9_-]{43}$/.test(url.searchParams.get('state') ?? '')
+  ) {
     throw Error('登録先URLが不正です');
   }
   return url.href;

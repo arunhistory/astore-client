@@ -75,17 +75,17 @@
   </section>
   {#if !$me.email_verified}
     {#if $publicConfig.mail_enabled}
-    <button
-      disabled={busy}
-      on:click={() =>
-        run(async () => {
-          const result = await request<{ next_allowed_at: string }>(
-            '/v1/auth/resend-verification',
-            json('POST'),
-          );
-          message = '確認メール再送：次回 ' + timeLabel(result.next_allowed_at);
-        })}>確認メール再送</button
-    >
+      <button
+        disabled={busy}
+        on:click={() =>
+          run(async () => {
+            const result = await request<{ next_allowed_at: string }>(
+              '/v1/auth/resend-verification',
+              json('POST'),
+            );
+            message = '確認メール再送：次回 ' + timeLabel(result.next_allowed_at);
+          })}>確認メール再送</button
+      >
     {:else}<p role="status">{mailUnavailable}</p>{/if}
   {/if}
   <form
@@ -147,16 +147,16 @@
         >Google再認証</button
       >{/if}
     {#if $publicConfig.mail_enabled}
-    {#if $me.pending_email}<p role="status">確認待ち：{$me.pending_email}</p>{/if}
-    <label>新メール<input type="email" bind:value={newEmail} /></label>
-    <button
-      disabled={busy}
-      on:click={() =>
-        run(async () => {
-          if (!validEmail(newEmail)) throw Error('メールを確認してください');
-          await update('/v1/me/email', { new_email: newEmail });
-        })}>メール変更</button
-    >
+      {#if $me.pending_email}<p role="status">確認待ち：{$me.pending_email}</p>{/if}
+      <label>新メール<input type="email" bind:value={newEmail} /></label>
+      <button
+        disabled={busy}
+        on:click={() =>
+          run(async () => {
+            if (!validEmail(newEmail)) throw Error('メールを確認してください');
+            await update('/v1/me/email', { new_email: newEmail });
+          })}>メール変更</button
+      >
     {:else}<p>{mailUnavailable}</p>{/if}
     <label>新パスワード<input type="password" bind:value={newPassword} /></label>
     <button

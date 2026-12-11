@@ -55,12 +55,15 @@
   <label>返信本文<textarea bind:value={body} required></textarea></label>
   <label
     >返信後の状態<select bind:value={replyStatus}
-      ><option value="">変更しない</option><option value="waiting">返信待ち</option><option value="resolved">解決済み</option><option
-        value="closed">終了</option
-      ></select
+      ><option value="">変更しない</option><option value="waiting">返信待ち</option><option
+        value="resolved">解決済み</option
+      ><option value="closed">終了</option></select
     ></label
   >
-  <button disabled={busy || !body.trim() || ticket.status === 'closed' || ticket.status === 'resolved'}>返信</button>
+  <button
+    disabled={busy || !body.trim() || ticket.status === 'closed' || ticket.status === 'resolved'}
+    >返信</button
+  >
 </form>
 <form
   on:submit|preventDefault={() =>

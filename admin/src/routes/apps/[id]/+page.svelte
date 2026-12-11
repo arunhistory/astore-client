@@ -86,7 +86,8 @@
         <option value={status}>{status}</option>{/each}</select
     ></label
   >
-  <label>GitHubリポジトリ
+  <label
+    >GitHubリポジトリ
     <select bind:value={app.github_repo}>
       <option value={null}>未選択</option>
       {#if originalRepo && !data.github.repos.some((r) => r.full_name === originalRepo)}

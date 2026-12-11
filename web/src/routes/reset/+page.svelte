@@ -30,9 +30,9 @@
 {#if error}<p role="alert">{error}</p>{/if}
 {#if message}<p role="status">{message}</p>{/if}
 {#if $publicConfig.mail_enabled}
-<form on:submit|preventDefault={submit}>
-  <label>メール<input type="email" bind:value={email} required /></label>
-  <button disabled={busy}>送信</button>
-</form>
+  <form on:submit|preventDefault={submit}>
+    <label>メール<input type="email" bind:value={email} required /></label>
+    <button disabled={busy}>送信</button>
+  </form>
 {:else}<p role="status">{mailUnavailable}</p>{/if}
 <a href="/login">ログイン</a>

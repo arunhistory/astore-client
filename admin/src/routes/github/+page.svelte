@@ -42,7 +42,8 @@
     if (!confirmDisconnect) return;
     await run(async () => {
       const result = await request<{ slug: string; message: string }>(
-        '/admin/v1/github/disconnect', 'POST',
+        '/admin/v1/github/disconnect',
+        'POST',
       );
       status = { app: null, installations: [], repos: [], hook_url_ok: false };
       start = '';
@@ -87,7 +88,9 @@
   {:else}<button type="button" disabled>リポジトリに入れる（模擬）</button>{/if}
   <button disabled={busy} on:click={sync}>一覧を更新</button>
   {#if confirmDisconnect}
-    <p>連携を外すと、このストアからGitHubの取込ができなくなります。配信済みのファイルは残ります。</p>
+    <p>
+      連携を外すと、このストアからGitHubの取込ができなくなります。配信済みのファイルは残ります。
+    </p>
     <button disabled={busy} on:click={disconnect}>連携を外す（確定）</button>
     <button disabled={busy} on:click={() => (confirmDisconnect = false)}>キャンセル</button>
   {:else}

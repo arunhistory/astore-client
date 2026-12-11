@@ -159,9 +159,15 @@ data class StoreBuild(
     val signer_sha256: String,
     val min_os: String? = null,
 ) {
-    fun file() = BuildFile(
-        release_file_id, "universal", size_bytes, sha256, version_code, signer_sha256,
-    )
+    fun file() =
+        BuildFile(
+            release_file_id,
+            "universal",
+            size_bytes,
+            sha256,
+            version_code,
+            signer_sha256,
+        )
 }
 
 @Serializable

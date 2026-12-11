@@ -8,7 +8,11 @@ import org.junit.Test
 import java.io.File
 
 class DrivenTest {
-    private fun section(id: String, kind: String) = HomeSection(id, kind, id)
+    private fun section(
+        id: String,
+        kind: String,
+    ) = HomeSection(id, kind, id)
+
     private val saved = DrivenHome("v", listOf(section("a", "new")))
 
     @Test
@@ -22,9 +26,10 @@ class DrivenTest {
         val home = DrivenHome("v", listOf(section("c", "apps"), section("a", "new"), section("b", "banner")))
         assertEquals(listOf("c", "a", "b"), DrivenPolicy.sections(home).map { it.id })
         val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
-        val decoded = json.decodeFromString<HomeSection>(
-            """{"id":"d","kind":"ranking","title":"人気","more":{"list":"apps","sort":"popular","genre":"game"}}""",
-        )
+        val decoded =
+            json.decodeFromString<HomeSection>(
+                """{"id":"d","kind":"ranking","title":"人気","more":{"list":"apps","sort":"popular","genre":"game"}}""",
+            )
         assertEquals(HomeMore("apps", "popular", "game"), decoded.more)
         assertEquals(mapOf("sort" to "popular", "genre" to "game"), decoded.more?.query())
         assertNull(section("a", "banner").more)

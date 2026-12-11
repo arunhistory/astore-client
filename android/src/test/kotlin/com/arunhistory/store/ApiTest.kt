@@ -5,8 +5,8 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
@@ -15,6 +15,7 @@ import java.security.MessageDigest
 class ApiTest {
     private class MemorySession(var value: String? = "token") : Session {
         override fun token() = value
+
         override fun invalidate(expected: String?) {
             if (expected == value) value = null
         }
@@ -36,7 +37,10 @@ class ApiTest {
     @After
     fun close() = server.shutdown()
 
-    private fun response(code: Int, body: String = "") {
+    private fun response(
+        code: Int,
+        body: String = "",
+    ) {
         server.enqueue(MockResponse().setResponseCode(code).setBody(body))
     }
 
@@ -81,18 +85,25 @@ class ApiTest {
         assertEquals(6, server.requestCount)
     }
 
-    private val hash = MessageDigest.getInstance("SHA-256").digest("abcdef".toByteArray())
-        .joinToString("") { "%02x".format(it) }
+    private val hash =
+        MessageDigest.getInstance("SHA-256").digest("abcdef".toByteArray())
+            .joinToString("") { "%02x".format(it) }
     private val file = BuildFile("id", "universal", 6, hash, 2, "signer")
 
-    private fun ticket() = response(200,
-        """{"url":"/dl/ticket","expires_at":"date","sha256":"$hash","size_bytes":6,"filename":"a.apk"}""")
+    private fun ticket() =
+        response(
+            200,
+            """{"url":"/dl/ticket","expires_at":"date","sha256":"$hash","size_bytes":6,"filename":"a.apk"}""",
+        )
 
     private fun download(part: File) {
         Downloader(api, space = { 1000 }, inspect = {
-            ApkFacts(it.length(), MessageDigest.getInstance("SHA-256").digest(it.readBytes())
-                .joinToString("") { b -> "%02x".format(b) },
-                ApkMetadata("com.example.app", 2, "signer"))
+            ApkFacts(
+                it.length(),
+                MessageDigest.getInstance("SHA-256").digest(it.readBytes())
+                    .joinToString("") { b -> "%02x".format(b) },
+                ApkMetadata("com.example.app", 2, "signer"),
+            )
         }).run(file, "com.example.app", false, part, { false }, {})
     }
 
@@ -102,8 +113,10 @@ class ApiTest {
         try {
             part.writeText("abc")
             ticket()
-            server.enqueue(MockResponse().setResponseCode(206)
-                .setHeader("Content-Range", "bytes 3-5/6").setBody("def"))
+            server.enqueue(
+                MockResponse().setResponseCode(206)
+                    .setHeader("Content-Range", "bytes 3-5/6").setBody("def"),
+            )
             download(part)
             server.takeRequest()
             assertEquals("bytes=3-", server.takeRequest().getHeader("Range"))
@@ -164,10 +177,14 @@ class ApiTest {
     @Test
     fun wp9_x01_tokenToCatalog() {
         session.value = null
-        response(200,
-            """{"token":"new","expires_at":"date","me":{"id":"id","email":"a@example.test","email_verified":true,"display_name":"A"}}""")
-        response(200,
-            """{"items":[{"slug":"app","name":"App","platforms":["android"]}],"next_cursor":null}""")
+        response(
+            200,
+            """{"token":"new","expires_at":"date","me":{"id":"id","email":"a@example.test","email_verified":true,"display_name":"A"}}""",
+        )
+        response(
+            200,
+            """{"items":[{"slug":"app","name":"App","platforms":["android"]}],"next_cursor":null}""",
+        )
         val token = api.exchange(TokenRequest("code", "verifier", Device("id", "A", "A", "17")))
         session.value = token.token
         val catalog = api.apps()

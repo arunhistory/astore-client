@@ -24,26 +24,32 @@ class StoreApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         DownloadJobs.notification(this, "A Store", "ダウンロード")
-        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStart(owner: LifecycleOwner) {
-                inForeground = true
-            }
+        ProcessLifecycleOwner.get().lifecycle.addObserver(
+            object : DefaultLifecycleObserver {
+                override fun onStart(owner: LifecycleOwner) {
+                    inForeground = true
+                }
 
-            override fun onStop(owner: LifecycleOwner) {
-                inForeground = false
-                SelfUpdates.schedule(this@StoreApplication)
-            }
-        })
+                override fun onStop(owner: LifecycleOwner) {
+                    inForeground = false
+                    SelfUpdates.schedule(this@StoreApplication)
+                }
+            },
+        )
         SelfUpdates.periodic(this)
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.UNMETERED)
-            .setRequiresCharging(true)
-            .build()
-        val work = PeriodicWorkRequestBuilder<UpdateWorker>(12, TimeUnit.HOURS)
-            .setConstraints(constraints)
-            .build()
+        val constraints =
+            Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.UNMETERED)
+                .setRequiresCharging(true)
+                .build()
+        val work =
+            PeriodicWorkRequestBuilder<UpdateWorker>(12, TimeUnit.HOURS)
+                .setConstraints(constraints)
+                .build()
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "store-updates", ExistingPeriodicWorkPolicy.KEEP, work,
+            "store-updates",
+            ExistingPeriodicWorkPolicy.KEEP,
+            work,
         )
     }
 
@@ -54,41 +60,53 @@ class StoreApplication : Application() {
 
 data class LibraryEntry(val detail: AppDetail, val build: Build?, val state: AppState)
 
-fun loadLibrary(context: Context, api: StoreApi): List<LibraryEntry> =
+fun loadLibrary(
+    context: Context,
+    api: StoreApi,
+): List<LibraryEntry> =
     api.library().map { item ->
         val detail = api.detail(item.app.slug)
         val build = detail.builds.firstOrNull { it.platform == "android" }
         LibraryEntry(
-            detail, build,
+            detail,
+            build,
             StorePolicy.state(true, build, Packages.installed(context, detail.android_package)),
         )
     }
 
-fun enqueueUpdate(context: Context, entry: LibraryEntry, automatic: Boolean = false) {
+fun enqueueUpdate(
+    context: Context,
+    entry: LibraryEntry,
+    automatic: Boolean = false,
+) {
     val file = entry.build?.files?.singleOrNull { it.arch == "universal" } ?: return
     val pkg = entry.detail.android_package ?: return
     if (entry.state == AppState.UPDATE || entry.state == AppState.INSTALL) {
         DownloadJobs.enqueue(
-            context, file, pkg, name = entry.detail.name, automatic = automatic,
+            context,
+            file,
+            pkg,
+            name = entry.detail.name,
+            automatic = automatic,
         )
     }
 }
 
 class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val app = applicationContext as StoreApplication
-        try {
-            if (app.packageManager.canRequestPackageInstalls()) {
-                if (app.vault.token() != null && app.vault.setting("auto_update", true)) {
-                    loadLibrary(app, app.api).filter { it.state == AppState.UPDATE }.forEach {
-                        enqueueUpdate(app, it, automatic = true)
+    override suspend fun doWork(): Result =
+        withContext(Dispatchers.IO) {
+            val app = applicationContext as StoreApplication
+            try {
+                if (app.packageManager.canRequestPackageInstalls()) {
+                    if (app.vault.token() != null && app.vault.setting("auto_update", true)) {
+                        loadLibrary(app, app.api).filter { it.state == AppState.UPDATE }.forEach {
+                            enqueueUpdate(app, it, automatic = true)
+                        }
                     }
                 }
-
+                Result.success()
+            } catch (_: Exception) {
+                Result.retry()
             }
-            Result.success()
-        } catch (_: Exception) {
-            Result.retry()
         }
-    }
 }

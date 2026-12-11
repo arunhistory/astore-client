@@ -15,23 +15,30 @@ import java.util.UUID
 
 class InstallReceiver : BroadcastReceiver() {
     @Suppress("DEPRECATION")
-    override fun onReceive(context: Context, intent: Intent) {
-        val status = intent.getIntExtra(
-            PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE,
-        )
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
+        val status =
+            intent.getIntExtra(
+                PackageInstaller.EXTRA_STATUS,
+                PackageInstaller.STATUS_FAILURE,
+            )
         val release = intent.getStringExtra("release") ?: return
-        val job = runCatching { UUID.fromString(intent.getStringExtra("job")) }.getOrNull()
-            ?: return
+        val job =
+            runCatching { UUID.fromString(intent.getStringExtra("job")) }.getOrNull()
+                ?: return
         val owner = DownloadJobs.prefs(context).getString("install-owner:$release", null)
         if (owner != job.toString()) return
         val manager = context.getSystemService(NotificationManager::class.java)
         val id = release.hashCode()
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            val confirmation = if (Build.VERSION.SDK_INT >= 33) {
-                intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
-            } else {
-                intent.getParcelableExtra(Intent.EXTRA_INTENT)
-            } ?: return
+            val confirmation =
+                if (Build.VERSION.SDK_INT >= 33) {
+                    intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+                } else {
+                    intent.getParcelableExtra(Intent.EXTRA_INTENT)
+                } ?: return
             confirmation.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             val self = intent.getStringExtra("package") == context.packageName
             if (StoreApplication.inForeground && !self) {
@@ -42,10 +49,14 @@ class InstallReceiver : BroadcastReceiver() {
                     // バックグラウンドへの移行と競合した場合は通知へ。
                 }
             }
-            val pending = PendingIntent.getActivity(
-                context, id, confirmation, PendingIntent.FLAG_UPDATE_CURRENT or
-                    PendingIntent.FLAG_IMMUTABLE,
-            )
+            val pending =
+                PendingIntent.getActivity(
+                    context,
+                    id,
+                    confirmation,
+                    PendingIntent.FLAG_UPDATE_CURRENT or
+                        PendingIntent.FLAG_IMMUTABLE,
+                )
             manager.notify(
                 id,
                 Notification.Builder(context, DownloadJobs.CHANNEL)
@@ -57,11 +68,12 @@ class InstallReceiver : BroadcastReceiver() {
             )
             return
         }
-        val text = if (status == PackageInstaller.STATUS_SUCCESS) {
-            "インストール完了"
-        } else {
-            "インストールに失敗しました（$status）"
-        }
+        val text =
+            if (status == PackageInstaller.STATUS_SUCCESS) {
+                "インストール完了"
+            } else {
+                "インストールに失敗しました（$status）"
+            }
         DownloadJobs.finishInstall(context, job, release, text)
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {

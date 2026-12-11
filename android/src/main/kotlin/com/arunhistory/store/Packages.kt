@@ -9,26 +9,31 @@ import java.security.MessageDigest
 
 object Packages {
     private val flags: Int
-        get() = if (Build.VERSION.SDK_INT >= 28) {
-            PackageManager.GET_SIGNING_CERTIFICATES
-        } else {
-            @Suppress("DEPRECATION")
-            PackageManager.GET_SIGNATURES
-        }
+        get() =
+            if (Build.VERSION.SDK_INT >= 28) {
+                PackageManager.GET_SIGNING_CERTIFICATES
+            } else {
+                @Suppress("DEPRECATION")
+                PackageManager.GET_SIGNATURES
+            }
 
     @Suppress("DEPRECATION")
     private fun metadata(info: PackageInfo): ApkMetadata? {
-        val signatures = if (Build.VERSION.SDK_INT >= 28) {
-            info.signingInfo?.apkContentsSigners
-        } else {
-            info.signatures
-        }
+        val signatures =
+            if (Build.VERSION.SDK_INT >= 28) {
+                info.signingInfo?.apkContentsSigners
+            } else {
+                info.signatures
+            }
         val signature = signatures?.singleOrNull() ?: return null
         val version = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
         return ApkMetadata(info.packageName, version, sha256(signature.toByteArray()))
     }
 
-    fun installed(context: Context, name: String?): Installed? {
+    fun installed(
+        context: Context,
+        name: String?,
+    ): Installed? {
         if (name == null) return null
         return try {
             val info = context.packageManager.getPackageInfo(name, flags)
@@ -40,7 +45,10 @@ object Packages {
         }
     }
 
-    fun inspect(context: Context, file: File): ApkFacts {
+    fun inspect(
+        context: Context,
+        file: File,
+    ): ApkFacts {
         val digest = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->
             val buffer = ByteArray(65536)
@@ -54,8 +62,7 @@ object Packages {
         return ApkFacts(file.length(), hex(digest.digest()), info?.let(::metadata))
     }
 
-    private fun sha256(bytes: ByteArray): String =
-        hex(MessageDigest.getInstance("SHA-256").digest(bytes))
+    private fun sha256(bytes: ByteArray): String = hex(MessageDigest.getInstance("SHA-256").digest(bytes))
 
     private fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
 }

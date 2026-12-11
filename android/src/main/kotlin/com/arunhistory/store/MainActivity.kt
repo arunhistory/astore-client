@@ -9,8 +9,8 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.browser.customtabs.CustomTabsIntent
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -76,7 +76,10 @@ class MainActivity : ComponentActivity() {
         super.onPause()
     }
 
-    fun <T> task(action: () -> T, done: (T) -> Unit = {}) {
+    fun <T> task(
+        action: () -> T,
+        done: (T) -> Unit = {},
+    ) {
         lifecycleScope.launch {
             activeTasks++
             state.busy = true
@@ -105,9 +108,10 @@ class MainActivity : ComponentActivity() {
         lastDriven = android.os.SystemClock.elapsedRealtime()
         lifecycleScope.launch {
             try {
-                val (home, config) = withContext(Dispatchers.IO) {
-                    app.driven.home() to app.driven.config()
-                }
+                val (home, config) =
+                    withContext(Dispatchers.IO) {
+                        app.driven.home() to app.driven.config()
+                    }
                 state.drivenHome = DrivenPolicy.home(home, state.drivenHome)
                 state.drivenConfig = config
             } finally {
@@ -143,20 +147,26 @@ class MainActivity : ComponentActivity() {
     fun refreshAccount() {
         val generation = ++accountGeneration
         task({
-            val me = if (app.vault.token() == null) null else {
-                try {
-                    app.api.get<Me>("/v1/me")
-                } catch (e: ApiException) {
-                    if (e.status != 401) throw e
+            val me =
+                if (app.vault.token() == null) {
                     null
+                } else {
+                    try {
+                        app.api.get<Me>("/v1/me")
+                    } catch (e: ApiException) {
+                        if (e.status != 401) throw e
+                        null
+                    }
                 }
-            }
             val library = if (me == null) emptyList() else loadLibrary(this, app.api)
             val own = Packages.installed(this, packageName)
             val latest = runCatching { app.api.get<StoreBuild>("/v1/store-app") }.getOrNull()
             AccountData(
-                me, library, latest?.takeIf { own != null && StorePolicy.selfUpdate(own, it) },
-                app.vault.setting("auto_update", true), app.vault.setting("notifications", true),
+                me,
+                library,
+                latest?.takeIf { own != null && StorePolicy.selfUpdate(own, it) },
+                app.vault.setting("auto_update", true),
+                app.vault.setting("notifications", true),
             )
         }) {
             if (generation != accountGeneration) return@task
@@ -176,7 +186,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    fun search(more: Boolean = false, resetFeatured: Boolean = true) {
+    fun search(
+        more: Boolean = false,
+        resetFeatured: Boolean = true,
+    ) {
         if (resetFeatured) state.featuredOnly = false
         val featured = state.featuredOnly
         val query = mutableMapOf<String, String>()
@@ -200,9 +213,15 @@ class MainActivity : ComponentActivity() {
             val detail = app.api.detail(slug)
             val build = detail.builds.firstOrNull { it.platform == "android" }
             val owned = detail.products.any { it.owned && "android" in it.platforms }
-            LibraryEntry(detail, build, StorePolicy.state(
-                owned, build, Packages.installed(this, detail.android_package),
-            ))
+            LibraryEntry(
+                detail,
+                build,
+                StorePolicy.state(
+                    owned,
+                    build,
+                    Packages.installed(this, detail.android_package),
+                ),
+            )
         }) {
             state.detail = it
             state.screen = Screen.DETAIL
@@ -216,17 +235,19 @@ class MainActivity : ComponentActivity() {
                     state.screen = Screen.LOGIN
                     return
                 }
-                val product = entry.detail.products.firstOrNull {
-                    it.kind == "free" && "android" in it.platforms
-                } ?: return
+                val product =
+                    entry.detail.products.firstOrNull {
+                        it.kind == "free" && "android" in it.platforms
+                    } ?: return
                 task({ app.api.acquire(product.id) }) {
                     detail(entry.detail.slug)
                     refreshAccount()
                 }
             }
-            AppState.INSTALL, AppState.UPDATE -> permissionThen {
-                task({ enqueueUpdate(this, entry) }) { state.screen = Screen.DOWNLOADS }
-            }
+            AppState.INSTALL, AppState.UPDATE ->
+                permissionThen {
+                    task({ enqueueUpdate(this, entry) }) { state.screen = Screen.DOWNLOADS }
+                }
             AppState.OPEN -> {
                 val pkg = entry.detail.android_package ?: return
                 packageManager.getLaunchIntentForPackage(pkg)?.let(::startActivity)
@@ -235,12 +256,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    fun updateAll() = permissionThen {
-        val updates = state.library.filter { it.state == AppState.UPDATE }
-        task({ updates.forEach { enqueueUpdate(this, it) } }) {
-            state.screen = Screen.DOWNLOADS
+    fun updateAll() =
+        permissionThen {
+            val updates = state.library.filter { it.state == AppState.UPDATE }
+            task({ updates.forEach { enqueueUpdate(this, it) } }) {
+                state.screen = Screen.DOWNLOADS
+            }
         }
-    }
 
     fun updateSelf() {
         permissionThen {
@@ -255,8 +277,9 @@ class MainActivity : ComponentActivity() {
         ) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 10)
         }
-        if (packageManager.canRequestPackageInstalls()) action()
-        else {
+        if (packageManager.canRequestPackageInstalls()) {
+            action()
+        } else {
             pendingInstall = action
             state.screen = Screen.PERMISSION
         }
@@ -268,10 +291,11 @@ class MainActivity : ComponentActivity() {
 
     fun share(slug: String) {
         require(slug.matches(Regex("[a-z0-9-]+")))
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, "$STORE_ORIGIN/apps/$slug")
-        }
+        val intent =
+            Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, "$STORE_ORIGIN/apps/$slug")
+            }
         startActivity(Intent.createChooser(intent, "共有"))
     }
 
@@ -300,12 +324,19 @@ class MainActivity : ComponentActivity() {
         task({
             val (callback, attempt) = app.vault.consume(uri.toString())
             if (callback is Callback.Code && attempt != null) {
-                val device = Device(app.vault.installId(), Build.MODEL, Build.MODEL,
-                    Build.VERSION.RELEASE)
+                val device =
+                    Device(
+                        app.vault.installId(),
+                        Build.MODEL,
+                        Build.MODEL,
+                        Build.VERSION.RELEASE,
+                    )
                 val token = app.api.exchange(TokenRequest(callback.code, attempt.verifier, device))
                 app.vault.saveToken(token.token)
                 token.me
-            } else null
+            } else {
+                null
+            }
         }) {
             if (it != null) {
                 state.me = it
@@ -326,7 +357,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    fun setting(key: String, value: Boolean) {
+    fun setting(
+        key: String,
+        value: Boolean,
+    ) {
         task({ app.vault.set(key, value) }) {
             if (key == "auto_update") state.auto = value
             if (key == "notifications") {
@@ -377,7 +411,9 @@ class StoreUiState {
     var config by mutableStateOf<Config?>(null)
     var drivenHome by mutableStateOf<DrivenHome?>(null)
     var drivenConfig by mutableStateOf(DrivenConfig())
+
     fun text(key: String): String = DrivenPolicy.text(drivenConfig, key).orEmpty()
+
     var featured by mutableStateOf(Featured(emptyList(), emptyList()))
     var popular by mutableStateOf<List<AppSummary>>(emptyList())
     var genres by mutableStateOf<List<Genre>>(emptyList())

@@ -17,34 +17,44 @@ class ApiException(val status: Int, val code: String, message: String) : Excepti
 
 interface Session {
     fun token(): String?
+
     fun invalidate(expected: String?)
 }
 
 class StoreApi(
     val session: Session,
     val origin: HttpUrl = STORE_ORIGIN.toHttpUrl(),
-    val client: OkHttpClient = OkHttpClient.Builder().followRedirects(false)
-        .followSslRedirects(false).build(),
+    val client: OkHttpClient =
+        OkHttpClient.Builder().followRedirects(false)
+            .followSslRedirects(false).build(),
     val sleep: (Long) -> Unit = Thread::sleep,
     val random: () -> Double = { Random.nextDouble() },
 ) {
     val json = Json { ignoreUnknownKeys = true }
     private val media = "application/json".toMediaType()
 
-    fun url(path: String, query: Map<String, String> = emptyMap()): HttpUrl {
+    fun url(
+        path: String,
+        query: Map<String, String> = emptyMap(),
+    ): HttpUrl {
         require(path.startsWith("/v1/") && !path.contains(".."))
         val builder = origin.newBuilder().encodedPath(path).query(null)
         query.forEach { (key, value) -> builder.addQueryParameter(key, value) }
         return builder.build()
     }
 
-    fun call(path: String, query: Map<String, String> = emptyMap(), body: String? = null): String {
+    fun call(
+        path: String,
+        query: Map<String, String> = emptyMap(),
+        body: String? = null,
+    ): String {
         var retry = 0
         val token = session.token()
-        val req = Request.Builder().url(url(path, query)).apply {
-            if (token != null) header("Authorization", "Bearer $token")
-            if (body != null) post(body.toRequestBody(media))
-        }.build()
+        val req =
+            Request.Builder().url(url(path, query)).apply {
+                if (token != null) header("Authorization", "Bearer $token")
+                if (body != null) post(body.toRequestBody(media))
+            }.build()
         while (true) {
             var wait: Long? = null
             client.newCall(req).execute().use { res ->
@@ -53,8 +63,9 @@ class StoreApi(
                 if (res.code == 401) session.invalidate(token)
                 val err = runCatching { json.decodeFromString<ErrorBody>(text).error }.getOrNull()
                 if ((res.code == 503 || res.code == 429) && StorePolicy.mayRetry(retry)) {
-                    val seconds = res.header("Retry-After")?.toLongOrNull()
-                        ?: err?.retry_after ?: 5L
+                    val seconds =
+                        res.header("Retry-After")?.toLongOrNull()
+                            ?: err?.retry_after ?: 5L
                     wait = StorePolicy.retryMillis(seconds, random())
                 } else {
                     throw ApiException(res.code, err?.code.orEmpty(), err?.message ?: "通信に失敗しました")
@@ -65,13 +76,18 @@ class StoreApi(
         }
     }
 
-    inline fun <reified T> get(path: String, query: Map<String, String> = emptyMap()): T =
-        json.decodeFromString(call(path, query))
+    inline fun <reified T> get(
+        path: String,
+        query: Map<String, String> = emptyMap(),
+    ): T = json.decodeFromString(call(path, query))
 
-    inline fun <reified I, reified O> post(path: String, input: I): O =
-        json.decodeFromString(call(path, body = json.encodeToString(input)))
+    inline fun <reified I, reified O> post(
+        path: String,
+        input: I,
+    ): O = json.decodeFromString(call(path, body = json.encodeToString(input)))
 
     fun exchange(input: TokenRequest): TokenResult = post("/v1/app/token", input)
+
     fun logout() {
         val token = session.token()
         try {
@@ -81,13 +97,15 @@ class StoreApi(
         }
     }
 
-    fun apps(query: Map<String, String> = emptyMap()): Page<AppSummary> =
-        get("/v1/apps", query + ("os" to "android"))
+    fun apps(query: Map<String, String> = emptyMap()): Page<AppSummary> = get("/v1/apps", query + ("os" to "android"))
 
     fun homeMore(more: HomeMore): Page<AppSummary> {
         require(more.valid())
-        return if (more.list == "featured") Page(featured().featured)
-        else apps(more.query())
+        return if (more.list == "featured") {
+            Page(featured().featured)
+        } else {
+            apps(more.query())
+        }
     }
 
     fun featured(): Featured {
@@ -103,14 +121,23 @@ class StoreApi(
         return get("/v1/apps/$slug")
     }
 
-    fun library(): List<LibraryItem> = get<Items<LibraryItem>>("/v1/library").items.filter {
-        item -> item.builds.any { it.platform == "android" && it.status != "none" }
-    }
+    fun library(): List<LibraryItem> =
+        get<Items<LibraryItem>>("/v1/library").items.filter {
+                item ->
+            item.builds.any { it.platform == "android" && it.status != "none" }
+        }
 
     fun acquire(id: String): Acquisition = post("/v1/acquire", AcquireRequest(id))
-    fun ticket(id: String, self: Boolean): Ticket =
-        if (self) json.decodeFromString(call("/v1/store-app/download", body = "{}"))
-        else post("/v1/downloads", DownloadRequest(id))
+
+    fun ticket(
+        id: String,
+        self: Boolean,
+    ): Ticket =
+        if (self) {
+            json.decodeFromString(call("/v1/store-app/download", body = "{}"))
+        } else {
+            post("/v1/downloads", DownloadRequest(id))
+        }
 
     fun downloadUrl(value: String): HttpUrl {
         val url = origin.resolve(value) ?: error("券のURLが不正です")

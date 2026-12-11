@@ -1,9 +1,9 @@
 package com.arunhistory.store
 
+import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
-import okhttp3.Request
 
 class DownloadFailure(message: String) : Exception(message)
 
@@ -23,9 +23,12 @@ class Downloader(
         require(file.size_bytes > 0)
         if (destination.length() == file.size_bytes && self) {
             if (DrivenPolicy.verifiedPart(
-                    destination, ApkVerifier.matches(file, packageName, inspect(destination)),
+                    destination,
+                    ApkVerifier.matches(file, packageName, inspect(destination)),
                 )
-            ) return
+            ) {
+                return
+            }
             throw DownloadFailure("ファイルの確認に失敗しました")
         }
         if (!StorePolicy.enoughSpace(space(destination.parentFile!!), file.size_bytes)) {
@@ -43,10 +46,11 @@ class Downloader(
             if (destination.length() > file.size_bytes) destination.delete()
             val existing = destination.length()
             if (existing == file.size_bytes) break
-            val request = Request.Builder().url(api.downloadUrl(ticket.url)).apply {
-                StorePolicy.range(existing)?.let { header("Range", it) }
-                header("Accept-Encoding", "identity")
-            }.build()
+            val request =
+                Request.Builder().url(api.downloadUrl(ticket.url)).apply {
+                    StorePolicy.range(existing)?.let { header("Range", it) }
+                    header("Accept-Encoding", "identity")
+                }.build()
             var reticket = false
             var wait: Long? = null
             var restart = false
@@ -66,7 +70,7 @@ class Downloader(
                         if (response.code == 206 && (
                                 !append || response.header("Content-Range") !=
                                     "bytes $existing-${file.size_bytes - 1}/${file.size_bytes}"
-                                )
+                            )
                         ) {
                             destination.delete()
                             if (existing == 0L) throw DownloadFailure("範囲応答が不正です")
@@ -111,7 +115,8 @@ class Downloader(
             break
         }
         if (!DrivenPolicy.verifiedPart(
-                destination, ApkVerifier.matches(file, packageName, inspect(destination)),
+                destination,
+                ApkVerifier.matches(file, packageName, inspect(destination)),
             )
         ) {
             throw DownloadFailure("ファイルの確認に失敗しました")

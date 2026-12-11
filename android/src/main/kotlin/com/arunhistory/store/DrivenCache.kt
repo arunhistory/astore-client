@@ -9,10 +9,12 @@ class DrivenCache(context: Context, private val api: StoreApi) {
     private val homeFile = AtomicFile(context.filesDir.resolve("driven-home.json"))
     private val configFile = AtomicFile(context.filesDir.resolve("driven-config.json"))
 
-    private fun read(file: AtomicFile): String? =
-        runCatching { file.readFully().decodeToString() }.getOrNull()
+    private fun read(file: AtomicFile): String? = runCatching { file.readFully().decodeToString() }.getOrNull()
 
-    private fun save(file: AtomicFile, value: String) {
+    private fun save(
+        file: AtomicFile,
+        value: String,
+    ) {
         val out = file.startWrite()
         try {
             out.write(value.toByteArray())
@@ -23,22 +25,25 @@ class DrivenCache(context: Context, private val api: StoreApi) {
         }
     }
 
-    fun cachedHome(): DrivenHome? = read(homeFile)?.let {
-        runCatching { api.json.decodeFromString<DrivenHome>(it) }.getOrNull()
-    }
+    fun cachedHome(): DrivenHome? =
+        read(homeFile)?.let {
+            runCatching { api.json.decodeFromString<DrivenHome>(it) }.getOrNull()
+        }
 
-    fun cachedConfig(): DrivenConfig? = read(configFile)?.let {
-        runCatching { api.json.decodeFromString<DrivenConfig>(it) }.getOrNull()
-    }
+    fun cachedConfig(): DrivenConfig? =
+        read(configFile)?.let {
+            runCatching { api.json.decodeFromString<DrivenConfig>(it) }.getOrNull()
+        }
 
     @Synchronized
     fun home(): DrivenHome? {
         val saved = cachedHome()
         return runCatching {
-            val request = Request.Builder()
-                .url(api.url("/v1/app/home", mapOf("platform" to "android")))
-                .apply { saved?.let { header("If-None-Match", "\"${it.version}\"") } }
-                .build()
+            val request =
+                Request.Builder()
+                    .url(api.url("/v1/app/home", mapOf("platform" to "android")))
+                    .apply { saved?.let { header("If-None-Match", "\"${it.version}\"") } }
+                    .build()
             api.client.newCall(request).execute().use {
                 if (it.code == 304) return@use saved
                 check(it.isSuccessful)
@@ -54,9 +59,10 @@ class DrivenCache(context: Context, private val api: StoreApi) {
     fun config(): DrivenConfig {
         val saved = cachedConfig()
         return runCatching {
-            val request = Request.Builder().url(api.url("/v1/app/config"))
-                .apply { saved?.let { header("If-None-Match", "\"${it.version}\"") } }
-                .build()
+            val request =
+                Request.Builder().url(api.url("/v1/app/config"))
+                    .apply { saved?.let { header("If-None-Match", "\"${it.version}\"") } }
+                    .build()
             api.client.newCall(request).execute().use {
                 if (it.code == 304) return@use saved
                 check(it.isSuccessful)

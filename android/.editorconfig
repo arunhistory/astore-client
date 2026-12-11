@@ -1,0 +1,5 @@
+root = true
+
+[*.{kt,kts}]
+# Jetpack Compose の画面関数は大文字始まりが慣例。
+ktlint_function_naming_ignore_when_annotated_with = Composable

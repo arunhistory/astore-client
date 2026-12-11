@@ -23,8 +23,14 @@ class PolicyTest {
 
     @Test
     fun wp9_u02() {
-        assertEquals(Callback.Invalid, Pkce.callback("astore://login?state=other&code=" +
-            "a".repeat(43), attempt))
+        assertEquals(
+            Callback.Invalid,
+            Pkce.callback(
+                "astore://login?state=other&code=" +
+                    "a".repeat(43),
+                attempt,
+            ),
+        )
     }
 
     @Test
@@ -69,23 +75,41 @@ class PolicyTest {
 
     @Test
     fun wp9_u22() {
-        assertFalse(ApkVerifier.matches(file, "com.example.app", facts.copy(
-            metadata = facts.metadata!!.copy(packageName = "com.other.app"),
-        )))
+        assertFalse(
+            ApkVerifier.matches(
+                file,
+                "com.example.app",
+                facts.copy(
+                    metadata = facts.metadata!!.copy(packageName = "com.other.app"),
+                ),
+            ),
+        )
     }
 
     @Test
     fun wp9_u23() {
-        assertFalse(ApkVerifier.matches(file, "com.example.app", facts.copy(
-            metadata = facts.metadata!!.copy(version = 3),
-        )))
+        assertFalse(
+            ApkVerifier.matches(
+                file,
+                "com.example.app",
+                facts.copy(
+                    metadata = facts.metadata!!.copy(version = 3),
+                ),
+            ),
+        )
     }
 
     @Test
     fun wp9_u24() {
-        assertFalse(ApkVerifier.matches(file, "com.example.app", facts.copy(
-            metadata = facts.metadata!!.copy(signer = "other"),
-        )))
+        assertFalse(
+            ApkVerifier.matches(
+                file,
+                "com.example.app",
+                facts.copy(
+                    metadata = facts.metadata!!.copy(signer = "other"),
+                ),
+            ),
+        )
     }
 
     @Test

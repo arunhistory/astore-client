@@ -30,39 +30,50 @@ fun DownloadsScreen(activity: MainActivity) {
     var revision by remember { mutableIntStateOf(0) }
     DisposableEffect(activity) {
         val prefs = DownloadJobs.prefs(activity)
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            revision++
-        }
+        val listener =
+            SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+                revision++
+            }
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
     val currentRevision = revision
     Text("ダウンロード", style = MaterialTheme.typography.titleLarge)
     work.forEach { info ->
-        val release = info.tags.firstOrNull { it.startsWith("release:") }?.substringAfter(":")
-            ?: return@forEach
-        val installStatus = remember(info.id, currentRevision) {
-            DownloadJobs.installationStatus(activity, info.id)
-        }
-        val command = remember(info.id, currentRevision) {
-            DownloadJobs.command(activity, info.id)
-        }
+        val release =
+            info.tags.firstOrNull { it.startsWith("release:") }?.substringAfter(":")
+                ?: return@forEach
+        val installStatus =
+            remember(info.id, currentRevision) {
+                DownloadJobs.installationStatus(activity, info.id)
+            }
+        val command =
+            remember(info.id, currentRevision) {
+                DownloadJobs.command(activity, info.id)
+            }
         Card {
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
                 Text(DownloadJobs.displayName(activity, info.id) ?: release)
                 val size = info.progress.getLong("size", 0)
                 val bytes = info.progress.getLong("bytes", 0)
                 if (size > 0) LinearProgressIndicator(progress = { bytes.toFloat() / size })
-                Text(if (command == "cancel" && info.state.isFinished) "取消" else
-                    installStatus ?: if (command.isNotEmpty() && !info.state.isFinished) {
-                    if (command == "pause") "一時停止中" else "取消中"
-                } else when (info.state) {
-                    WorkInfo.State.RUNNING -> "進行中"
-                    WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> "待ち"
-                    WorkInfo.State.CANCELLED -> "取消"
-                    WorkInfo.State.FAILED -> "失敗"
-                    WorkInfo.State.SUCCEEDED -> info.outputData.getString("message") ?: "終了"
-                })
+                Text(
+                    if (command == "cancel" && info.state.isFinished) {
+                        "取消"
+                    } else {
+                        installStatus ?: if (command.isNotEmpty() && !info.state.isFinished) {
+                            if (command == "pause") "一時停止中" else "取消中"
+                        } else {
+                            when (info.state) {
+                                WorkInfo.State.RUNNING -> "進行中"
+                                WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> "待ち"
+                                WorkInfo.State.CANCELLED -> "取消"
+                                WorkInfo.State.FAILED -> "失敗"
+                                WorkInfo.State.SUCCEEDED -> info.outputData.getString("message") ?: "終了"
+                            }
+                        }
+                    },
+                )
                 val outcome = installStatus ?: info.outputData.getString("message").orEmpty()
                 if (!info.state.isFinished && installStatus == null && command.isEmpty()) {
                     Row {

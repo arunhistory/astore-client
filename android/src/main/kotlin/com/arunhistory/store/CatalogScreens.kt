@@ -2,6 +2,7 @@ package com.arunhistory.store
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,11 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -26,9 +25,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,10 +35,20 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 
 @Composable
-private fun AppIcon(name: String, slug: String, url: String?) {
-    val colors = listOf(
-        0xFFF5B700, 0xFFFF7A59, 0xFF39B37A, 0xFF006CFB, 0xFF7A5CFF, 0xFFE0457B,
-    )
+private fun AppIcon(
+    name: String,
+    slug: String,
+    url: String?,
+) {
+    val colors =
+        listOf(
+            0xFFF5B700,
+            0xFFFF7A59,
+            0xFF39B37A,
+            0xFF006CFB,
+            0xFF7A5CFF,
+            0xFFE0457B,
+        )
     val index = slug.sumOf { it.code } % colors.size
     val color = Color(colors[index])
     Box(
@@ -54,7 +63,10 @@ private fun AppIcon(name: String, slug: String, url: String?) {
 }
 
 @Composable
-private fun AppRow(activity: MainActivity, item: AppSummary) {
+private fun AppRow(
+    activity: MainActivity,
+    item: AppSummary,
+) {
     Card(Modifier.fillMaxWidth().clickable { activity.detail(item.slug) }) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             AppIcon(item.name, item.slug, item.icon_url)
@@ -84,21 +96,24 @@ fun HomeScreen(activity: MainActivity) {
     DrivenPolicy.sections(home).forEach { section ->
         if (section.title.isNotEmpty()) Text(section.title, style = MaterialTheme.typography.titleMedium)
         when (section.kind) {
-            "banner" -> DrivenPolicy.apps(section).firstOrNull()?.let { item ->
-                val image = section.items.firstOrNull()?.get("image_url")?.toString()?.trim('"')
-                    ?: item.icon_url
-                Card(Modifier.fillMaxWidth().clickable { activity.detail(item.slug) }) {
-                    AsyncImage(image?.let(::imageUrl), item.name, Modifier.fillMaxWidth().height(180.dp))
-                    Text(section.caption.orEmpty(), Modifier.padding(12.dp))
+            "banner" ->
+                DrivenPolicy.apps(section).firstOrNull()?.let { item ->
+                    val image =
+                        section.items.firstOrNull()?.get("image_url")?.toString()?.trim('"')
+                            ?: item.icon_url
+                    Card(Modifier.fillMaxWidth().clickable { activity.detail(item.slug) }) {
+                        AsyncImage(image?.let(::imageUrl), item.name, Modifier.fillMaxWidth().height(180.dp))
+                        Text(section.caption.orEmpty(), Modifier.padding(12.dp))
+                    }
                 }
-            }
-            "notice" -> section.items.forEach { item ->
-                val title = item["title"]?.toString()?.trim('"').orEmpty()
-                val id = item["id"]?.toString()?.trim('"').orEmpty()
-                if (id.matches(Regex("[a-zA-Z0-9-]+"))) {
-                    TextButton(onClick = { activity.openWeb("/notices/$id") }) { Text(title) }
+            "notice" ->
+                section.items.forEach { item ->
+                    val title = item["title"]?.toString()?.trim('"').orEmpty()
+                    val id = item["id"]?.toString()?.trim('"').orEmpty()
+                    if (id.matches(Regex("[a-zA-Z0-9-]+"))) {
+                        TextButton(onClick = { activity.openWeb("/notices/$id") }) { Text(title) }
+                    }
                 }
-            }
             else -> {
                 AppStrip(activity, DrivenPolicy.apps(section))
                 section.more?.takeIf { it.valid() }?.let { more ->
@@ -112,7 +127,10 @@ fun HomeScreen(activity: MainActivity) {
 }
 
 @Composable
-private fun AppStrip(activity: MainActivity, apps: List<AppSummary>) {
+private fun AppStrip(
+    activity: MainActivity,
+    apps: List<AppSummary>,
+) {
     Row(
         Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -137,8 +155,10 @@ fun SearchScreen(activity: MainActivity) {
     val state = activity.state
     if (state.featuredOnly) Text("特集", style = MaterialTheme.typography.titleMedium)
     OutlinedTextField(
-        state.query, { state.query = it },
-        label = { Text(state.text("search.placeholder")) }, singleLine = true,
+        state.query,
+        { state.query = it },
+        label = { Text(state.text("search.placeholder")) },
+        singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
     Button(onClick = { activity.search() }) { Text("検索") }
@@ -183,17 +203,21 @@ fun SearchScreen(activity: MainActivity) {
     }
 }
 
-fun stateText(state: AppState): String = when (state) {
-    AppState.ACQUIRE -> "入手"
-    AppState.INSTALL -> "インストール"
-    AppState.UPDATE -> "更新"
-    AppState.OPEN -> "開く"
-    AppState.HALTED -> "現在配信を停止しています"
-    AppState.OTHER_SOURCE -> "別の提供元からインストールされています。アンインストールしてから入れ直してください"
-}
+fun stateText(state: AppState): String =
+    when (state) {
+        AppState.ACQUIRE -> "入手"
+        AppState.INSTALL -> "インストール"
+        AppState.UPDATE -> "更新"
+        AppState.OPEN -> "開く"
+        AppState.HALTED -> "現在配信を停止しています"
+        AppState.OTHER_SOURCE -> "別の提供元からインストールされています。アンインストールしてから入れ直してください"
+    }
 
 @Composable
-fun DetailScreen(activity: MainActivity, entry: LibraryEntry) {
+fun DetailScreen(
+    activity: MainActivity,
+    entry: LibraryEntry,
+) {
     val app = entry.detail
     val build = entry.build
     val file = build?.files?.firstOrNull()
@@ -261,13 +285,15 @@ private fun imageUrl(value: String): String? {
     }.getOrNull()
 }
 
-private fun displaySize(bytes: Long): String = when {
-    bytes >= 1_000_000_000 -> String.format(java.util.Locale.JAPAN, "%.1f GB", bytes / 1e9)
-    bytes < 1_000_000 -> String.format(java.util.Locale.JAPAN, "%.1f MB", bytes / 1e6)
-    else -> String.format(java.util.Locale.JAPAN, "%.0f MB", bytes / 1e6)
-}
+private fun displaySize(bytes: Long): String =
+    when {
+        bytes >= 1_000_000_000 -> String.format(java.util.Locale.JAPAN, "%.1f GB", bytes / 1e9)
+        bytes < 1_000_000 -> String.format(java.util.Locale.JAPAN, "%.1f MB", bytes / 1e6)
+        else -> String.format(java.util.Locale.JAPAN, "%.0f MB", bytes / 1e6)
+    }
 
-private fun displayDate(value: String): String = runCatching {
-    java.time.Instant.parse(value).atZone(java.time.ZoneId.of("Asia/Tokyo"))
-        .format(java.time.format.DateTimeFormatter.ofPattern("yyyy年M月d日"))
-}.getOrDefault("—")
+private fun displayDate(value: String): String =
+    runCatching {
+        java.time.Instant.parse(value).atZone(java.time.ZoneId.of("Asia/Tokyo"))
+            .format(java.time.format.DateTimeFormatter.ofPattern("yyyy年M月d日"))
+    }.getOrDefault("—")

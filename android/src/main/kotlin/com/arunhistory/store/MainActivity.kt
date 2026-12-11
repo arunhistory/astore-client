@@ -24,6 +24,7 @@ class MainActivity : ComponentActivity() {
     private var accountGeneration = 0
     private var activeTasks = 0
     private var lastDriven = -60_000L
+    private var askedUpdateNotification = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -106,7 +107,10 @@ class MainActivity : ComponentActivity() {
         state.sort = if (section.kind == "ranking" || section.kind == "genre") "popular" else "new"
         state.free = false
         state.screen = Screen.SEARCH
-        if (section.kind == "apps" || section.kind == "featured" || section.kind == "genre") {
+        if (section.kind == "genre") {
+            state.genre = DrivenPolicy.apps(section).firstOrNull()?.genre.orEmpty()
+        }
+        if (section.kind == "apps" || section.kind == "featured") {
             state.results = DrivenPolicy.apps(section)
             state.cursor = null
         } else {
@@ -137,6 +141,14 @@ class MainActivity : ComponentActivity() {
             state.me = it.me
             state.library = it.library
             state.selfUpdate = it.self
+            if (it.self != null && Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED &&
+                !askedUpdateNotification
+            ) {
+                askedUpdateNotification = true
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 11)
+            }
             state.auto = it.auto
             state.notifications = it.notifications
         }

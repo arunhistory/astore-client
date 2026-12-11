@@ -64,8 +64,10 @@ fun StoreScreen(activity: MainActivity) {
                     }
                 },
                 actions = {
-                    TextButton(onClick = { activity.openWeb("/notices") }) { Text("お知らせ") }
-                    if (state.me == null) {
+                    if (access != AccessMode.MAINTENANCE) {
+                        TextButton(onClick = { activity.openWeb("/notices") }) { Text("お知らせ") }
+                    }
+                    if (state.me == null && access != AccessMode.MAINTENANCE) {
                         TextButton(onClick = { state.screen = Screen.LOGIN }) { Text("ログイン") }
                     }
                 },
@@ -108,6 +110,9 @@ fun StoreScreen(activity: MainActivity) {
             }
             if (state.screen == Screen.HOME && state.selfUpdate != null) {
                 Text(state.text("update.available"))
+                if (!activity.packageManager.canRequestPackageInstalls()) {
+                    TextButton(onClick = activity::updateSelf) { Text("インストールを許可") }
+                }
             }
             when (state.screen) {
                 Screen.HOME -> HomeScreen(activity)

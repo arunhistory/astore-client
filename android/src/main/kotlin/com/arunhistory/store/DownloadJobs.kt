@@ -40,6 +40,12 @@ object DownloadJobs {
             .joinToString("") { "%02x".format(it) }
     }
 
+    fun otherDownloads(context: Context, current: UUID): Boolean =
+        WorkManager.getInstance(context).getWorkInfosForUniqueWork(CHAIN).get().any {
+            it.id != current && !it.state.isFinished &&
+                it.state != androidx.work.WorkInfo.State.BLOCKED
+        }
+
     fun installBusy(context: Context): Boolean =
         prefs(context).all.keys.any { it.startsWith("install-owner:") }
 
@@ -238,7 +244,11 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
             setForeground(info)
             if (self) {
                 require(pkg == context.packageName)
-                require(Packages.installed(context, pkg)?.signer.equals(file.signer_sha256, true))
+                if (!Packages.installed(context, pkg)?.signer.equals(file.signer_sha256, true)) {
+                    part.delete()
+                    android.util.Log.w("AStore", "自己更新の署名不一致")
+                    return@withContext outcome("自己更新の署名を確認できません")
+                }
             }
             val installed = Packages.installed(context, pkg)
             require(installed == null || installed.signer.equals(file.signer_sha256, true))
@@ -266,9 +276,17 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
             if (self) {
                 val required = app.driven.config().min_store_version_code > BuildConfig.VERSION_CODE
                 if (!DrivenPolicy.installAllowed(
-                        required, StoreApplication.inForeground, DownloadJobs.installBusy(context),
+                        required, StoreApplication.inForeground,
+                        DownloadJobs.installBusy(context) || DownloadJobs.otherDownloads(context, id),
                     )
-                ) return@withContext Result.retry()
+                ) {
+                    // 前面中は完了ファイルを残し、通常のダウンロード列を塞がない。
+                    // ON_STOP・起動時・定期確認で同じ版を再検証して入れる。
+                    if (!required && StoreApplication.inForeground) {
+                        return@withContext outcome("更新を準備しました")
+                    }
+                    return@withContext Result.retry()
+                }
             } else if (DownloadJobs.installBusy(context)) {
                 return@withContext Result.retry()
             }

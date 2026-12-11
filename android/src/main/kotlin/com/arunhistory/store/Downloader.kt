@@ -21,6 +21,13 @@ class Downloader(
         progress: (Long) -> Unit,
     ) {
         require(file.size_bytes > 0)
+        if (destination.length() == file.size_bytes && self) {
+            if (DrivenPolicy.verifiedPart(
+                    destination, ApkVerifier.matches(file, packageName, inspect(destination)),
+                )
+            ) return
+            throw DownloadFailure("ファイルの確認に失敗しました")
+        }
         if (!StorePolicy.enoughSpace(space(destination.parentFile!!), file.size_bytes)) {
             throw DownloadFailure("空き容量が足りません")
         }

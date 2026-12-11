@@ -8,6 +8,7 @@ export const adminLinks = [
   { href: '/admin/security', label: 'セキュリティ', icon: 'info' },
   { href: '/admin/audit', label: '監査', icon: 'library' },
   { href: '/admin/server', label: 'サーバー状態', icon: 'windows' },
+  { href: '/admin/home-display', label: 'ホームと表示', icon: 'home' },
   { href: '/admin/github', label: 'GitHub 連携', icon: 'info' },
   { href: '/admin/legal', label: '規約', icon: 'library' },
 ];

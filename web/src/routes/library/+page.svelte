@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { displayConfig, text } from '$lib/driven';
   import AppIcon from '$lib/ui/AppIcon.svelte';
   import Tabs from '$lib/ui/Tabs.svelte';
   import InfoBanner from '$lib/ui/InfoBanner.svelte';
@@ -69,7 +70,7 @@
       {:else}<p>{build.status === 'halted' ? '現在配信を停止しています' : '未対応'}</p>{/if}
     {/each}
   </article>
-{:else}<p>取得済みアプリがありません</p>{/each}
+{:else}<p>{text($displayConfig, 'library.empty', '取得済みアプリがありません')}</p>{/each}
 <InfoBanner title="インストール手順">
   ダウンロードしたファイルは、各OSのインストール手順を確認してから実行してください。
 </InfoBanner>

@@ -7,13 +7,13 @@
   import type { AppSummary, Notice } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
-  let home = data.home;
-  $: home = data.home;
+  let refreshed: Home | null = null;
+  $: home = refreshed ?? data.home;
   $: banner = announcement($displayConfig, location.origin);
   onMount(() => {
     const timer = setInterval(async () => {
       try {
-        home = await request<Home>('/v1/app/home?platform=pc');
+        refreshed = await request<Home>('/v1/app/home?platform=pc');
       } catch {
         // 一時的な通信失敗では前回表示を残す。
       }
@@ -35,7 +35,7 @@
       {#each (section.items as (AppSummary & { image_url?: string })[]).slice(0, 1) as app}
         <a class="driven-banner" href={'/apps/' + app.slug}>
           {#if app.image_url || app.icon_url}
-            <img src={app.image_url || app.icon_url} alt={app.name} />
+            <img src={app.image_url || app.icon_url || undefined} alt={app.name} />
           {/if}
           <strong>{app.name}</strong>
           <span>{section.caption ?? ''}</span>

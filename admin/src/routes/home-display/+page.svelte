@@ -4,8 +4,8 @@
   import { kinds, keys, initialParams, payload, errors, type Section, type Config, type Preview } from '$lib/driven';
   import type { PageData } from './$types';
   export let data: PageData;
-  let sections = structuredClone(data.sections);
-  let config = structuredClone(data.config);
+  let sections: Section[] = structuredClone(data.sections);
+  let config: Config = structuredClone(data.config);
   let android = data.android;
   let pc = data.pc;
   let issues: Record<string, string> = {};

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { displayConfig, text } from '$lib/driven';
   import { onMount } from 'svelte';
   import { request, errorMessage } from '$lib/session';
   import { ApiError, json } from '$lib/api';
@@ -51,10 +52,11 @@
 
 <section class="auth-card store-guide">
   <img src="/brand/astore-logo.svg" alt="A Store" />
-  <h1>{device === 'iphone' ? 'A Store' : 'A Store アプリ'}</h1>
+  <h1>{device === 'iphone' ? 'A Store' : text($displayConfig, 'get_app.headline', 'A Store アプリ')}</h1>
   {#if device === 'iphone'}
     <p>iPhone には対応していません。パソコンからご利用ください</p>
   {:else}
+    {#if $displayConfig.texts['get_app.lead']}<p>{$displayConfig.texts['get_app.lead']}</p>{/if}
     {#if error}<p role="alert">{error}</p>{/if}
     {#if loading}<p role="status">配信情報を確認中</p>{/if}
     {#if build}<p>バージョン {build.version_name} / {sizeLabel(build.size_bytes)}</p>{/if}

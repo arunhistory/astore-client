@@ -9,6 +9,8 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.content.pm.ServiceInfo
 import android.os.Build
+import androidx.work.Constraints
+import androidx.work.NetworkType
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
@@ -92,11 +94,16 @@ object DownloadJobs {
         }
     }
 
+    fun displayName(context: Context, id: UUID): String? =
+        prefs(context).getString("job:$id", null)?.let {
+            runCatching { Json.decodeFromString<JobSpec>(it).name }.getOrNull()
+        }
+
     fun resume(context: Context, id: UUID): UUID? {
         val data = prefs(context).getString("job:$id", null) ?: return null
         val job = Json.decodeFromString<JobSpec>(data)
         if (!job.self && job.session != sessionFingerprint(context)) return null
-        return enqueue(context, job.file, job.packageName, job.self)
+        return enqueue(context, job.file, job.packageName, job.self, job.name, false)
     }
 
     @kotlinx.serialization.Serializable
@@ -105,6 +112,7 @@ object DownloadJobs {
         val packageName: String,
         val self: Boolean,
         val session: String? = null,
+        val name: String = packageName,
     )
 
 
@@ -113,7 +121,14 @@ object DownloadJobs {
         return File(File(context.filesDir, "dl").apply { mkdirs() }, "$id.part")
     }
 
-    fun enqueue(context: Context, file: BuildFile, packageName: String, self: Boolean = false): UUID {
+    fun enqueue(
+        context: Context,
+        file: BuildFile,
+        packageName: String,
+        self: Boolean = false,
+        name: String = packageName,
+        automatic: Boolean = false,
+    ): UUID {
         require(packageName.matches(Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")))
         file(context, file.release_file_id)
         val fingerprint = if (self) null else checkNotNull(sessionFingerprint(context))
@@ -127,6 +142,16 @@ object DownloadJobs {
                     "session" to fingerprint,
                 ),
             ).addTag("release:" + file.release_file_id)
+            .apply {
+                if (automatic) {
+                    setConstraints(
+                        Constraints.Builder()
+                            .setRequiredNetworkType(NetworkType.UNMETERED)
+                            .setRequiresCharging(true)
+                            .build(),
+                    )
+                }
+            }
             .build()
         val wm = WorkManager.getInstance(context)
         synchronized(lock) {
@@ -139,7 +164,7 @@ object DownloadJobs {
             }
             if (existing != null) return existing.id
             check(prefs(context).edit().putString(
-                "job:${request.id}", Json.encodeToString(JobSpec(file, packageName, self, fingerprint)),
+                "job:${request.id}", Json.encodeToString(JobSpec(file, packageName, self, fingerprint, name)),
             ).commit())
             wm.enqueueUniqueWork(CHAIN, ExistingWorkPolicy.APPEND_OR_REPLACE, request).result.get()
         }

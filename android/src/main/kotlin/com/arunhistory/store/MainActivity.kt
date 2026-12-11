@@ -183,7 +183,7 @@ class MainActivity : ComponentActivity() {
     fun updateSelf() {
         val latest = state.selfUpdate ?: return
         permissionThen {
-            task({ DownloadJobs.enqueue(this, latest.file(), packageName, true) }) {
+            task({ DownloadJobs.enqueue(this, latest.file(), packageName, true, "A Store") }) {
                 state.screen = Screen.DOWNLOADS
             }
         }

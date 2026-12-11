@@ -82,6 +82,8 @@ data class AppDetail(
     val platforms: List<String> = emptyList(),
     val is_free: Boolean = false,
     val age_rating: String = "all",
+    val price_from_jpy: Long? = null,
+    val updated_at: String = "",
     val description_md: String = "",
     val media: List<Media> = emptyList(),
     val builds: List<Build> = emptyList(),
@@ -112,7 +114,16 @@ data class Me(
     val email: String,
     val email_verified: Boolean,
     val display_name: String,
+    val identities: List<String> = emptyList(),
+    val has_password: Boolean = false,
+    val marketing_email: Boolean = false,
+    val is_tester: Boolean = false,
+    val status: String = "active",
+    val purge_at: String? = null,
+    val reauth_valid_until: String? = null,
     val consent_required: List<String> = emptyList(),
+    val pending_email: String? = null,
+    val created_at: String = "",
 )
 
 @Serializable
@@ -173,7 +184,12 @@ data class Notice(
 )
 
 @Serializable
-data class ErrorDetail(val code: String, val message: String, val retry_after: Long? = null)
+data class ErrorDetail(
+    val code: String,
+    val message: String,
+    val retry_after: Long? = null,
+    val fields: Map<String, String>? = null,
+)
 
 @Serializable
 data class ErrorBody(val error: ErrorDetail)

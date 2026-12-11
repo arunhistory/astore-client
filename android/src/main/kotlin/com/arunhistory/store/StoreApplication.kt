@@ -49,11 +49,13 @@ fun loadLibrary(context: Context, api: StoreApi): List<LibraryEntry> =
         )
     }
 
-fun enqueueUpdate(context: Context, entry: LibraryEntry) {
+fun enqueueUpdate(context: Context, entry: LibraryEntry, automatic: Boolean = false) {
     val file = entry.build?.files?.singleOrNull { it.arch == "universal" } ?: return
     val pkg = entry.detail.android_package ?: return
     if (entry.state == AppState.UPDATE || entry.state == AppState.INSTALL) {
-        DownloadJobs.enqueue(context, file, pkg)
+        DownloadJobs.enqueue(
+            context, file, pkg, name = entry.detail.name, automatic = automatic,
+        )
     }
 }
 
@@ -64,13 +66,16 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             if (app.packageManager.canRequestPackageInstalls()) {
                 if (app.vault.token() != null && app.vault.setting("auto_update", true)) {
                     loadLibrary(app, app.api).filter { it.state == AppState.UPDATE }.forEach {
-                        enqueueUpdate(app, it)
+                        enqueueUpdate(app, it, automatic = true)
                     }
                 }
                 val own = Packages.installed(app, app.packageName)
                 val latest = runCatching { app.api.get<StoreBuild>("/v1/store-app") }.getOrNull()
                 if (own != null && latest != null && StorePolicy.selfUpdate(own, latest)) {
-                    DownloadJobs.enqueue(app, latest.file(), app.packageName, true)
+                    DownloadJobs.enqueue(
+                        app, latest.file(), app.packageName, true,
+                        name = "A Store", automatic = true,
+                    )
                 }
             }
             Result.success()

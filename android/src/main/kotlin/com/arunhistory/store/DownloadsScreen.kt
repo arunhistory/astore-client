@@ -30,13 +30,22 @@ fun DownloadsScreen(activity: MainActivity) {
                     WorkInfo.State.FAILED -> "失敗"
                     WorkInfo.State.SUCCEEDED -> info.outputData.getString("message") ?: "終了"
                 })
+                val outcome = info.outputData.getString("message").orEmpty()
                 if (!info.state.isFinished) {
+                    Row {
+                        TextButton(onClick = {
+                            activity.task({ DownloadJobs.control(activity, info.id, "pause") })
+                        }) { Text("一時停止") }
+                        TextButton(onClick = {
+                            activity.task({ DownloadJobs.control(activity, info.id, "cancel") })
+                        }) { Text("取消") }
+                    }
+                } else if (outcome == "一時停止" || outcome.contains("失敗") ||
+                    outcome.contains("許可") || outcome.contains("容量")
+                ) {
                     TextButton(onClick = {
-                        activity.task({
-                            manager.cancelWorkById(info.id).result.get()
-                            DownloadJobs.file(activity, release).delete()
-                        })
-                    }) { Text("取消") }
+                        activity.task({ DownloadJobs.resume(activity, info.id) })
+                    }) { Text("再開") }
                 }
             }
         }

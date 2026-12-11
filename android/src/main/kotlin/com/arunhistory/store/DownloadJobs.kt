@@ -10,7 +10,6 @@ import android.content.pm.PackageInstaller
 import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.work.CoroutineWorker
-import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
 import androidx.work.OneTimeWorkRequestBuilder
@@ -23,12 +22,34 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 
 object DownloadJobs {
     const val CHAIN = "store-downloads"
     const val CHANNEL = "downloads"
-    private val active = ConcurrentHashMap<String, UUID>()
+    private val lock = Any()
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences("download_controls", Context.MODE_PRIVATE)
+
+    fun command(context: Context, id: UUID): String =
+        prefs(context).getString("command:$id", "").orEmpty()
+
+    fun control(context: Context, id: UUID, value: String) {
+        require(value == "pause" || value == "cancel")
+        synchronized(lock) {
+            check(prefs(context).edit().putString("command:$id", value).commit())
+        }
+    }
+
+    fun resume(context: Context, id: UUID): UUID? {
+        val data = prefs(context).getString("job:$id", null) ?: return null
+        val job = Json.decodeFromString<JobSpec>(data)
+        return enqueue(context, job.file, job.packageName, job.self)
+    }
+
+    @kotlinx.serialization.Serializable
+    private data class JobSpec(val file: BuildFile, val packageName: String, val self: Boolean)
+
 
     fun file(context: Context, id: String): File {
         require(UUID.fromString(id).toString() == id)
@@ -49,14 +70,16 @@ object DownloadJobs {
             ).addTag("release:" + file.release_file_id)
             .build()
         val wm = WorkManager.getInstance(context)
-        synchronized(active) {
-            val existing = active[file.release_file_id]
-            if (existing != null) {
-                val state = wm.getWorkInfoById(existing).get()?.state
-                if (state != null && !state.isFinished) return existing
+        synchronized(lock) {
+            val existing = wm.getWorkInfosForUniqueWork(CHAIN).get().firstOrNull {
+                !it.state.isFinished && "release:" + file.release_file_id in it.tags &&
+                    command(context, it.id).isEmpty()
             }
-            active[file.release_file_id] = request.id
-            wm.enqueueUniqueWork(CHAIN, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+            if (existing != null) return existing.id
+            check(prefs(context).edit().putString(
+                "job:${request.id}", Json.encodeToString(JobSpec(file, packageName, self)),
+            ).commit())
+            wm.enqueueUniqueWork(CHAIN, ExistingWorkPolicy.APPEND_OR_REPLACE, request).result.get()
         }
         return request.id
     }
@@ -84,12 +107,24 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val app = context as StoreApplication
         val file = runCatching {
             Json.decodeFromString<BuildFile>(checkNotNull(inputData.getString("file")))
-        }.getOrElse { return@withContext Result.failure() }
+        }.getOrElse { return@withContext Result.success(workDataOf("message" to "データが不正です")) }
         val pkg = inputData.getString("package") ?: return@withContext Result.failure()
         val self = inputData.getBoolean("self", false)
         val part = DownloadJobs.file(context, file.release_file_id)
+        fun outcome(message: String) = Result.success(workDataOf("message" to message))
+        fun stopped() = isStopped || Thread.currentThread().isInterrupted ||
+            DownloadJobs.command(context, id).isNotEmpty()
+        fun stopOutcome(): Result {
+            val command = DownloadJobs.command(context, id)
+            if (command == "cancel") {
+                part.delete()
+                return outcome("取消")
+            }
+            return outcome("一時停止")
+        }
+        if (stopped()) return@withContext stopOutcome()
         if (!context.packageManager.canRequestPackageInstalls()) {
-            return@withContext Result.failure(workDataOf("message" to "インストールの許可が必要です"))
+            return@withContext outcome("インストールの許可が必要です")
         }
         val notification = DownloadJobs.notification(context, "ダウンロード中", pkg)
         val info = if (Build.VERSION.SDK_INT >= 29) {
@@ -97,33 +132,38 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         } else {
             ForegroundInfo(202, notification)
         }
-        setForeground(info)
         try {
+            setForeground(info)
             if (self) {
                 require(pkg == context.packageName)
                 require(Packages.installed(context, pkg)?.signer.equals(file.signer_sha256, true))
             }
             val installed = Packages.installed(context, pkg)
             require(installed == null || installed.signer.equals(file.signer_sha256, true))
+            if (installed != null && installed.version >= (file.version_code ?: Long.MIN_VALUE)) {
+                part.delete()
+                return@withContext outcome("最新版です")
+            }
             var reported = 0L
             Downloader(app.api, inspect = { Packages.inspect(context, it) }).run(
-                file, pkg, self, part, { isStopped || Thread.currentThread().isInterrupted },
+                file, pkg, self, part, ::stopped,
             ) { bytes ->
                 if (bytes - reported >= 262144 || bytes == file.size_bytes) {
                     reported = bytes
                     setProgressAsync(workDataOf("bytes" to bytes, "size" to file.size_bytes))
                 }
             }
-            if (isStopped) return@withContext Result.failure()
+            if (stopped()) return@withContext stopOutcome()
             install(context, part, pkg, file.release_file_id)
             Result.success(workDataOf("message" to "インストール確認待ち"))
         } catch (e: InterruptedException) {
-            Result.failure(workDataOf("message" to "一時停止"))
+            stopOutcome()
         } catch (e: DownloadFailure) {
             part.delete()
-            Result.failure(workDataOf("message" to (e.message ?: "失敗")))
+            outcome(e.message ?: "失敗")
         } catch (_: Exception) {
-            Result.failure(workDataOf("message" to "ダウンロードまたはインストールに失敗しました"))
+            if (stopped()) stopOutcome()
+            else outcome("ダウンロードまたはインストールに失敗しました")
         }
     }
 

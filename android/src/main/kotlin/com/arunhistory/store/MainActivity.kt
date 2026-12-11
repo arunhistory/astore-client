@@ -12,8 +12,11 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -25,6 +28,8 @@ class MainActivity : ComponentActivity() {
     private var activeTasks = 0
     private var lastDriven = -60_000L
     private var askedUpdateNotification = false
+    private var drivenReady = false
+    private var drivenFetching = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,9 +37,18 @@ class MainActivity : ComponentActivity() {
         task({ app.driven.cachedHome() to app.driven.cachedConfig() }) {
             state.drivenHome = it.first
             state.drivenConfig = it.second ?: DrivenConfig()
+            drivenReady = true
             refresh()
         }
         handle(intent)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    delay(60_000)
+                    if (drivenReady) refreshDriven()
+                }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -51,7 +65,9 @@ class MainActivity : ComponentActivity() {
             pendingInstall = null
         }
         refreshAccount()
-        if (android.os.SystemClock.elapsedRealtime() - lastDriven >= 60_000L) refreshDriven()
+        if (drivenReady && android.os.SystemClock.elapsedRealtime() - lastDriven >= 60_000L) {
+            refreshDriven()
+        }
         SelfUpdates.schedule(this)
     }
 
@@ -83,10 +99,19 @@ class MainActivity : ComponentActivity() {
     }
 
     fun refreshDriven() {
+        if (drivenFetching) return
+        drivenFetching = true
         lastDriven = android.os.SystemClock.elapsedRealtime()
-        task({ app.driven.home() to app.driven.config() }) {
-            state.drivenHome = DrivenPolicy.home(it.first, state.drivenHome)
-            state.drivenConfig = it.second
+        lifecycleScope.launch {
+            try {
+                val (home, config) = withContext(Dispatchers.IO) {
+                    app.driven.home() to app.driven.config()
+                }
+                state.drivenHome = DrivenPolicy.home(home, state.drivenHome)
+                state.drivenConfig = config
+            } finally {
+                drivenFetching = false
+            }
         }
     }
 

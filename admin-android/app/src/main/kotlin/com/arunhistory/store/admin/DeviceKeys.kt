@@ -53,9 +53,10 @@ internal class DeviceKeys(context: Context) {
         ) {
             return null
         }
-        val cert = certificateFile.openRead().use {
-            CertificateFactory.getInstance("X.509").generateCertificate(it) as X509Certificate
-        }
+        val cert =
+            certificateFile.openRead().use {
+                CertificateFactory.getInstance("X.509").generateCertificate(it) as X509Certificate
+            }
         check(store.containsAlias(alias)) { "端末鍵が失われています" }
         check(cert.publicKey.encoded.contentEquals(store.getCertificate(alias).publicKey.encoded))
         return cert
@@ -75,10 +76,14 @@ internal class DeviceKeys(context: Context) {
     }
 
     @Synchronized
-    fun save(pem: String, expiry: Instant) {
+    fun save(
+        pem: String,
+        expiry: Instant,
+    ) {
         check(pem.length <= 16384)
-        val cert = CertificateFactory.getInstance("X.509")
-            .generateCertificate(pem.byteInputStream()) as X509Certificate
+        val cert =
+            CertificateFactory.getInstance("X.509")
+                .generateCertificate(pem.byteInputStream()) as X509Certificate
         cert.checkValidity()
         check(cert.basicConstraints == -1)
         check(cert.extendedKeyUsage?.contains("1.3.6.1.5.5.7.3.2") == true)

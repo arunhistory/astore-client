@@ -10,8 +10,9 @@ internal class DeviceAuth(
     private val activity: Activity,
     private val active: () -> Boolean,
 ) {
-    private val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
-        BiometricManager.Authenticators.DEVICE_CREDENTIAL
+    private val authenticators =
+        BiometricManager.Authenticators.BIOMETRIC_STRONG or
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL
     private var at: Long? = null
     private var signal: CancellationSignal? = null
     private var callbacks = mutableListOf<(Boolean) -> Unit>()
@@ -50,13 +51,14 @@ internal class DeviceAuth(
                     token,
                     activity.mainExecutor,
                     object : BiometricPrompt.AuthenticationCallback() {
-                        override fun onAuthenticationSucceeded(
-                            result: BiometricPrompt.AuthenticationResult,
-                        ) {
+                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                             if (signal === token) finish(true)
                         }
 
-                        override fun onAuthenticationError(code: Int, message: CharSequence) {
+                        override fun onAuthenticationError(
+                            code: Int,
+                            message: CharSequence,
+                        ) {
                             if (signal === token) finish(false)
                         }
                     },

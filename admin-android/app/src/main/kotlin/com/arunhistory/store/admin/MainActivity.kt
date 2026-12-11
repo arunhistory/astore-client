@@ -33,11 +33,12 @@ class MainActivity : Activity() {
     private var resumeTarget: String? = null
     private var registrationVisible = false
 
-    private val expireBackground = Runnable {
-        if (!active && DevicePolicy.needsUnlock(backgroundAt, SystemClock.elapsedRealtime())) {
-            lock()
+    private val expireBackground =
+        Runnable {
+            if (!active && DevicePolicy.needsUnlock(backgroundAt, SystemClock.elapsedRealtime())) {
+                lock()
+            }
         }
-    }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -167,12 +168,13 @@ class MainActivity : Activity() {
     }
 
     private fun inspectCertificate() {
-        val certificate = try {
-            keys.certificate()
-        } catch (_: Exception) {
-            fail("保存した証明書と端末鍵を確認できません。運営者に確認してください")
-            return
-        }
+        val certificate =
+            try {
+                keys.certificate()
+            } catch (_: Exception) {
+                fail("保存した証明書と端末鍵を確認できません。運営者に確認してください")
+                return
+            }
         if (certificate == null) {
             registrationVisible = true
             panel.registration(::enroll)
@@ -200,7 +202,10 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun enroll(code: String, label: String) {
+    private fun enroll(
+        code: String,
+        label: String,
+    ) {
         if (!active || busy || auth.inProgress) return
         if (!DevicePolicy.validCode(code) || label.isBlank() ||
             label.codePointCount(0, label.length) > 100
@@ -314,7 +319,11 @@ class MainActivity : Activity() {
     }
 
     @Deprecated("Androidの文書選択結果を受け取る")
-    override fun onActivityResult(request: Int, result: Int, data: Intent?) {
+    override fun onActivityResult(
+        request: Int,
+        result: Int,
+        data: Intent?,
+    ) {
         super.onActivityResult(request, result, data)
         if (initialized && request == WebShell.FILE_REQUEST) {
             shell.fileSelected(result, data)

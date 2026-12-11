@@ -43,52 +43,58 @@ internal class WebShell(
             setGeolocationEnabled(false)
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, false)
-        view.webViewClient = AdminWebClient(
-            policy,
-            keys,
-            unlock,
-            ::customTab,
-            failure,
-        ) { candidate -> webView === candidate }
-        view.webChromeClient = object : WebChromeClient() {
-            override fun onShowFileChooser(
-                webView: WebView,
-                callback: ValueCallback<Array<Uri>>,
-                params: FileChooserParams,
-            ): Boolean {
-                fileResult?.onReceiveValue(null)
-                fileResult = null
-                // 既存のリリース登録画面のファイル選択。端末の文書選択に限定。
-                if (this@WebShell.webView !== webView) {
-                    callback.onReceiveValue(null)
-                    return true
-                }
-                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "*/*"
-                    putExtra(
-                        Intent.EXTRA_ALLOW_MULTIPLE,
-                        params.mode == FileChooserParams.MODE_OPEN_MULTIPLE,
-                    )
-                }
-                return try {
-                    fileResult = callback
-                    activity.startActivityForResult(intent, FILE_REQUEST)
-                    true
-                } catch (_: ActivityNotFoundException) {
+        view.webViewClient =
+            AdminWebClient(
+                policy,
+                keys,
+                unlock,
+                ::customTab,
+                failure,
+            ) { candidate -> webView === candidate }
+        view.webChromeClient =
+            object : WebChromeClient() {
+                override fun onShowFileChooser(
+                    webView: WebView,
+                    callback: ValueCallback<Array<Uri>>,
+                    params: FileChooserParams,
+                ): Boolean {
+                    fileResult?.onReceiveValue(null)
                     fileResult = null
-                    callback.onReceiveValue(null)
-                    true
+                    // 既存のリリース登録画面のファイル選択。端末の文書選択に限定。
+                    if (this@WebShell.webView !== webView) {
+                        callback.onReceiveValue(null)
+                        return true
+                    }
+                    val intent =
+                        Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "*/*"
+                            putExtra(
+                                Intent.EXTRA_ALLOW_MULTIPLE,
+                                params.mode == FileChooserParams.MODE_OPEN_MULTIPLE,
+                            )
+                        }
+                    return try {
+                        fileResult = callback
+                        activity.startActivityForResult(intent, FILE_REQUEST)
+                        true
+                    } catch (_: ActivityNotFoundException) {
+                        fileResult = null
+                        callback.onReceiveValue(null)
+                        true
+                    }
                 }
             }
-        }
         view.setDownloadListener { _, _, _, _, _ ->
             failure("管理画面の外部ダウンロードは許可されていません")
         }
         return view
     }
 
-    fun fileSelected(result: Int, intent: Intent?) {
+    fun fileSelected(
+        result: Int,
+        intent: Intent?,
+    ) {
         val callback = fileResult ?: return
         fileResult = null
         val values = mutableListOf<Uri>()
@@ -100,9 +106,11 @@ internal class WebShell(
                 }
             }
         }
-        callback.onReceiveValue(values.distinct().takeIf {
-            it.isNotEmpty() && it.all { uri -> uri.scheme == "content" }
-        }?.toTypedArray())
+        callback.onReceiveValue(
+            values.distinct().takeIf {
+                it.isNotEmpty() && it.all { uri -> uri.scheme == "content" }
+            }?.toTypedArray(),
+        )
     }
 
     private fun customTab(uri: Uri) {

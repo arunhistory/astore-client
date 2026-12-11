@@ -20,19 +20,26 @@ internal class AdminWebClient(
     private val failure: (String) -> Unit,
     private val isCurrent: (WebView) -> Boolean,
 ) : WebViewClient() {
-    private fun block(): WebResourceResponse = WebResourceResponse(
-        "text/plain",
-        "UTF-8",
-        403,
-        "Forbidden",
-        mapOf("Cache-Control" to "no-store"),
-        ByteArrayInputStream("許可されていない接続です".toByteArray()),
-    )
+    private fun block(): WebResourceResponse =
+        WebResourceResponse(
+            "text/plain",
+            "UTF-8",
+            403,
+            "Forbidden",
+            mapOf("Cache-Control" to "no-store"),
+            ByteArrayInputStream("許可されていない接続です".toByteArray()),
+        )
 
-    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-        route(view, request.url.toString(), request.isForMainFrame)
+    override fun shouldOverrideUrlLoading(
+        view: WebView,
+        request: WebResourceRequest,
+    ): Boolean = route(view, request.url.toString(), request.isForMainFrame)
 
-    private fun route(view: WebView, target: String, mainFrame: Boolean): Boolean {
+    private fun route(
+        view: WebView,
+        target: String,
+        mainFrame: Boolean,
+    ): Boolean {
         if (!isCurrent(view)) return true
         return when (policy.navigation(target, view.url, mainFrame)) {
             Navigation.ADMIN -> false
@@ -47,10 +54,13 @@ internal class AdminWebClient(
     override fun shouldInterceptRequest(
         view: WebView,
         request: WebResourceRequest,
-    ): WebResourceResponse? =
-        if (isCurrent(view) && policy.adminResource(request.url.toString())) null else block()
+    ): WebResourceResponse? = if (isCurrent(view) && policy.adminResource(request.url.toString())) null else block()
 
-    override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+    override fun onPageStarted(
+        view: WebView,
+        url: String,
+        favicon: Bitmap?,
+    ) {
         if (!policy.adminResource(url) || !isCurrent(view)) {
             view.stopLoading()
             if (isCurrent(view)) failure("許可されていないページを止めました")
@@ -59,13 +69,20 @@ internal class AdminWebClient(
         super.onPageStarted(view, url, favicon)
     }
 
-    override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+    override fun onReceivedSslError(
+        view: WebView,
+        handler: SslErrorHandler,
+        error: SslError,
+    ) {
         // 例外許可はしない。自己署名・期限切れ・名前違いもすべて拒否する。
         handler.cancel()
         if (isCurrent(view)) failure("管理サーバーの証明書を確認できません")
     }
 
-    override fun onReceivedClientCertRequest(view: WebView, request: ClientCertRequest) {
+    override fun onReceivedClientCertRequest(
+        view: WebView,
+        request: ClientCertRequest,
+    ) {
         if (!isCurrent(view) || request.host != policy.adminHost || request.port != 8443 ||
             request.keyTypes?.let { types ->
                 types.isNotEmpty() && types.none { it == "EC" || it.startsWith("EC_") }
@@ -100,7 +117,11 @@ internal class AdminWebClient(
         }
     }
 
-    override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+    override fun onReceivedError(
+        view: WebView,
+        request: WebResourceRequest,
+        error: WebResourceError,
+    ) {
         if (isCurrent(view) && request.isForMainFrame) {
             failure("管理画面に接続できません。Tailscaleと証明書を確認してください")
         }

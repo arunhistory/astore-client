@@ -1,9 +1,5 @@
 package com.arunhistory.store.admin
 
-import java.net.InetAddress
-import java.math.BigInteger
-import java.security.KeyPairGenerator
-import java.util.Date
 import org.bouncycastle.asn1.x500.X500Name
 import org.bouncycastle.asn1.x509.BasicConstraints
 import org.bouncycastle.asn1.x509.Extension
@@ -11,15 +7,19 @@ import org.bouncycastle.asn1.x509.GeneralName
 import org.bouncycastle.asn1.x509.GeneralNames
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder
-import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder
-import java.security.spec.ECGenParameterSpec
-import java.time.Duration
-import java.time.Instant
 import org.bouncycastle.openssl.PEMParser
+import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder
 import org.bouncycastle.operator.jcajce.JcaContentVerifierProviderBuilder
 import org.bouncycastle.pkcs.PKCS10CertificationRequest
 import org.junit.Assert.*
 import org.junit.Test
+import java.math.BigInteger
+import java.net.InetAddress
+import java.security.KeyPairGenerator
+import java.security.spec.ECGenParameterSpec
+import java.time.Duration
+import java.time.Instant
+import java.util.Date
 
 class AdminPolicyTest {
     private val policy = AdminPolicy("admin.example.ts.net", "153.115.12.103")
@@ -27,10 +27,11 @@ class AdminPolicyTest {
 
     @Test
     fun wp11_01_csr() {
-        val pair = KeyPairGenerator.getInstance("EC").run {
-            initialize(ECGenParameterSpec("secp256r1"))
-            generateKeyPair()
-        }
+        val pair =
+            KeyPairGenerator.getInstance("EC").run {
+                initialize(ECGenParameterSpec("secp256r1"))
+                generateKeyPair()
+            }
         val pem = Csr.create(pair.public, pair.private)
         val csr = PEMParser(pem.reader()).use { it.readObject() as PKCS10CertificationRequest }
         assertEquals("CN=A Store Admin Device", csr.subject.toString())
@@ -89,9 +90,10 @@ class AdminPolicyTest {
 
     @Test
     fun wp11_07_wrongCertificateName() {
-        val generator = KeyPairGenerator.getInstance("EC").apply {
-            initialize(ECGenParameterSpec("secp256r1"))
-        }
+        val generator =
+            KeyPairGenerator.getInstance("EC").apply {
+                initialize(ECGenParameterSpec("secp256r1"))
+            }
         val ca = generator.generateKeyPair()
         val leaf = generator.generateKeyPair()
         val issuer = X500Name("CN=Fixture CA")
@@ -100,20 +102,32 @@ class AdminPolicyTest {
         val until = Date.from(expiry.plus(Duration.ofDays(1)))
         val converter = JcaX509CertificateConverter()
         val signer = JcaContentSignerBuilder("SHA256withECDSA").build(ca.private)
-        val issuerCert = converter.getCertificate(
-            JcaX509v3CertificateBuilder(
-                issuer, BigInteger.ONE, from, until, issuer, ca.public,
-            ).addExtension(Extension.basicConstraints, true, BasicConstraints(0)).build(signer),
-        )
-        val leafCert = converter.getCertificate(
-            JcaX509v3CertificateBuilder(
-                issuer, BigInteger.TWO, from, until, subject, leaf.public,
-            ).addExtension(
-                Extension.subjectAlternativeName,
-                false,
-                GeneralNames(GeneralName(GeneralName.dNSName, "evil.ts.net")),
-            ).build(JcaContentSignerBuilder("SHA256withECDSA").build(ca.private)),
-        )
+        val issuerCert =
+            converter.getCertificate(
+                JcaX509v3CertificateBuilder(
+                    issuer,
+                    BigInteger.ONE,
+                    from,
+                    until,
+                    issuer,
+                    ca.public,
+                ).addExtension(Extension.basicConstraints, true, BasicConstraints(0)).build(signer),
+            )
+        val leafCert =
+            converter.getCertificate(
+                JcaX509v3CertificateBuilder(
+                    issuer,
+                    BigInteger.TWO,
+                    from,
+                    until,
+                    subject,
+                    leaf.public,
+                ).addExtension(
+                    Extension.subjectAlternativeName,
+                    false,
+                    GeneralNames(GeneralName(GeneralName.dNSName, "evil.ts.net")),
+                ).build(JcaContentSignerBuilder("SHA256withECDSA").build(ca.private)),
+            )
         leafCert.verify(ca.public)
         val chain = listOf(leafCert, issuerCert)
         assertFalse(ServerIdentity.verify("admin.example.ts.net", chain))

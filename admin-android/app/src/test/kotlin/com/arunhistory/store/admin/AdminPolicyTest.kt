@@ -3,8 +3,6 @@ package com.arunhistory.store.admin
 import java.net.InetAddress
 import java.math.BigInteger
 import java.security.KeyPairGenerator
-import java.security.MessageDigest
-import java.util.Base64
 import java.util.Date
 import org.bouncycastle.asn1.x500.X500Name
 import org.bouncycastle.asn1.x509.BasicConstraints
@@ -117,13 +115,11 @@ class AdminPolicyTest {
             ).build(JcaContentSignerBuilder("SHA256withECDSA").build(ca.private)),
         )
         leafCert.verify(ca.public)
-        val pin = Base64.getEncoder().encodeToString(
-            MessageDigest.getInstance("SHA-256").digest(ca.public.encoded),
-        )
         val chain = listOf(leafCert, issuerCert)
-        assertFalse(ServerIdentity.verify("admin.example.ts.net", chain, setOf(pin)))
-        assertTrue(ServerIdentity.verify("evil.ts.net", chain, setOf(pin)))
-        assertFalse(ServerIdentity.verify("evil.ts.net", chain, setOf("wrong-pin")))
+        assertFalse(ServerIdentity.verify("admin.example.ts.net", chain))
+        assertTrue(ServerIdentity.verify("evil.ts.net", chain))
+        assertFalse(ServerIdentity.verify("evil.ts.net.example", chain))
+        assertFalse(ServerIdentity.verify("evil.ts.net", emptyList()))
     }
 
     @Test

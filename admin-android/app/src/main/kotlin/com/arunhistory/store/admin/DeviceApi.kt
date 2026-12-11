@@ -31,7 +31,6 @@ internal class DeviceApi(
     private val keys: DeviceKeys,
 ) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
-    private val pins = BuildConfig.CA_PINS.toSet()
     private val trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
         .apply { init(null as KeyStore?) }.trustManagers.filterIsInstance<X509TrustManager>().single()
 
@@ -87,7 +86,7 @@ internal class DeviceApi(
             presented.first().publicKey.algorithm,
             policy.adminHost,
         )
-        check(ServerIdentity.verify(policy.adminHost, chain, pins)) {
+        check(ServerIdentity.verify(policy.adminHost, chain)) {
             "管理先の証明書を確認できません"
         }
     }

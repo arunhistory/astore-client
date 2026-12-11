@@ -9,8 +9,8 @@ JDK 17、Gradle 8.9、Android SDK 35で組み立てる。
 - 運営者のTailscale端末に限定する。管理ホストはビルド時に
   `ASTORE_ADMIN_HOST`、公開ホストは `ASTORE_STORE_HOST` で指定。
   管理ホスト未設定のビルドは接続できない。
-- TailscaleのVPN経路、tailnetのアドレス範囲、指定ホストの標準TLS検証と
-  Let's Encrypt中間CA pin、証明書なしの403を確認してから管理機能を開く。
+- TailscaleのVPN経路、tailnetのアドレス範囲、指定ホストの標準TLS検証・証明書名の一致、
+  証明書なしの403を確認してから管理機能を開く。
   VPN名だけでは接続済みと判断しない。実際のタグ・ACLはサーバー側で管理する。
 - 初回は8桁コード・端末名を入力。KeystoreにP-256鍵を生成し、本人確認後に
   CSRを送る。秘密鍵は保存領域外へ出さない。
@@ -47,5 +47,5 @@ GitHub Secretsに以下を設定する。ストアアプリの署名鍵と混同
 
 署名・JVM試験・APK作成を実行するワークフローは用意するが、
 公開リポジトリのRelease・Actions artifactには管理APKを掲載しない。
-運営者への非公開の引き渡し経路の確定後に配布する。
+管理APKはClaudeが手元で組み立て、運営者との会話で直接渡す。
 このPRではワークフロー起動・APKビルド・配布を行わない。

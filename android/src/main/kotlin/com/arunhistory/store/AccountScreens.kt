@@ -34,8 +34,9 @@ fun LibraryScreen(activity: MainActivity) {
         TextButton(onClick = { state.screen = Screen.DOWNLOADS }) { Text("ダウンロード") }
     }
     Button(onClick = activity::updateAll, enabled = state.library.any { it.state == AppState.UPDATE }) {
-        Text("すべて更新")
+        Text(state.text("library.update_all"))
     }
+    if (state.library.isEmpty()) Text(state.text("library.empty"))
     state.library.sortedBy { it.state != AppState.UPDATE }.forEach { entry ->
         Card {
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
@@ -52,7 +53,7 @@ fun LibraryScreen(activity: MainActivity) {
 
 @Composable
 fun LoginScreen(activity: MainActivity) {
-    Text("A Store にログイン", style = MaterialTheme.typography.titleLarge)
+    Text(activity.state.text("login.lead"), style = MaterialTheme.typography.titleLarge)
     Button(onClick = activity::login) { Text("ブラウザでログイン") }
     if (activity.state.config?.signup_enabled == true) {
         TextButton(onClick = { activity.openWeb("/signup") }) { Text("新規登録（ブラウザ）") }

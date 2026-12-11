@@ -2,6 +2,9 @@ package com.arunhistory.store
 
 import android.app.Application
 import android.content.Context
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -16,10 +19,22 @@ import java.util.concurrent.TimeUnit
 class StoreApplication : Application() {
     val vault by lazy { Vault(this) }
     val api by lazy { StoreApi(vault) }
+    val driven by lazy { DrivenCache(this, api) }
 
     override fun onCreate() {
         super.onCreate()
         DownloadJobs.notification(this, "A Store", "ダウンロード")
+        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) {
+                inForeground = true
+            }
+
+            override fun onStop(owner: LifecycleOwner) {
+                inForeground = false
+                SelfUpdates.schedule(this@StoreApplication)
+            }
+        })
+        SelfUpdates.periodic(this)
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.UNMETERED)
             .setRequiresCharging(true)
@@ -69,14 +84,7 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                         enqueueUpdate(app, it, automatic = true)
                     }
                 }
-                val own = Packages.installed(app, app.packageName)
-                val latest = runCatching { app.api.get<StoreBuild>("/v1/store-app") }.getOrNull()
-                if (own != null && latest != null && StorePolicy.selfUpdate(own, latest)) {
-                    DownloadJobs.enqueue(
-                        app, latest.file(), app.packageName, true,
-                        name = "A Store", automatic = true,
-                    )
-                }
+
             }
             Result.success()
         } catch (_: Exception) {

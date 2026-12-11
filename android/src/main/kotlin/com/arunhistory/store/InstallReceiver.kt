@@ -33,7 +33,8 @@ class InstallReceiver : BroadcastReceiver() {
                 intent.getParcelableExtra(Intent.EXTRA_INTENT)
             } ?: return
             confirmation.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (StoreApplication.inForeground) {
+            val self = intent.getStringExtra("package") == context.packageName
+            if (StoreApplication.inForeground && !self) {
                 try {
                     context.startActivity(confirmation)
                     return
@@ -49,7 +50,7 @@ class InstallReceiver : BroadcastReceiver() {
                 id,
                 Notification.Builder(context, DownloadJobs.CHANNEL)
                     .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                    .setContentTitle("タップしてインストール")
+                    .setContentTitle(DrivenPolicy.confirmationTitle(self))
                     .setContentIntent(pending)
                     .setAutoCancel(true)
                     .build(),

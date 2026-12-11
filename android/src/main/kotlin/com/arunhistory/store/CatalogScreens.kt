@@ -70,28 +70,41 @@ private fun AppRow(activity: MainActivity, item: AppSummary) {
 @Composable
 fun HomeScreen(activity: MainActivity) {
     val state = activity.state
-    val feature = state.featured.featured.firstOrNull()
-    if (feature != null) {
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("今日の特集", color = Color.White)
-                Text(feature.summary, color = Color.White, style = MaterialTheme.typography.titleLarge)
-                Button(onClick = { activity.detail(feature.slug) }) { Text(feature.name) }
+    state.drivenConfig.announcement?.let { announcement ->
+        Card(Modifier.fillMaxWidth().clickable { activity.openAnnouncement(announcement.url) }) {
+            Text(announcement.text, Modifier.padding(12.dp))
+        }
+    }
+    val home = state.drivenHome
+    if (home == null) {
+        Text("通信できません")
+        Button(onClick = activity::refreshDriven) { Text("再試行") }
+        return
+    }
+    DrivenPolicy.sections(home).forEach { section ->
+        if (section.title.isNotEmpty()) Text(section.title, style = MaterialTheme.typography.titleMedium)
+        when (section.kind) {
+            "banner" -> DrivenPolicy.apps(section).firstOrNull()?.let { item ->
+                val image = section.items.firstOrNull()?.get("image_url")?.toString()?.trim('"')
+                    ?: item.icon_url
+                Card(Modifier.fillMaxWidth().clickable { activity.detail(item.slug) }) {
+                    AsyncImage(image?.let(::imageUrl), item.name, Modifier.fillMaxWidth().height(180.dp))
+                    Text(section.caption.orEmpty(), Modifier.padding(12.dp))
+                }
+            }
+            "notice" -> section.items.forEach { item ->
+                val title = item["title"]?.toString()?.trim('"').orEmpty()
+                val id = item["id"]?.toString()?.trim('"').orEmpty()
+                if (id.matches(Regex("[a-zA-Z0-9-]+"))) {
+                    TextButton(onClick = { activity.openWeb("/notices/$id") }) { Text(title) }
+                }
+            }
+            else -> {
+                AppStrip(activity, DrivenPolicy.apps(section))
+                TextButton(onClick = { activity.sectionSearch(section) }) { Text("すべて見る") }
             }
         }
     }
-    Text("ある〜んのおすすめ", style = MaterialTheme.typography.titleMedium)
-    AppStrip(activity, state.featured.featured.drop(1))
-    Text("新着", style = MaterialTheme.typography.titleMedium)
-    AppStrip(activity, state.featured.new_arrivals)
-    Text("人気ランキング", style = MaterialTheme.typography.titleMedium)
-    state.popular.forEachIndexed { i, app ->
-        Text("${i + 1} 位")
-        AppRow(activity, app)
-    }
-    state.notice?.let { Card { Text(it.title, Modifier.padding(12.dp)) } }
-    OutlinedButton(onClick = activity::refresh) { Text("再読み込み") }
-    TextButton(onClick = { activity.openWeb("/legal/terms") }) { Text("利用規約") }
 }
 
 @Composable
@@ -120,7 +133,7 @@ fun SearchScreen(activity: MainActivity) {
     val state = activity.state
     OutlinedTextField(
         state.query, { state.query = it },
-        label = { Text("アプリやゲームを検索") }, singleLine = true,
+        label = { Text(state.text("search.placeholder")) }, singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
     Button(onClick = { activity.search() }) { Text("検索") }

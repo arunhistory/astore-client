@@ -23,11 +23,16 @@ class MainActivity : ComponentActivity() {
     private var pendingInstall: (() -> Unit)? = null
     private var accountGeneration = 0
     private var activeTasks = 0
+    private var lastDriven = -60_000L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent { StoreTheme { StoreScreen(this) } }
-        refresh()
+        task({ app.driven.cachedHome() to app.driven.cachedConfig() }) {
+            state.drivenHome = it.first
+            state.drivenConfig = it.second ?: DrivenConfig()
+            refresh()
+        }
         handle(intent)
     }
 
@@ -45,10 +50,11 @@ class MainActivity : ComponentActivity() {
             pendingInstall = null
         }
         refreshAccount()
+        if (android.os.SystemClock.elapsedRealtime() - lastDriven >= 60_000L) refreshDriven()
+        SelfUpdates.schedule(this)
     }
 
     override fun onPause() {
-        StoreApplication.inForeground = false
         super.onPause()
     }
 
@@ -75,22 +81,36 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    fun refreshDriven() {
+        lastDriven = android.os.SystemClock.elapsedRealtime()
+        task({ app.driven.home() to app.driven.config() }) {
+            state.drivenHome = DrivenPolicy.home(it.first, state.drivenHome)
+            state.drivenConfig = it.second
+        }
+    }
+
     fun refresh() {
+        refreshDriven()
         task({
-            val config = app.api.get<Config>("/v1/config")
-            val featured = app.api.featured()
-            val popular = app.api.apps(mapOf("sort" to "popular", "limit" to "5")).items
-            val genres = app.api.get<Items<Genre>>("/v1/genres").items
-            val notice = runCatching {
-                app.api.get<Page<Notice>>("/v1/notices", mapOf("limit" to "1")).items.firstOrNull()
-            }.getOrNull()
-            HomeData(config, featured, popular, genres, notice)
+            app.api.get<Config>("/v1/config") to
+                app.api.get<Items<Genre>>("/v1/genres").items
         }) {
-            state.config = it.config
-            state.featured = it.featured
-            state.popular = it.popular
-            state.genres = it.genres
-            state.notice = it.notice
+            state.config = it.first
+            state.genres = it.second
+        }
+    }
+
+    fun sectionSearch(section: HomeSection) {
+        state.query = ""
+        state.genre = ""
+        state.sort = if (section.kind == "ranking" || section.kind == "genre") "popular" else "new"
+        state.free = false
+        state.screen = Screen.SEARCH
+        if (section.kind == "apps" || section.kind == "featured" || section.kind == "genre") {
+            state.results = DrivenPolicy.apps(section)
+            state.cursor = null
+        } else {
+            search()
         }
     }
 
@@ -181,11 +201,8 @@ class MainActivity : ComponentActivity() {
     }
 
     fun updateSelf() {
-        val latest = state.selfUpdate ?: return
         permissionThen {
-            task({ DownloadJobs.enqueue(this, latest.file(), packageName, true, "A Store") }) {
-                state.screen = Screen.DOWNLOADS
-            }
+            SelfUpdates.schedule(this)
         }
     }
 
@@ -279,6 +296,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    fun openAnnouncement(value: String) {
+        val base = java.net.URI(STORE_ORIGIN)
+        val uri = runCatching { base.resolve(value) }.getOrNull() ?: return
+        if (uri.scheme == base.scheme && uri.host == base.host &&
+            uri.port == base.port && uri.userInfo == null
+        ) {
+            CustomTabsIntent.Builder().build().launchUrl(this, Uri.parse(uri.toString()))
+        }
+    }
+
     fun openWeb(path: String) {
         require(path.startsWith("/") && !path.startsWith("//") && !path.contains('\\'))
         CustomTabsIntent.Builder().build().launchUrl(this, Uri.parse(STORE_ORIGIN + path))
@@ -306,6 +333,9 @@ enum class Screen { HOME, SEARCH, DETAIL, LIBRARY, DOWNLOADS, LOGIN, SETTINGS, P
 class StoreUiState {
     var screen by mutableStateOf(Screen.HOME)
     var config by mutableStateOf<Config?>(null)
+    var drivenHome by mutableStateOf<DrivenHome?>(null)
+    var drivenConfig by mutableStateOf(DrivenConfig())
+    fun text(key: String): String = DrivenPolicy.text(drivenConfig, key).orEmpty()
     var featured by mutableStateOf(Featured(emptyList(), emptyList()))
     var popular by mutableStateOf<List<AppSummary>>(emptyList())
     var genres by mutableStateOf<List<Genre>>(emptyList())

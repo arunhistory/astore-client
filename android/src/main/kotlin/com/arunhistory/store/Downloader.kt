@@ -103,8 +103,10 @@ class Downloader(
             }
             break
         }
-        if (!ApkVerifier.matches(file, packageName, inspect(destination))) {
-            destination.delete()
+        if (!DrivenPolicy.verifiedPart(
+                destination, ApkVerifier.matches(file, packageName, inspect(destination)),
+            )
+        ) {
             throw DownloadFailure("ファイルの確認に失敗しました")
         }
     }

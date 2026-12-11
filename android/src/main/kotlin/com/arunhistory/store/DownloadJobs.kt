@@ -40,6 +40,9 @@ object DownloadJobs {
             .joinToString("") { "%02x".format(it) }
     }
 
+    fun installBusy(context: Context): Boolean =
+        prefs(context).all.keys.any { it.startsWith("install-owner:") }
+
     fun installationStatus(context: Context, id: UUID): String? =
         prefs(context).getString("install:$id", null)
 
@@ -57,7 +60,7 @@ object DownloadJobs {
     fun beginInstall(context: Context, id: UUID, release: String): Boolean =
         synchronized(lock) {
             if (command(context, id).isNotEmpty()) return@synchronized false
-            if (prefs(context).contains("install-owner:$release")) return@synchronized false
+            if (installBusy(context)) return@synchronized false
             prefs(context).edit()
                 .putString("install-owner:$release", id.toString())
                 .putString("install:$id", "インストール確認待ち")
@@ -260,6 +263,15 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 }
             }
             if (stopped() || !sameSession()) return@withContext stopOutcome()
+            if (self) {
+                val required = app.driven.config().min_store_version_code > BuildConfig.VERSION_CODE
+                if (!DrivenPolicy.installAllowed(
+                        required, StoreApplication.inForeground, DownloadJobs.installBusy(context),
+                    )
+                ) return@withContext Result.retry()
+            } else if (DownloadJobs.installBusy(context)) {
+                return@withContext Result.retry()
+            }
             if (!DownloadJobs.beginInstall(context, id, file.release_file_id)) {
                 return@withContext stopOutcome()
             }

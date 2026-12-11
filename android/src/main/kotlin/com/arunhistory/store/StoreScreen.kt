@@ -37,8 +37,22 @@ import androidx.compose.foundation.Image
 @Composable
 fun StoreScreen(activity: MainActivity) {
     val state = activity.state
+    val access = DrivenPolicy.access(state.drivenConfig, BuildConfig.VERSION_CODE.toLong())
     val main = listOf(Screen.HOME, Screen.SEARCH, Screen.LIBRARY, Screen.SETTINGS)
     val labels = listOf("ホーム", "さがす", "ライブラリ", "設定")
+    if (access == AccessMode.REQUIRED) {
+        Column(
+            Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(state.text("update.required"))
+            Button(onClick = activity::updateSelf) { Text("更新") }
+            if (state.screen == Screen.PERMISSION) {
+                TextButton(onClick = activity::installSettings) { Text("設定を開く") }
+            }
+        }
+        return
+    }
     BackHandler(state.screen !in main) { state.screen = Screen.HOME }
     Scaffold(
         topBar = {
@@ -46,7 +60,7 @@ fun StoreScreen(activity: MainActivity) {
                 title = {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Image(painterResource(R.drawable.astore_logo), "A Store", Modifier.size(40.dp))
-                        Text(state.config?.store_name ?: "A Store")
+                        Text(state.text("home.title"))
                     }
                 },
                 actions = {
@@ -62,6 +76,7 @@ fun StoreScreen(activity: MainActivity) {
                 main.forEachIndexed { i, screen ->
                     NavigationBarItem(
                         selected = state.screen == screen,
+                        enabled = access != AccessMode.MAINTENANCE || screen in listOf(Screen.LIBRARY, Screen.SETTINGS),
                         onClick = {
                             state.screen = screen
                             if (screen == Screen.SEARCH) activity.search()
@@ -87,13 +102,12 @@ fun StoreScreen(activity: MainActivity) {
         ) {
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (state.error.isNotEmpty()) Text(state.error, color = MaterialTheme.colorScheme.error)
-            if (state.selfUpdate != null) {
-                Card {
-                    Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("新しい版があります", Modifier.weight(1f))
-                        Button(onClick = activity::updateSelf) { Text("更新") }
-                    }
-                }
+            if (access == AccessMode.MAINTENANCE) {
+                Text(state.drivenConfig.maintenance.message)
+                if (state.screen !in listOf(Screen.LIBRARY, Screen.SETTINGS)) return@Column
+            }
+            if (state.screen == Screen.HOME && state.selfUpdate != null) {
+                Text(state.text("update.available"))
             }
             when (state.screen) {
                 Screen.HOME -> HomeScreen(activity)

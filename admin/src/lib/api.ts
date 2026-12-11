@@ -5,6 +5,7 @@ export class AdminError extends Error {
     public status: number,
     public code: string,
     message: string,
+    public fields: Record<string, string> = {},
   ) {
     super(message);
   }
@@ -45,7 +46,12 @@ export async function api<T>(
   });
   if (!res.ok) {
     const data = (await res.json().catch(() => null)) as ErrorBody | null;
-    throw new AdminError(res.status, data?.error?.code ?? '', data?.error?.message ?? '通信エラー');
+    throw new AdminError(
+      res.status,
+      data?.error?.code ?? '',
+      data?.error?.message ?? '通信エラー',
+      data?.error?.fields ?? {},
+    );
   }
   const text = await res.text();
   return (text ? JSON.parse(text) : undefined) as T;

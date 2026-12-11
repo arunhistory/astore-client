@@ -1,34 +1,82 @@
 <script lang="ts">
-  import FeatureHero from '$lib/ui/FeatureHero.svelte';
+  import { onMount } from 'svelte';
+  import { request } from '$lib/session';
+  import {
+    visibleSections,
+    announcement,
+    displayConfig,
+    text,
+    moreHref,
+    type Home,
+  } from '$lib/driven';
   import AppCardV from '$lib/ui/AppCardV.svelte';
-  import AppRow from '$lib/ui/AppRow.svelte';
-  import SectionHeader from '$lib/ui/SectionHeader.svelte';
   import InfoBanner from '$lib/ui/InfoBanner.svelte';
+  import type { AppSummary, Notice } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
+  let refreshed: Home | null = null;
+  $: home = refreshed ?? data.home;
+  $: banner = announcement($displayConfig, location.origin);
+  onMount(() => {
+    const timer = setInterval(async () => {
+      try {
+        refreshed = await request<Home>('/v1/app/home?platform=pc');
+      } catch {
+        // 一時的な通信失敗では前回表示を残す。
+      }
+    }, 60_000);
+    return () => clearInterval(timer);
+  });
 </script>
 
-{#if data.catalog.featured[0]}
-  <FeatureHero app={data.catalog.featured[0]} genres={data.navGenres} />
-{:else}<h1>A Store</h1>{/if}
-<SectionHeader title="ある〜んのおすすめ" href="/apps" />
-<div class="card-strip">
-  {#each data.catalog.featured.slice(1) as app (app.slug)}
-    <AppCardV {app} />
-  {:else}<p>おすすめはありません。</p>{/each}
-</div>
-<SectionHeader title="新着" href="/apps?sort=new" />
-<div class="card-strip">
-  {#each data.catalog.new_arrivals as app (app.slug)}<AppCardV {app} />{/each}
-</div>
-<SectionHeader title="人気ランキング" href="/apps?sort=popular" />
-<section>
-  {#each data.popular.items.slice(0, 5) as app, index (app.slug)}
-    <AppRow {app} genres={data.navGenres} rank={index + 1} owned={data.owned.includes(app.slug)} />
-  {/each}
-</section>
-{#if data.notices.items[0]}
-  <InfoBanner kind="notice" title="お知らせ">
-    <a href={'/notices/' + data.notices.items[0].id}>{data.notices.items[0].title}</a>
+<h1>{text($displayConfig, 'home.title', 'A Store')}</h1>
+{#if banner}
+  <InfoBanner kind={banner.level === 'warn' ? 'notice' : 'info'}>
+    <a href={banner.url}>{banner.text}</a>
   </InfoBanner>
 {/if}
+{#each visibleSections(home) as section (section.id)}
+  {@const href = moreHref(section.more)}
+  <section data-kind={section.kind}>
+    {#if section.title}<h2>{section.title}</h2>{/if}
+    {#if href}<a {href}>すべて見る</a>{/if}
+    {#if section.kind === 'banner'}
+      {#each (section.items as (AppSummary & { image_url?: string })[]).slice(0, 1) as app (app.slug)}
+        <a class="driven-banner" href={'/apps/' + app.slug}>
+          {#if app.image_url || app.icon_url}
+            <img src={app.image_url || app.icon_url || undefined} alt={app.name} />
+          {/if}
+          <strong>{app.name}</strong>
+          <span>{section.caption ?? ''}</span>
+        </a>
+      {/each}
+    {:else if section.kind === 'notice'}
+      {#each section.items as item ((item as Notice).id)}
+        {@const notice = item as Notice}
+        <InfoBanner kind="notice"><a href={'/notices/' + notice.id}>{notice.title}</a></InfoBanner>
+      {/each}
+    {:else}
+      <div class="card-strip">
+        {#each section.items as item ((item as AppSummary).slug)}
+          <AppCardV app={item as AppSummary} />
+        {/each}
+      </div>
+    {/if}
+  </section>
+{/each}
+
+<style>
+  .driven-banner {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+    background: var(--c-primary-soft);
+    border-radius: 18px;
+    color: var(--c-ink);
+  }
+  .driven-banner img {
+    width: 100%;
+    max-height: 280px;
+    object-fit: contain;
+  }
+</style>

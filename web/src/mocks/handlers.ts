@@ -6,7 +6,10 @@ import { supportHandlers } from './support';
 
 import { configHandlers } from './config';
 
+import { drivenHandlers } from './driven';
+
 export const handlers = [
+  ...drivenHandlers,
   ...configHandlers,
   ...storeAppHandlers,
   ...authHandlers,

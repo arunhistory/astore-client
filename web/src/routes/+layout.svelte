@@ -1,5 +1,18 @@
 <script lang="ts">
   import '../style.css';
+  import { onMount } from 'svelte';
+  import { request } from '$lib/session';
+  import { displayConfig, maintenance, type DisplayConfig } from '$lib/driven';
+  onMount(() => {
+    const timer = setInterval(async () => {
+      try {
+        displayConfig.set(await request<DisplayConfig>('/v1/app/config'));
+      } catch {
+        // 保存済みの表示を維持する。
+      }
+    }, 60_000);
+    return () => clearInterval(timer);
+  });
   import { beforeNavigate, goto } from '$app/navigation';
   import { mobileRedirect } from '$lib/store-app';
   import { notice } from '$lib/session';
@@ -20,6 +33,9 @@
   });
 </script>
 
+{#if maintenance($displayConfig) !== null}
+  <div class="info-banner notice" role="status">{maintenance($displayConfig)}</div>
+{/if}
 {#if data.device === 'pc'}
   <TopBar genres={data.navGenres} />
 {:else}

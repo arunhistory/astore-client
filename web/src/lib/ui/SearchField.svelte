@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { displayConfig, text } from '$lib/driven';
   import Icon from './Icon.svelte';
   import { page } from '$app/stores';
   export let value = '';
@@ -13,5 +14,10 @@
     {/each}
   {/if}
   <button type="submit" aria-label="検索"><Icon name="search" /></button>
-  <input name="q" aria-label="アプリやゲームを検索" placeholder="アプリやゲームを検索" {value} />
+  <input
+    name="q"
+    aria-label="アプリやゲームを検索"
+    placeholder={text($displayConfig, 'search.placeholder', 'アプリやゲームを検索')}
+    {value}
+  />
 </form>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { displayConfig, text } from '$lib/driven';
   import { publicConfig } from '$lib/features';
   import { goto } from '$app/navigation';
   import { navigateAuth } from '$lib/navigation';
@@ -30,7 +31,7 @@
 
 <section class="auth-card">
   <img src="/brand/astore-logo.svg" alt="A Store" />
-  <h1>ログイン</h1>
+  <h1>{text($displayConfig, 'login.lead', 'ログイン')}</h1>
   {#if error}<p role="alert" class="error">{error}</p>{/if}
   {#if $page.url.searchParams.get('error') === 'email_exists'}<p role="alert">
       既存アカウントでログインしてください。

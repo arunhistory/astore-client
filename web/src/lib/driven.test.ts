@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { announcement, defaults, maintenance, moreHref, visibleSections, type Home } from './driven';
+import {
+  announcement,
+  defaults,
+  maintenance,
+  moreHref,
+  visibleSections,
+  type Home,
+} from './driven';
 
 describe('WP4G', () => {
   const section = (id: string, kind: string) => ({ id, kind, title: id, items: [] });

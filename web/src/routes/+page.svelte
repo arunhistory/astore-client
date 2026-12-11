@@ -1,7 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { request } from '$lib/session';
-  import { visibleSections, announcement, displayConfig, text, moreHref, type Home } from '$lib/driven';
+  import {
+    visibleSections,
+    announcement,
+    displayConfig,
+    text,
+    moreHref,
+    type Home,
+  } from '$lib/driven';
   import AppCardV from '$lib/ui/AppCardV.svelte';
   import InfoBanner from '$lib/ui/InfoBanner.svelte';
   import type { AppSummary, Notice } from '$lib/types';
@@ -32,7 +39,7 @@
   {@const href = moreHref(section.more)}
   <section data-kind={section.kind}>
     {#if section.title}<h2>{section.title}</h2>{/if}
-    {#if href}<a href={href}>すべて見る</a>{/if}
+    {#if href}<a {href}>すべて見る</a>{/if}
     {#if section.kind === 'banner'}
       {#each (section.items as (AppSummary & { image_url?: string })[]).slice(0, 1) as app (app.slug)}
         <a class="driven-banner" href={'/apps/' + app.slug}>

@@ -36,7 +36,10 @@
     {#each [['', '全価格'], ['free', '無料'], ['paid', '有料']] as [id, label] (id)}
       <Chip href={filter('price', id)} selected={(data.query.price ?? '') === id}>{label}</Chip>
     {/each}
-    <Chip href={filter('sort', 'new')} selected={data.query.list !== 'featured' && (data.query.sort ?? 'new') === 'new'}>新着</Chip>
+    <Chip
+      href={filter('sort', 'new')}
+      selected={data.query.list !== 'featured' && (data.query.sort ?? 'new') === 'new'}>新着</Chip
+    >
     <Chip href={filter('sort', 'popular')} selected={data.query.sort === 'popular'}>人気</Chip>
   </ChipRow>
 </section>

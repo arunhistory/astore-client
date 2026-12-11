@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { publicConfig, mailUnavailable } from '$lib/features';
   import { dateLabel, timeLabel } from '$lib/format';
   import Icon from '$lib/ui/Icon.svelte';
   import { goto } from '$app/navigation';
@@ -38,6 +39,7 @@
   async function reauth() {
     if ($me?.reauth_valid_until && Date.parse($me.reauth_valid_until) > Date.now()) return;
     if (!$me?.has_password) {
+      if (!$publicConfig.google_login_enabled) throw Error('Googleログインは現在利用できません');
       await navigateAuth('/v1/auth/google/start?reauth=1&return_to=/account');
       throw Error('Google再認証に移動します');
     }
@@ -72,17 +74,19 @@
     </div>
   </section>
   {#if !$me.email_verified}
-    <button
-      disabled={busy}
-      on:click={() =>
-        run(async () => {
-          const result = await request<{ next_allowed_at: string }>(
-            '/v1/auth/resend-verification',
-            json('POST'),
-          );
-          message = '確認メール再送：次回 ' + timeLabel(result.next_allowed_at);
-        })}>確認メール再送</button
-    >
+    {#if $publicConfig.mail_enabled}
+      <button
+        disabled={busy}
+        on:click={() =>
+          run(async () => {
+            const result = await request<{ next_allowed_at: string }>(
+              '/v1/auth/resend-verification',
+              json('POST'),
+            );
+            message = '確認メール再送：次回 ' + timeLabel(result.next_allowed_at);
+          })}>確認メール再送</button
+      >
+    {:else}<p role="status">{mailUnavailable}</p>{/if}
   {/if}
   <form
     on:submit|preventDefault={() =>
@@ -138,20 +142,22 @@
     {#if $me.has_password}<label
         >再認証パスワード<input type="password" bind:value={password} /></label
       >
-    {:else}<button
+    {:else if $publicConfig.google_login_enabled}<button
         on:click={() => navigateAuth('/v1/auth/google/start?reauth=1&return_to=/account')}
         >Google再認証</button
       >{/if}
-    {#if $me.pending_email}<p role="status">確認待ち：{$me.pending_email}</p>{/if}
-    <label>新メール<input type="email" bind:value={newEmail} /></label>
-    <button
-      disabled={busy}
-      on:click={() =>
-        run(async () => {
-          if (!validEmail(newEmail)) throw Error('メールを確認してください');
-          await update('/v1/me/email', { new_email: newEmail });
-        })}>メール変更</button
-    >
+    {#if $publicConfig.mail_enabled}
+      {#if $me.pending_email}<p role="status">確認待ち：{$me.pending_email}</p>{/if}
+      <label>新メール<input type="email" bind:value={newEmail} /></label>
+      <button
+        disabled={busy}
+        on:click={() =>
+          run(async () => {
+            if (!validEmail(newEmail)) throw Error('メールを確認してください');
+            await update('/v1/me/email', { new_email: newEmail });
+          })}>メール変更</button
+      >
+    {:else}<p>{mailUnavailable}</p>{/if}
     <label>新パスワード<input type="password" bind:value={newPassword} /></label>
     <button
       disabled={busy}
@@ -174,7 +180,7 @@
             await refreshMe();
           })}>連携解除</button
       >
-    {:else}<button
+    {:else if $publicConfig.google_login_enabled}<button
         disabled={busy}
         on:click={() =>
           run(async () => {

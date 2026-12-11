@@ -83,6 +83,7 @@ export function legalLabel(kind: string) {
         tokushoho: '特商法表記',
         refund: '返金規定',
         license: 'ライセンス規約',
+        guidelines: '利用ガイドライン',
       } as Record<string, string>
     )[kind] ?? kind
   );

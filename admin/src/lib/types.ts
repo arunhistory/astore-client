@@ -121,7 +121,7 @@ export interface Notice {
   published_at: Time;
 }
 
-export type LegalKind = 'terms' | 'privacy' | 'tokushoho' | 'refund' | 'license';
+export type LegalKind = 'terms' | 'privacy' | 'tokushoho' | 'refund' | 'license' | 'guidelines';
 export interface LegalDoc {
   document_id: UUID;
   kind: LegalKind;
@@ -151,7 +151,7 @@ export interface TicketView {
   number: number;
   category: string;
   subject: string;
-  status: 'open' | 'waiting' | 'closed';
+  status: 'open' | 'waiting' | 'resolved' | 'closed';
   messages: Array<{ author: 'user' | 'admin' | 'system'; body: string; created_at: Time }>;
 }
 
@@ -319,7 +319,7 @@ export interface AdminTicketSummary {
   number: number;
   category: string;
   priority: 'low' | 'normal' | 'high';
-  status: 'open' | 'waiting' | 'closed';
+  status: 'open' | 'waiting' | 'resolved' | 'closed';
   subject: string;
   email: string;
   app_slug: string | null;

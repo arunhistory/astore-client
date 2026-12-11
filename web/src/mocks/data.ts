@@ -199,7 +199,7 @@ export async function detail(owned: boolean, index = 0): Promise<AppDetail> {
   };
 }
 export const legal: LegalDoc[] = (
-  ['terms', 'privacy', 'tokushoho', 'refund', 'license'] as const
+  ['terms', 'privacy', 'tokushoho', 'refund', 'license', 'guidelines'] as const
 ).map((kind, i) => ({
   document_id: id(10 + i),
   kind,
@@ -270,7 +270,10 @@ export async function readState(): Promise<State> {
     return state;
   }
   const state: State = {
-    user: { ...newUser('library@example.test', 'ライブラリ試験'), email_verified: true },
+    user: {
+      ...newUser('library@example.test', 'ライブラリ試験'),
+      email_verified: sessionStorage.getItem('astore-preview-ip-mode') !== 'true',
+    },
     passwordHash: await sha256('fixture-only-pass'),
     logged: false,
     owned: true,

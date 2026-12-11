@@ -206,6 +206,8 @@ export type MockImport = {
 };
 
 export type State = {
+  github?: import('../lib/github').GitHubStatus;
+  adminDevices?: import('../lib/adminDevices').AdminDevice[];
   session: AdminSession;
   apps: AdminApp[];
   releases: AdminRelease[];

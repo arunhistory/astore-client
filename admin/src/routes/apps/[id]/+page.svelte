@@ -7,6 +7,7 @@
   import type { PageData } from './$types';
   export let data: PageData;
   let app = data.result;
+  const originalRepo = data.result.github_repo;
   let certPlatform: Platform = 'android';
   let certHash = '';
   let certNote = '';
@@ -85,7 +86,18 @@
         <option value={status}>{status}</option>{/each}</select
     ></label
   >
-  <label>GitHubリポジトリ<input bind:value={app.github_repo} /></label>
+  <label
+    >GitHubリポジトリ
+    <select bind:value={app.github_repo}>
+      <option value={null}>未選択</option>
+      {#if originalRepo && !data.github.repos.some((r) => r.full_name === originalRepo)}
+        <option value={originalRepo} disabled>{originalRepo}（未導入）</option>
+      {/if}
+      {#each data.github.repos as repo (repo.full_name)}
+        <option value={repo.full_name}>{repo.full_name}</option>
+      {/each}
+    </select>
+  </label>
   <label><input type="checkbox" bind:checked={app.auto_import} />自動取込</label>
   <label>Androidパッケージ<input bind:value={app.android_package} /></label>
   <label>特集順位<input type="number" bind:value={app.featured_rank} /></label>

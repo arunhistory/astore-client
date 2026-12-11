@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { readState, save, newUser, sha256, legal, time, id, now } from './data';
 import { guard, error } from './http';
+import { featureError } from './config';
 import { validEmail, validName, validPassword, safeReturn } from '../lib/model';
 import type { Me, SignupReq } from '../lib/types';
 
@@ -19,7 +20,7 @@ function reauth(state: State) {
 }
 function wrap(fn: (state: State, context: Context) => Promise<Response> | Response) {
   return async (ctx: Context) => {
-    const denied = guard(ctx.request);
+    const denied = guard(ctx.request) ?? featureError(ctx.request);
     if (denied) return denied;
     const state = await readState();
     const result = await fn(state, ctx);
@@ -342,7 +343,7 @@ export const authHandlers = [
     ),
   ),
   http.delete('/v1/me/sessions/:id', async ({ request, params }) => {
-    const denied = guard(request);
+    const denied = guard(request) ?? featureError(request);
     if (denied) return denied;
     const state = await readState();
     const blocked = auth(state);

@@ -6,8 +6,8 @@
   export let data: PageData;
   let ticket = data.result;
   let body = '';
-  let replyStatus: '' | 'waiting' | 'closed' = '';
-  let status: 'open' | 'waiting' | 'closed' = ticket.status;
+  let replyStatus: '' | 'waiting' | 'resolved' | 'closed' = '';
+  let status: 'open' | 'waiting' | 'resolved' | 'closed' = ticket.status;
   let priority = ticket.priority;
   let category = ticket.category;
   let slug = '';
@@ -56,11 +56,14 @@
   <label
     >返信後の状態<select bind:value={replyStatus}
       ><option value="">変更しない</option><option value="waiting">返信待ち</option><option
-        value="closed">終了</option
-      ></select
+        value="resolved">解決済み</option
+      ><option value="closed">終了</option></select
     ></label
   >
-  <button disabled={busy || !body.trim()}>返信</button>
+  <button
+    disabled={busy || !body.trim() || ticket.status === 'closed' || ticket.status === 'resolved'}
+    >返信</button
+  >
 </form>
 <form
   on:submit|preventDefault={() =>
@@ -70,7 +73,7 @@
 >
   <label
     >状態<select bind:value={status}
-      >{#each ['open', 'waiting', 'closed'] as value (value)}
+      >{#each ['open', 'waiting', 'resolved', 'closed'] as value (value)}
         <option {value}>{value}</option>{/each}</select
     ></label
   >

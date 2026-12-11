@@ -4,9 +4,11 @@ export const adminLinks = [
   { href: '/admin/users', label: 'アカウント', icon: 'account' },
   { href: '/admin/tickets', label: '問い合わせ', icon: 'info' },
   { href: '/admin/notices', label: 'お知らせ', icon: 'bell' },
+  { href: '/admin/devices', label: '管理端末', icon: 'account' },
   { href: '/admin/security', label: 'セキュリティ', icon: 'info' },
   { href: '/admin/audit', label: '監査', icon: 'library' },
   { href: '/admin/server', label: 'サーバー状態', icon: 'windows' },
+  { href: '/admin/github', label: 'GitHub 連携', icon: 'info' },
   { href: '/admin/legal', label: '規約', icon: 'library' },
 ];
 export function navActive(path: string, href: string) {

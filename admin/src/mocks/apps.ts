@@ -42,6 +42,12 @@ export const appHandlers = [
     if (b.slug && state.apps.some((a) => a.id !== row.id && a.slug === b.slug))
       return error(409, 'slug_taken', 'Slugは使用済みです');
     if (b.genre !== undefined && !validGenre(b.genre)) return invalid();
+    if (
+      b.github_repo &&
+      b.github_repo !== row.github_repo &&
+      !state.github?.repos.some((r) => r.full_name === b.github_repo)
+    )
+      return invalid();
     Object.assign(row, b, { updated_at: now() });
     audit(state, 'app_update', row.id);
     return HttpResponse.json(row);

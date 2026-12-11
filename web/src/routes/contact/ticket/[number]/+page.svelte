@@ -44,7 +44,7 @@
   </article>
 {/each}
 {#if error}<p role="alert">{error}</p>{/if}
-{#if ticket.status !== 'closed'}
+{#if ticket.status !== 'closed' && ticket.status !== 'resolved'}
   <form on:submit|preventDefault={send}>
     <label>追記<textarea bind:value={body} required maxlength="4000"></textarea></label>
     <button disabled={busy}>追記する</button>

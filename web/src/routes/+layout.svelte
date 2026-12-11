@@ -40,6 +40,7 @@
   <a href="/legal/tokushoho">特商法表記</a>
   <a href="/legal/refund">返金規定</a>
   <a href="/legal/license">ライセンス規約</a>
+  <a href="/legal/guidelines">利用ガイドライン</a>
   {#if import.meta.env.MODE === 'mock'}<small class="mock-note">確認用の模擬データです。</small
     >{/if}
 </footer>

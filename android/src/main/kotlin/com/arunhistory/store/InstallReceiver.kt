@@ -8,6 +8,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.util.UUID
 
 class InstallReceiver : BroadcastReceiver() {
     @Suppress("DEPRECATION")
@@ -16,7 +20,10 @@ class InstallReceiver : BroadcastReceiver() {
             PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE,
         )
         val release = intent.getStringExtra("release") ?: return
-        val file = runCatching { DownloadJobs.file(context, release) }.getOrNull() ?: return
+        val job = runCatching { UUID.fromString(intent.getStringExtra("job")) }.getOrNull()
+            ?: return
+        val owner = DownloadJobs.prefs(context).getString("install-owner:$release", null)
+        if (owner != job.toString()) return
         val manager = context.getSystemService(NotificationManager::class.java)
         val id = release.hashCode()
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
@@ -49,12 +56,22 @@ class InstallReceiver : BroadcastReceiver() {
             )
             return
         }
-        file.delete()
         val text = if (status == PackageInstaller.STATUS_SUCCESS) {
             "インストール完了"
         } else {
             "インストールに失敗しました（$status）"
         }
-        manager.notify(id, DownloadJobs.notification(context, text, "A Store"))
+        DownloadJobs.finishInstall(context, job, release, text)
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val app = context.applicationContext as StoreApplication
+                if (app.vault.setting("notifications", true)) {
+                    manager.notify(id, DownloadJobs.notification(context, text, "A Store"))
+                }
+            } finally {
+                pending.finish()
+            }
+        }
     }
 }

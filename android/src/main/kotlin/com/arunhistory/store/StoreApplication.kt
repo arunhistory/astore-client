@@ -19,6 +19,7 @@ class StoreApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        DownloadJobs.notification(this, "A Store", "ダウンロード")
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.UNMETERED)
             .setRequiresCharging(true)

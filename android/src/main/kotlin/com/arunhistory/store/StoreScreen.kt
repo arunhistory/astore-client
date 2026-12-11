@@ -8,6 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -19,7 +21,12 @@ fun StoreScreen(activity: MainActivity) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(state.config?.store_name ?: "A Store") },
+                title = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Image(painterResource(R.drawable.astore_logo), "A Store", Modifier.size(40.dp))
+                        Text(state.config?.store_name ?: "A Store")
+                    }
+                },
                 actions = {
                     TextButton(onClick = { activity.openWeb("/notices") }) { Text("お知らせ") }
                     if (state.me == null) {

@@ -46,7 +46,7 @@ jobs:
           trap 'rm -f "$ASTORE_KEYSTORE"' EXIT
           printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > "$ASTORE_KEYSTORE"
           chmod 600 "$ASTORE_KEYSTORE"
-          gradle test ktlintCheck assembleRelease -PversionName="$VERSION" -PversionCode="$VERSION_CODE"
+          ./gradlew test ktlintCheck assembleRelease -PversionName="$VERSION" -PversionCode="$VERSION_CODE"
           cp build/outputs/apk/release/*-release.apk "$RUNNER_TEMP/astore-store-v$VERSION.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$RUNNER_TEMP/astore-store-v$VERSION.apk"
       - name: Release
@@ -54,5 +54,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
         run: |
-          gh release create "store-v$VERSION" "$RUNNER_TEMP/astore-store-v$VERSION.apk" \
+          gh release create "v$VERSION" "$RUNNER_TEMP/astore-store-v$VERSION.apk" \
             --target "$GITHUB_SHA" --title "A Store $VERSION" --notes "Android ストアアプリ"

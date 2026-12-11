@@ -8,6 +8,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -21,7 +23,7 @@ private fun AppIcon(name: String, slug: String, url: String?) {
     Box(Modifier.size(56.dp).background(color, RoundedCornerShape(14.dp)),
         contentAlignment = Alignment.Center) {
         if (url == null) Text(name.take(1), color = Color.White)
-        else AsyncImage(model = url, contentDescription = name, modifier = Modifier.fillMaxSize())
+        else AsyncImage(model = imageUrl(url), contentDescription = name, modifier = Modifier.fillMaxSize())
     }
 }
 
@@ -126,7 +128,7 @@ fun DetailScreen(activity: MainActivity, entry: LibraryEntry) {
     ) { Text(stateText(entry.state)) }
     Row(Modifier.horizontalScroll(rememberScrollState())) {
         app.media.filter { it.kind == "screenshot" && it.platform != "windows" }.forEach {
-            AsyncImage(it.url, "スクリーンショット", Modifier.width(150.dp).height(267.dp))
+            AsyncImage(imageUrl(it.url), "スクリーンショット", Modifier.width(150.dp).height(267.dp))
         }
     }
     Text("このアプリについて", style = MaterialTheme.typography.titleMedium)
@@ -141,4 +143,12 @@ fun DetailScreen(activity: MainActivity, entry: LibraryEntry) {
     TextButton(onClick = { activity.openWeb("/help") }) { Text("ヘルプ") }
     TextButton(onClick = { activity.openWeb("/contact") }) { Text("不具合報告") }
     TextButton(onClick = { activity.openWeb("/legal/license") }) { Text("ライセンス規約") }
+}
+
+private fun imageUrl(value: String): String? {
+    return runCatching {
+        val origin = java.net.URI(STORE_ORIGIN)
+        val url = origin.resolve(value)
+        url.toString().takeIf { url.scheme == "https" && url.userInfo == null }
+    }.getOrNull()
 }

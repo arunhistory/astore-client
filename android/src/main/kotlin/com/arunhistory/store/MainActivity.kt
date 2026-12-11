@@ -21,6 +21,8 @@ class MainActivity : ComponentActivity() {
     private val app get() = application as StoreApplication
     val state = StoreUiState()
     private var pendingInstall: (() -> Unit)? = null
+    private var accountGeneration = 0
+    private var activeTasks = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,6 +54,7 @@ class MainActivity : ComponentActivity() {
 
     fun <T> task(action: () -> T, done: (T) -> Unit = {}) {
         lifecycleScope.launch {
+            activeTasks++
             state.busy = true
             state.error = ""
             try {
@@ -66,7 +69,8 @@ class MainActivity : ComponentActivity() {
             } catch (e: Exception) {
                 state.error = "処理に失敗しました。通信と設定を確認してください。"
             } finally {
-                state.busy = false
+                activeTasks--
+                state.busy = activeTasks > 0
             }
         }
     }
@@ -91,6 +95,7 @@ class MainActivity : ComponentActivity() {
     }
 
     fun refreshAccount() {
+        val generation = ++accountGeneration
         task({
             val me = if (app.vault.token() == null) null else {
                 try {
@@ -108,6 +113,7 @@ class MainActivity : ComponentActivity() {
                 app.vault.setting("auto_update", true), app.vault.setting("notifications", true),
             )
         }) {
+            if (generation != accountGeneration) return@task
             state.me = it.me
             state.library = it.library
             state.selfUpdate = it.self
@@ -235,7 +241,8 @@ class MainActivity : ComponentActivity() {
     }
 
     fun logout() {
-        task({ app.api.logout() }) {
+        accountGeneration++
+        task({ runCatching { app.api.logout() }.getOrNull() }) {
             state.me = null
             state.library = emptyList()
             state.screen = Screen.HOME
@@ -255,7 +262,7 @@ class MainActivity : ComponentActivity() {
     }
 
     fun openWeb(path: String) {
-        require(path.startsWith("/") && !path.startsWith("//"))
+        require(path.startsWith("/") && !path.startsWith("//") && !path.contains('\\'))
         CustomTabsIntent.Builder().build().launchUrl(this, Uri.parse(STORE_ORIGIN + path))
     }
 }

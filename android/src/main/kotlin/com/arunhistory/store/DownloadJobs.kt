@@ -73,6 +73,25 @@ object DownloadJobs {
         }
     }
 
+    fun discardPaused(context: Context, id: UUID) {
+        synchronized(lock) {
+            val data = prefs(context).getString("job:$id", null) ?: return
+            val job = Json.decodeFromString<JobSpec>(data)
+            val wm = WorkManager.getInstance(context)
+            val status = wm.getWorkInfoById(id).get() ?: return
+            if (!status.state.isFinished) return
+            val other = wm.getWorkInfosForUniqueWork(CHAIN).get().any {
+                it.id != id && !it.state.isFinished &&
+                    "release:" + job.file.release_file_id in it.tags
+            }
+            if (!other && !prefs(context).contains("install-owner:${job.file.release_file_id}")) {
+                file(context, job.file.release_file_id).delete()
+            }
+            prefs(context).edit().putString("command:$id", "cancel")
+                .remove("job:$id").commit()
+        }
+    }
+
     fun resume(context: Context, id: UUID): UUID? {
         val data = prefs(context).getString("job:$id", null) ?: return null
         val job = Json.decodeFromString<JobSpec>(data)
@@ -158,8 +177,17 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
             fingerprint == DownloadJobs.sessionFingerprint(context)
         val part = DownloadJobs.file(context, file.release_file_id)
         fun outcome(message: String) = Result.success(workDataOf("message" to message))
-        fun stopped() = isStopped || Thread.currentThread().isInterrupted ||
-            DownloadJobs.command(context, id).isNotEmpty() || !sameSession()
+        var lastCheck = 0L
+        var validSession = sameSession()
+        fun stopped(): Boolean {
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (now - lastCheck >= 250) {
+                validSession = sameSession()
+                lastCheck = now
+            }
+            return isStopped || Thread.currentThread().isInterrupted ||
+                DownloadJobs.command(context, id).isNotEmpty() || !validSession
+        }
         fun stopOutcome(): Result {
             val command = DownloadJobs.command(context, id)
             if (command == "cancel" || !sameSession()) {
@@ -191,7 +219,14 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 return@withContext outcome("最新版です")
             }
             var reported = 0L
-            Downloader(app.api, inspect = { Packages.inspect(context, it) }).run(
+            val token = app.vault.token()
+            if (!self && !sameSession()) return@withContext stopOutcome()
+            val jobSession = object : Session {
+                override fun token() = token
+                override fun invalidate(expected: String?) = app.vault.invalidate(expected)
+            }
+            val jobApi = StoreApi(jobSession, app.api.origin, app.api.client)
+            Downloader(jobApi, inspect = { Packages.inspect(context, it) }).run(
                 file, pkg, self, part, ::stopped,
             ) { bytes ->
                 if (bytes - reported >= 262144 || bytes == file.size_bytes) {
@@ -199,7 +234,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     setProgressAsync(workDataOf("bytes" to bytes, "size" to file.size_bytes))
                 }
             }
-            if (stopped()) return@withContext stopOutcome()
+            if (stopped() || !sameSession()) return@withContext stopOutcome()
             if (!DownloadJobs.beginInstall(context, id, file.release_file_id)) {
                 return@withContext stopOutcome()
             }
@@ -213,8 +248,11 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         } catch (e: InterruptedException) {
             stopOutcome()
         } catch (e: DownloadFailure) {
-            part.delete()
+            if (e.message == "ファイルの確認に失敗しました") part.delete()
             outcome(e.message ?: "失敗")
+        } catch (e: ApiException) {
+            if (e.code == "not_current") outcome("配信版が変わりました。詳細を開き直してください")
+            else outcome(e.message ?: "ダウンロードに失敗しました")
         } catch (_: Exception) {
             if (stopped()) stopOutcome()
             else outcome("ダウンロードまたはインストールに失敗しました")

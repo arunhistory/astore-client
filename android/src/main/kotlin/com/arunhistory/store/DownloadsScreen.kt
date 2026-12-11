@@ -43,7 +43,8 @@ fun DownloadsScreen(activity: MainActivity) {
                 val size = info.progress.getLong("size", 0)
                 val bytes = info.progress.getLong("bytes", 0)
                 if (size > 0) LinearProgressIndicator(progress = { bytes.toFloat() / size })
-                Text(installStatus ?: if (command.isNotEmpty() && !info.state.isFinished) {
+                Text(if (command == "cancel" && info.state.isFinished) "取消" else
+                    installStatus ?: if (command.isNotEmpty() && !info.state.isFinished) {
                     if (command == "pause") "一時停止中" else "取消中"
                 } else when (info.state) {
                     WorkInfo.State.RUNNING -> "進行中"
@@ -62,12 +63,19 @@ fun DownloadsScreen(activity: MainActivity) {
                             activity.task({ DownloadJobs.control(activity, info.id, "cancel") })
                         }) { Text("取消") }
                     }
-                } else if (outcome == "一時停止" || outcome.contains("失敗") ||
-                    outcome.contains("許可") || outcome.contains("容量")
+                } else if (command != "cancel" && (
+                        outcome == "一時停止" || outcome.contains("失敗") ||
+                            outcome.contains("許可") || outcome.contains("容量")
+                    )
                 ) {
-                    TextButton(onClick = {
-                        activity.task({ DownloadJobs.resume(activity, info.id) })
-                    }) { Text("再開") }
+                    Row {
+                        TextButton(onClick = {
+                            activity.task({ DownloadJobs.resume(activity, info.id) })
+                        }) { Text("再開") }
+                        TextButton(onClick = {
+                            activity.task({ DownloadJobs.discardPaused(activity, info.id) })
+                        }) { Text("取消") }
+                    }
                 }
             }
         }

@@ -2,14 +2,33 @@ package com.arunhistory.store
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -18,12 +37,19 @@ import coil.compose.AsyncImage
 
 @Composable
 private fun AppIcon(name: String, slug: String, url: String?) {
-    val colors = listOf(0xFFF5B700, 0xFFFF7A59, 0xFF39B37A, 0xFF006CFB, 0xFF7A5CFF, 0xFFE0457B)
-    val color = Color(colors[slug.sumOf { it.code } % colors.size])
-    Box(Modifier.size(56.dp).background(color, RoundedCornerShape(14.dp)),
-        contentAlignment = Alignment.Center) {
-        if (url == null) Text(name.take(1), color = Color.White)
-        else AsyncImage(model = imageUrl(url), contentDescription = name, modifier = Modifier.fillMaxSize())
+    val colors = listOf(
+        0xFFF5B700, 0xFFFF7A59, 0xFF39B37A, 0xFF006CFB, 0xFF7A5CFF, 0xFFE0457B,
+    )
+    val index = slug.sumOf { it.code } % colors.size
+    val color = Color(colors[index])
+    Box(
+        Modifier.size(56.dp).background(color, RoundedCornerShape(14.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(name.take(1), color = if (index == 0) Color(0xFF15172B) else Color.White)
+        url?.let(::imageUrl)?.let {
+            AsyncImage(model = it, contentDescription = name, modifier = Modifier.fillMaxSize())
+        }
     }
 }
 
@@ -55,9 +81,9 @@ fun HomeScreen(activity: MainActivity) {
         }
     }
     Text("ある〜んのおすすめ", style = MaterialTheme.typography.titleMedium)
-    state.featured.featured.drop(1).forEach { AppRow(activity, it) }
+    AppStrip(activity, state.featured.featured.drop(1))
     Text("新着", style = MaterialTheme.typography.titleMedium)
-    state.featured.new_arrivals.forEach { AppRow(activity, it) }
+    AppStrip(activity, state.featured.new_arrivals)
     Text("人気ランキング", style = MaterialTheme.typography.titleMedium)
     state.popular.forEachIndexed { i, app ->
         Text("${i + 1} 位")
@@ -66,6 +92,27 @@ fun HomeScreen(activity: MainActivity) {
     state.notice?.let { Card { Text(it.title, Modifier.padding(12.dp)) } }
     OutlinedButton(onClick = activity::refresh) { Text("再読み込み") }
     TextButton(onClick = { activity.openWeb("/legal/terms") }) { Text("利用規約") }
+}
+
+@Composable
+private fun AppStrip(activity: MainActivity, apps: List<AppSummary>) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        apps.forEach { item ->
+            Card(Modifier.width(144.dp).clickable { activity.detail(item.slug) }) {
+                Column(
+                    Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    AppIcon(item.name, item.slug, item.icon_url)
+                    Text(item.name, maxLines = 2)
+                    Text(if (item.is_free) "無料" else "有料")
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -78,13 +125,34 @@ fun SearchScreen(activity: MainActivity) {
     )
     Button(onClick = { activity.search() }) { Text("検索") }
     Row(Modifier.horizontalScroll(rememberScrollState())) {
-        FilterChip(state.genre == "", { state.genre = ""; activity.search() }, { Text("すべて") })
+        FilterChip(
+            state.genre == "",
+            {
+                state.genre = ""
+                activity.search()
+            },
+            { Text("すべて") },
+        )
         state.genres.forEach {
-            FilterChip(state.genre == it.id, { state.genre = it.id; activity.search() }, { Text(it.name) })
+            FilterChip(
+                state.genre == it.id,
+                {
+                    state.genre = it.id
+                    activity.search()
+                },
+                { Text(it.name) },
+            )
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(state.free, { state.free = !state.free; activity.search() }, { Text("無料") })
+        FilterChip(
+            state.free,
+            {
+                state.free = !state.free
+                activity.search()
+            },
+            { Text("無料") },
+        )
         FilterChip(state.sort == "popular", {
             state.sort = if (state.sort == "popular") "new" else "popular"
             activity.search()
@@ -111,16 +179,28 @@ fun DetailScreen(activity: MainActivity, entry: LibraryEntry) {
     val app = entry.detail
     val build = entry.build
     val file = build?.files?.firstOrNull()
-    TextButton(onClick = { activity.state.screen = Screen.HOME }) { Text("戻る") }
+    Row {
+        TextButton(onClick = { activity.state.screen = Screen.HOME }) { Text("戻る") }
+        TextButton(onClick = { activity.share(app.slug) }) { Text("共有") }
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         AppIcon(app.name, app.slug, app.icon_url)
         Column(Modifier.padding(start = 12.dp)) {
             Text(app.name, style = MaterialTheme.typography.titleLarge)
             Text("ある〜ん")
+            Text(activity.state.genres.firstOrNull { it.id == app.genre }?.name ?: app.genre)
         }
     }
-    Text("Android ／ ${app.age_rating} ／ ${build?.version_name ?: "—"}")
-    file?.let { Text("${it.size_bytes / 1_000_000.0} MB") }
+    val age = if (app.age_rating == "all") "全年齢" else "${app.age_rating}歳以上"
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        Text(file?.let { displaySize(it.size_bytes) } ?: "—")
+        Text(age)
+        Text(build?.version_name ?: "—")
+    }
+    Text("Android")
     Button(
         onClick = { activity.primary(entry) },
         enabled = entry.state !in listOf(AppState.HALTED, AppState.OTHER_SOURCE),
@@ -132,15 +212,25 @@ fun DetailScreen(activity: MainActivity, entry: LibraryEntry) {
         }
     }
     Text("このアプリについて", style = MaterialTheme.typography.titleMedium)
-    Text(app.description_md)
+    SafeMarkdown(app.description_md, activity::openWeb)
     Text("新機能", style = MaterialTheme.typography.titleMedium)
     app.changelog.filter { it.platform == "android" }.forEach {
-        Text("${it.version_name}\n${it.body}")
+        Text(it.version_name)
+        Text(displayDate(it.released_at))
+        SafeMarkdown(it.body, activity::openWeb)
     }
     Text("OS 別の情報", style = MaterialTheme.typography.titleMedium)
-    Text("Android ${build?.min_os.orEmpty()}\n${build?.permissions.orEmpty().joinToString("\n")}")
-    file?.let { Text("SHA-256: ${it.sha256}") }
-    TextButton(onClick = { activity.openWeb("/help") }) { Text("ヘルプ") }
+    var expanded by remember(app.slug) { mutableStateOf(false) }
+    Text("Android ${build?.min_os.orEmpty()}")
+    build?.updated_at?.let { Text(displayDate(it)) }
+    TextButton(onClick = { expanded = !expanded }) {
+        Text(if (expanded) "閉じる" else "権限・SHA-256を表示")
+    }
+    if (expanded) {
+        Text(build?.permissions.orEmpty().joinToString("\n"))
+        file?.let { Text("SHA-256: ${it.sha256}") }
+    }
+    TextButton(onClick = { activity.openWeb(app.help_url?.takeIf { it.startsWith("/help/") } ?: "/help") }) { Text("ヘルプ") }
     TextButton(onClick = { activity.openWeb("/contact") }) { Text("不具合報告") }
     TextButton(onClick = { activity.openWeb("/legal/license") }) { Text("ライセンス規約") }
 }
@@ -152,3 +242,14 @@ private fun imageUrl(value: String): String? {
         url.toString().takeIf { url.scheme == "https" && url.userInfo == null }
     }.getOrNull()
 }
+
+private fun displaySize(bytes: Long): String = when {
+    bytes >= 1_000_000_000 -> String.format(java.util.Locale.JAPAN, "%.1f GB", bytes / 1e9)
+    bytes < 1_000_000 -> String.format(java.util.Locale.JAPAN, "%.1f MB", bytes / 1e6)
+    else -> String.format(java.util.Locale.JAPAN, "%.0f MB", bytes / 1e6)
+}
+
+private fun displayDate(value: String): String = runCatching {
+    java.time.Instant.parse(value).atZone(java.time.ZoneId.of("Asia/Tokyo"))
+        .format(java.time.format.DateTimeFormatter.ofPattern("yyyy年M月d日"))
+}.getOrDefault("—")

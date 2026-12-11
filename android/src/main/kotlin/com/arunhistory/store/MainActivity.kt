@@ -190,6 +190,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun permissionThen(action: () -> Unit) {
+        if (Build.VERSION.SDK_INT >= 33 && state.notifications &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 10)
+        }
         if (packageManager.canRequestPackageInstalls()) action()
         else {
             pendingInstall = action
@@ -199,6 +205,15 @@ class MainActivity : ComponentActivity() {
 
     fun installSettings() {
         startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+    }
+
+    fun share(slug: String) {
+        require(slug.matches(Regex("[a-z0-9-]+")))
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "$STORE_ORIGIN/apps/$slug")
+        }
+        startActivity(Intent.createChooser(intent, "共有"))
     }
 
     fun login() {
@@ -213,6 +228,7 @@ class MainActivity : ComponentActivity() {
             state.screen = Screen.DOWNLOADS
         }
         val uri = intent?.data ?: return
+        intent.data = null
         if (uri.scheme != "astore") return
         if (uri.host == "app" && uri.pathSegments.size == 1 &&
             uri.query == null && uri.fragment == null
@@ -242,6 +258,8 @@ class MainActivity : ComponentActivity() {
 
     fun logout() {
         accountGeneration++
+        state.detail = null
+        pendingInstall = null
         task({ runCatching { app.api.logout() }.getOrNull() }) {
             state.me = null
             state.library = emptyList()

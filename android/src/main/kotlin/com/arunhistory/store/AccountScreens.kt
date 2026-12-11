@@ -67,6 +67,7 @@ fun SettingsScreen(activity: MainActivity) {
     }
     Text("ストアアプリ ${BuildConfig.VERSION_NAME}")
     Text("All Rights Reserved")
+    TextButton(onClick = { activity.openWeb("/legal/license") }) { Text("ライセンス表示") }
     if (state.me != null) Button(onClick = activity::logout) { Text("ログアウト") }
 }
 

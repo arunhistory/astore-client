@@ -21,6 +21,15 @@ class DrivenTest {
     fun wp9_u32() {
         val home = DrivenHome("v", listOf(section("c", "apps"), section("a", "new"), section("b", "banner")))
         assertEquals(listOf("c", "a", "b"), DrivenPolicy.sections(home).map { it.id })
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        val decoded = json.decodeFromString<HomeSection>(
+            """{"id":"d","kind":"ranking","title":"人気","more":{"list":"apps","sort":"popular","genre":"game"}}""",
+        )
+        assertEquals(HomeMore("apps", "popular", "game"), decoded.more)
+        assertEquals(mapOf("sort" to "popular", "genre" to "game"), decoded.more?.query())
+        assertNull(section("a", "banner").more)
+        assertTrue(HomeMore("featured").valid())
+        assertFalse(HomeMore("video").valid())
     }
 
     @Test

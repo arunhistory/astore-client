@@ -26,6 +26,7 @@ class MainActivity : ComponentActivity() {
     private var pendingInstall: (() -> Unit)? = null
     private var accountGeneration = 0
     private var activeTasks = 0
+    private var searchGeneration = 0
     private var lastDriven = -60_000L
     private var askedUpdateNotification = false
     private var drivenReady = false
@@ -126,21 +127,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    fun sectionSearch(section: HomeSection) {
+    fun sectionSearch(more: HomeMore) {
+        if (!more.valid()) return
         state.query = ""
-        state.genre = ""
-        state.sort = if (section.kind == "ranking" || section.kind == "genre") "popular" else "new"
+        state.genre = more.genre.orEmpty()
+        state.sort = more.sort.orEmpty()
         state.free = false
+        state.featuredOnly = more.list == "featured"
+        state.results = emptyList()
+        state.cursor = null
         state.screen = Screen.SEARCH
-        if (section.kind == "genre") {
-            state.genre = DrivenPolicy.apps(section).firstOrNull()?.genre.orEmpty()
-        }
-        if (section.kind == "apps" || section.kind == "featured") {
-            state.results = DrivenPolicy.apps(section)
-            state.cursor = null
-        } else {
-            search()
-        }
+        search(resetFeatured = false)
     }
 
     fun refreshAccount() {
@@ -179,12 +176,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    fun search(more: Boolean = false) {
-        val query = mutableMapOf("q" to state.query, "sort" to state.sort)
+    fun search(more: Boolean = false, resetFeatured: Boolean = true) {
+        if (resetFeatured) state.featuredOnly = false
+        val featured = state.featuredOnly
+        val query = mutableMapOf<String, String>()
+        if (state.query.isNotEmpty()) query["q"] = state.query
+        if (state.sort.isNotEmpty()) query["sort"] = state.sort
         if (state.genre.isNotEmpty()) query["genre"] = state.genre
         if (state.free) query["price"] = "free"
         if (more) state.cursor?.let { query["cursor"] = it }
-        task({ app.api.apps(query) }) {
+        val generation = ++searchGeneration
+        task({
+            if (featured) app.api.homeMore(HomeMore("featured")) else app.api.apps(query)
+        }) {
+            if (generation != searchGeneration) return@task
             state.results = if (more) state.results + it.items else it.items
             state.cursor = it.next_cursor
         }
@@ -383,6 +388,7 @@ class StoreUiState {
     var genre by mutableStateOf("")
     var free by mutableStateOf(false)
     var sort by mutableStateOf("new")
+    var featuredOnly by mutableStateOf(false)
     var detail by mutableStateOf<LibraryEntry?>(null)
     var me by mutableStateOf<Me?>(null)
     var library by mutableStateOf<List<LibraryEntry>>(emptyList())

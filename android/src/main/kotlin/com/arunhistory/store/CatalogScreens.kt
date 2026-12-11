@@ -101,7 +101,11 @@ fun HomeScreen(activity: MainActivity) {
             }
             else -> {
                 AppStrip(activity, DrivenPolicy.apps(section))
-                TextButton(onClick = { activity.sectionSearch(section) }) { Text("すべて見る") }
+                section.more?.takeIf { it.valid() }?.let { more ->
+                    TextButton(onClick = { activity.sectionSearch(more) }) {
+                        Text("すべて見る")
+                    }
+                }
             }
         }
     }
@@ -131,6 +135,7 @@ private fun AppStrip(activity: MainActivity, apps: List<AppSummary>) {
 @Composable
 fun SearchScreen(activity: MainActivity) {
     val state = activity.state
+    if (state.featuredOnly) Text("特集", style = MaterialTheme.typography.titleMedium)
     OutlinedTextField(
         state.query, { state.query = it },
         label = { Text(state.text("search.placeholder")) }, singleLine = true,

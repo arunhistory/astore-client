@@ -6,13 +6,31 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
 
 @Serializable
+data class HomeMore(
+    val list: String,
+    val sort: String? = null,
+    val genre: String? = null,
+) {
+    fun valid(): Boolean = when (list) {
+        "featured" -> sort == null && genre == null
+        "apps" -> sort == "popular" || sort == "new"
+        else -> false
+    }
+
+    fun query(): Map<String, String> = buildMap {
+        sort?.let { put("sort", it) }
+        genre?.let { put("genre", it) }
+    }
+}
+
+@Serializable
 data class HomeSection(
     val id: String,
     val kind: String,
     val title: String,
     val caption: String? = null,
     val items: List<JsonObject> = emptyList(),
-    val params: JsonObject? = null,
+    val more: HomeMore? = null,
 )
 
 @Serializable

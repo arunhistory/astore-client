@@ -81,7 +81,7 @@ fun StoreScreen(activity: MainActivity) {
                         enabled = access != AccessMode.MAINTENANCE || screen in listOf(Screen.LIBRARY, Screen.SETTINGS),
                         onClick = {
                             state.screen = screen
-                            if (screen == Screen.SEARCH) activity.search()
+                            if (screen == Screen.SEARCH) activity.search(resetFeatured = false)
                             if (screen == Screen.LIBRARY) activity.refreshAccount()
                         },
                         icon = {

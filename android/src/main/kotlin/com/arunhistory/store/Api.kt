@@ -84,6 +84,12 @@ class StoreApi(
     fun apps(query: Map<String, String> = emptyMap()): Page<AppSummary> =
         get("/v1/apps", query + ("os" to "android"))
 
+    fun homeMore(more: HomeMore): Page<AppSummary> {
+        require(more.valid())
+        return if (more.list == "featured") Page(featured().featured)
+        else apps(more.query())
+    }
+
     fun featured(): Featured {
         val data = get<Featured>("/v1/apps/featured", mapOf("os" to "android"))
         return Featured(

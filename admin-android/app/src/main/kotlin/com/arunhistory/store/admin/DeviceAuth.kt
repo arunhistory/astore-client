@@ -73,13 +73,14 @@ internal class DeviceAuth(
         resume()
     }
 
-    fun resume() {
-        if (!active()) return
-        val ok = pending ?: return
+    fun resume(): Boolean {
+        if (!active()) return false
+        val ok = pending ?: return false
         pending = null
         val items = callbacks
         callbacks = mutableListOf()
         items.forEach { it(ok && fresh()) }
+        return true
     }
 
     fun reset() {

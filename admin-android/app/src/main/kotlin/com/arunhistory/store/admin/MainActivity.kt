@@ -77,12 +77,12 @@ class MainActivity : Activity() {
             lock()
         }
         backgroundAt = null
-        auth.resume()
+        val completedAuth = auth.resume()
         val next = pending
         pending = null
         if (next != null) {
             next()
-        } else if (!busy && !auth.inProgress) {
+        } else if (!completedAuth && !busy && !auth.inProgress) {
             begin()
         }
     }
@@ -195,7 +195,7 @@ class MainActivity : Activity() {
             showWeb()
         } else {
             auth.unlock { ok ->
-                if (ok) showWeb() else fail("管理端末の本人確認が必要です")
+                if (ok) openRegistered() else fail("管理端末の本人確認が必要です")
             }
         }
     }
@@ -245,7 +245,7 @@ class MainActivity : Activity() {
                 shell.destroy()
                 WebView.clearClientCertPreferences {
                     if (active && !destroyed && auth.fresh()) {
-                        showWeb()
+                        openRegistered()
                     } else if (!destroyed) {
                         pending = { inspectCertificate() }
                     }
@@ -256,9 +256,30 @@ class MainActivity : Activity() {
                 if (status == 403) {
                     fail("端末の失効・期限を確認してください。管理画面を開けません")
                 } else {
-                    fail("証明書を更新できません。既存証明書は保存されています")
+                    openRegistered("証明書の更新に失敗しました。期限内の旧証明書で接続します")
                 }
             }
+        }
+    }
+
+    // 失効済みの証明書で静的Web画面だけが開くことを防ぐ。
+    private fun openRegistered(notice: String? = null) {
+        if (!active || destroyed) return
+        if (!auth.fresh()) {
+            auth.unlock { ok ->
+                if (ok) openRegistered(notice) else fail("本人確認が必要です")
+            }
+            return
+        }
+        work("管理端末の登録状態を確認しています", { api.authorized() }) { result ->
+            if (!result.getOrDefault(false)) {
+                fail("管理端末の接続を確認できません。失効・期限・通信状態を確認してください")
+                return@work
+            }
+            if (notice != null) {
+                android.widget.Toast.makeText(this, notice, android.widget.Toast.LENGTH_LONG).show()
+            }
+            showWeb()
         }
     }
 
@@ -267,7 +288,7 @@ class MainActivity : Activity() {
         if (shell.webView == null) {
             if (!auth.fresh()) {
                 auth.unlock { ok ->
-                    if (ok) showWeb() else fail("本人確認が必要です")
+                    if (ok) openRegistered() else fail("本人確認が必要です")
                 }
                 return
             }
@@ -286,6 +307,7 @@ class MainActivity : Activity() {
         if (destroyed) return
         rememberRoute()
         shell.destroy()
+        WebView.clearClientCertPreferences(null)
         registrationVisible = false
         panel.message(message, ::begin)
         panel.visibility = View.VISIBLE

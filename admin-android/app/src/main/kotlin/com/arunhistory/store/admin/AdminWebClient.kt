@@ -67,7 +67,9 @@ internal class AdminWebClient(
 
     override fun onReceivedClientCertRequest(view: WebView, request: ClientCertRequest) {
         if (!isCurrent(view) || request.host != policy.adminHost || request.port != 8443 ||
-            request.keyTypes.none { it == "EC" || it.startsWith("EC_") }
+            request.keyTypes?.let { types ->
+                types.isNotEmpty() && types.none { it == "EC" || it.startsWith("EC_") }
+            } == true
         ) {
             request.cancel()
             return

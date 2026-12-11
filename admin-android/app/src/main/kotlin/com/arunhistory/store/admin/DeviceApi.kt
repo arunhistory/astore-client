@@ -1,13 +1,16 @@
 package com.arunhistory.store.admin
 
 import android.content.Context
+import android.net.http.X509TrustManagerExtensions
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.net.Proxy
 import java.net.Socket
 import java.net.URL
+import java.security.KeyStore
 import java.security.Principal
 import java.security.PrivateKey
 import java.security.cert.X509Certificate
@@ -15,6 +18,8 @@ import java.time.Instant
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLEngine
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509TrustManager
 import javax.net.ssl.X509ExtendedKeyManager
 
 internal class ApiFailure(val status: Int) : Exception()
@@ -27,6 +32,8 @@ internal class DeviceApi(
 ) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val pins = BuildConfig.CA_PINS.toSet()
+    private val trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+        .apply { init(null as KeyStore?) }.trustManagers.filterIsInstance<X509TrustManager>().single()
 
     private fun vpn(): Network? {
         val network = connectivity.activeNetwork ?: return null
@@ -58,7 +65,7 @@ internal class DeviceApi(
     private fun open(network: Network, path: String, credentials: Credentials?): HttpsURLConnection {
         val url = policy.origin + path
         check(policy.adminResource(url))
-        val connection = network.openConnection(URL(url)) as HttpsURLConnection
+        val connection = network.openConnection(URL(url), Proxy.NO_PROXY) as HttpsURLConnection
         connection.instanceFollowRedirects = false
         connection.connectTimeout = 10000
         connection.readTimeout = 10000
@@ -67,15 +74,22 @@ internal class DeviceApi(
         if (credentials != null) {
             connection.sslSocketFactory = SSLContext.getInstance("TLS").apply {
                 // Android標準のTrustManagerを使用し、Network Security Configも適用する。
-                init(arrayOf(ClientKeyManager(credentials)), null, null)
+                init(arrayOf(ClientKeyManager(credentials)), arrayOf(trust), null)
             }.socketFactory
         }
         return connection
     }
 
     private fun checkPeer(connection: HttpsURLConnection) {
-        val chain = connection.serverCertificates.map { it as X509Certificate }
-        check(ServerIdentity.verify(policy.adminHost, chain, pins)) { "管理先の証明書を確認できません" }
+        val presented = connection.serverCertificates.map { it as X509Certificate }.toTypedArray()
+        val chain = X509TrustManagerExtensions(trust).checkServerTrusted(
+            presented,
+            presented.first().publicKey.algorithm,
+            policy.adminHost,
+        )
+        check(ServerIdentity.verify(policy.adminHost, chain, pins)) {
+            "管理先の証明書を確認できません"
+        }
     }
 
     private fun submit(path: String, body: JSONObject, credentials: Credentials?, status: Int) {
@@ -108,6 +122,20 @@ internal class DeviceApi(
         } finally {
             connection.disconnect()
         }
+    }
+
+    // セッションAPIは管理端末が有効なら未ログインでも200を返す。
+    fun authorized(): Boolean = try {
+        val connection = open(verifiedNetwork(), "/admin/v1/session", keys.credentials())
+        try {
+            connection.connect()
+            checkPeer(connection)
+            connection.responseCode == 200
+        } finally {
+            connection.disconnect()
+        }
+    } catch (_: Exception) {
+        false
     }
 
     fun enroll(code: String, label: String) {

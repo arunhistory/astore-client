@@ -23,6 +23,7 @@ internal class WebShell(
     var webView: WebView? = null
         private set
     private var fileResult: ValueCallback<Array<Uri>>? = null
+    private var refreshOnReturn = false
 
     fun create(): WebView {
         check(webView == null)
@@ -112,8 +113,20 @@ internal class WebShell(
             CustomTabsIntent.Builder().build().apply {
                 intent.setPackage(browser)
             }.launchUrl(activity, uri)
+            refreshOnReturn = true
         } catch (_: ActivityNotFoundException) {
             failure("GitHubの画面を開けません")
+        }
+    }
+
+    fun resume() {
+        val view = webView ?: return
+        view.visibility = android.view.View.VISIBLE
+        view.onResume()
+        if (refreshOnReturn) {
+            refreshOnReturn = false
+            val current = view.url
+            if (current != null && policy.adminResource(current)) view.reload()
         }
     }
 

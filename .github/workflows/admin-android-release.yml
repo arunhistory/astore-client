@@ -1,0 +1,70 @@
+name: 管理アプリAPK作成
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 版名
+        required: true
+        type: string
+      version_code:
+        description: Androidの版コード
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: admin-android-release
+  cancel-in-progress: true
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: admin-android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: JVM試験
+        run: gradle --no-daemon :app:testDebugUnitTest
+      - name: 署名付きAPKの作成
+        env:
+          ASTORE_ADMIN_HOST: ${{ secrets.ADMIN_HOST }}
+          ASTORE_STORE_HOST: ${{ secrets.STORE_HOST }}
+          ASTORE_ADMIN_KEYSTORE_B64: ${{ secrets.ADMIN_ANDROID_KEYSTORE_B64 }}
+          ASTORE_ADMIN_KEYSTORE_PASSWORD: ${{ secrets.ADMIN_ANDROID_KEYSTORE_PASSWORD }}
+          ASTORE_ADMIN_KEY_ALIAS: ${{ secrets.ADMIN_ANDROID_KEY_ALIAS }}
+          ASTORE_ADMIN_KEY_PASSWORD: ${{ secrets.ADMIN_ANDROID_KEY_PASSWORD }}
+          ASTORE_ADMIN_VERSION: ${{ inputs.version }}
+          ASTORE_ADMIN_VERSION_CODE: ${{ inputs.version_code }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          test -n "$ASTORE_ADMIN_HOST"
+          test -n "$ASTORE_STORE_HOST"
+          test -n "$ASTORE_ADMIN_KEYSTORE_B64"
+          test -n "$ASTORE_ADMIN_KEYSTORE_PASSWORD"
+          test -n "$ASTORE_ADMIN_KEY_ALIAS"
+          test -n "$ASTORE_ADMIN_KEY_PASSWORD"
+          key=$(mktemp "$RUNNER_TEMP/admin-key.XXXXXXXX")
+          trap 'rm -f -- "$key"' EXIT
+          printf '%s' "$ASTORE_ADMIN_KEYSTORE_B64" | base64 --decode > "$key"
+          unset ASTORE_ADMIN_KEYSTORE_B64
+          export ASTORE_ADMIN_KEYSTORE="$key"
+          gradle --no-daemon :app:assembleRelease
+          apk=app/build/outputs/apk/release/app-release.apk
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+          # 公開repoのReleaseやartifactには管理APKを出さない。
+          # 非公開の引き渡し経路が確定するまでは作成・署名確認だけ。
+      - name: 署名成果物の削除
+        if: always()
+        run: rm -rf -- app/build/outputs/apk/release

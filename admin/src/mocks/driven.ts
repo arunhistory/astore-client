@@ -2,40 +2,88 @@ import { HttpResponse } from 'msw';
 import { endpoint, invalid } from './http';
 import { errors, keys, type Config, type Section } from '../lib/driven';
 const initial: Section[] = [
-  { id: 'mock-one', position: 0, title: 'おすすめ', kind: 'featured', params: { limit: 5 }, enabled: true, platform: 'all', starts_at: null, ends_at: null },
-  { id: 'mock-two', position: 1, title: '新着', kind: 'new', params: { limit: 5 }, enabled: true, platform: 'all', starts_at: null, ends_at: null },
+  {
+    id: 'mock-one',
+    position: 0,
+    title: 'おすすめ',
+    kind: 'featured',
+    params: { limit: 5 },
+    enabled: true,
+    platform: 'all',
+    starts_at: null,
+    ends_at: null,
+  },
+  {
+    id: 'mock-two',
+    position: 1,
+    title: '新着',
+    kind: 'new',
+    params: { limit: 5 },
+    enabled: true,
+    platform: 'all',
+    starts_at: null,
+    ends_at: null,
+  },
 ];
-const defaultConfig: Config = { maintenance: { enabled: false, message: '' }, announcement: null, min_store_version_code: 0, texts: {} };
+const defaultConfig: Config = {
+  maintenance: { enabled: false, message: '' },
+  announcement: null,
+  min_store_version_code: 0,
+  texts: {},
+};
 const read = <T>(key: string, fallback: T): T => {
-  try { return JSON.parse(sessionStorage.getItem(key) ?? 'null') ?? fallback; }
-  catch { return fallback; }
+  try {
+    return JSON.parse(sessionStorage.getItem(key) ?? 'null') ?? fallback;
+  } catch {
+    return fallback;
+  }
 };
 const sections = () => read('astore-driven-sections', initial);
 const config = () => read('astore-driven-config', defaultConfig);
 export const drivenHandlers = [
   endpoint('get', '/home-sections', () => HttpResponse.json({ items: sections() })),
   endpoint('put', '/home-sections', async (_, { request }) => {
-    const body = await request.json() as { items: Section[] };
+    const body = (await request.json()) as { items: Section[] };
     if (!Array.isArray(body.items)) return invalid();
     const fields = errors(body.items);
-    if (Object.keys(fields).length) return HttpResponse.json({ error: { code: 'invalid_request', message: '入力を確認してください', retry_after: null, fields } }, { status: 400 });
+    if (Object.keys(fields).length)
+      return HttpResponse.json(
+        {
+          error: {
+            code: 'invalid_request',
+            message: '入力を確認してください',
+            retry_after: null,
+            fields,
+          },
+        },
+        { status: 400 },
+      );
     const items = body.items.map((item) => ({ ...item, id: item.id || crypto.randomUUID() }));
     sessionStorage.setItem('astore-driven-sections', JSON.stringify(items));
     return HttpResponse.json({ items });
   }),
   endpoint('get', '/client-config', () => HttpResponse.json(config())),
   endpoint('put', '/client-config', async (_, { request }) => {
-    const body = await request.json() as Config;
+    const body = (await request.json()) as Config;
     if (Object.keys(body.texts).some((key) => !keys.includes(key))) return invalid();
     sessionStorage.setItem('astore-driven-config', JSON.stringify(body));
     return HttpResponse.json(body);
   }),
   endpoint('get', '/home-preview', (_, { request }) => {
     const platform = new URL(request.url).searchParams.get('platform');
-    return HttpResponse.json({ version: '0000000000000001', sections: sections().map((s) => ({
-      id: s.id, kind: s.kind, title: s.title, hidden: !s.enabled || (s.platform !== 'all' && s.platform !== platform) ||
-        Boolean(s.starts_at && Date.parse(s.starts_at) > Date.now()) || Boolean(s.ends_at && Date.parse(s.ends_at) <= Date.now()),
-      items: [{ name: '30日王国' }],
-    })) });
+    return HttpResponse.json({
+      version: '0000000000000001',
+      sections: sections().map((s) => ({
+        id: s.id,
+        kind: s.kind,
+        title: s.title,
+        hidden:
+          !s.enabled ||
+          (s.platform !== 'all' && s.platform !== platform) ||
+          Boolean(s.starts_at && Date.parse(s.starts_at) > Date.now()) ||
+          Boolean(s.ends_at && Date.parse(s.ends_at) <= Date.now()),
+        items: [{ name: '30日王国' }],
+      })),
+    });
   }),
 ];

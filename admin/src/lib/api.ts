@@ -46,7 +46,12 @@ export async function api<T>(
   });
   if (!res.ok) {
     const data = (await res.json().catch(() => null)) as ErrorBody | null;
-    throw new AdminError(res.status, data?.error?.code ?? '', data?.error?.message ?? '通信エラー', data?.error?.fields ?? {});
+    throw new AdminError(
+      res.status,
+      data?.error?.code ?? '',
+      data?.error?.message ?? '通信エラー',
+      data?.error?.fields ?? {},
+    );
   }
   const text = await res.text();
   return (text ? JSON.parse(text) : undefined) as T;

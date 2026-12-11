@@ -14,5 +14,10 @@
     {/each}
   {/if}
   <button type="submit" aria-label="検索"><Icon name="search" /></button>
-  <input name="q" aria-label="アプリやゲームを検索" placeholder={text($displayConfig, 'search.placeholder', 'アプリやゲームを検索')} {value} />
+  <input
+    name="q"
+    aria-label="アプリやゲームを検索"
+    placeholder={text($displayConfig, 'search.placeholder', 'アプリやゲームを検索')}
+    {value}
+  />
 </form>

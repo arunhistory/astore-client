@@ -39,7 +39,9 @@ test('WP4G-E04 空の文言で既定に戻す', async ({ page }) => {
   await expect(page.getByText('保存しました')).toBeVisible();
   await page.reload();
   await expect(field).toHaveValue('');
-  const texts = await page.evaluate(() => JSON.parse(sessionStorage.getItem('astore-driven-config')!).texts);
+  const texts = await page.evaluate(
+    () => JSON.parse(sessionStorage.getItem('astore-driven-config')!).texts,
+  );
   expect(texts).not.toHaveProperty('home.title');
 });
 test('WP4G-E05 メンテナンス開始確認', async ({ page }) => {

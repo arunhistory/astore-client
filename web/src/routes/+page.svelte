@@ -32,7 +32,7 @@
   <section data-kind={section.kind}>
     {#if section.title}<h2>{section.title}</h2>{/if}
     {#if section.kind === 'banner'}
-      {#each (section.items as (AppSummary & { image_url?: string })[]).slice(0, 1) as app}
+      {#each (section.items as (AppSummary & { image_url?: string })[]).slice(0, 1) as app (app.slug)}
         <a class="driven-banner" href={'/apps/' + app.slug}>
           {#if app.image_url || app.icon_url}
             <img src={app.image_url || app.icon_url || undefined} alt={app.name} />
@@ -42,13 +42,13 @@
         </a>
       {/each}
     {:else if section.kind === 'notice'}
-      {#each section.items as item}
+      {#each section.items as item ((item as Notice).id)}
         {@const notice = item as Notice}
         <InfoBanner kind="notice"><a href={'/notices/' + notice.id}>{notice.title}</a></InfoBanner>
       {/each}
     {:else}
       <div class="card-strip">
-        {#each section.items as item}
+        {#each section.items as item ((item as AppSummary).slug)}
           <AppCardV app={item as AppSummary} />
         {/each}
       </div>
@@ -57,7 +57,17 @@
 {/each}
 
 <style>
-  .driven-banner { display: grid; gap: 12px; padding: 16px; background: var(--c-primary-soft);
-    border-radius: 18px; color: var(--c-ink); }
-  .driven-banner img { width: 100%; max-height: 280px; object-fit: contain; }
+  .driven-banner {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+    background: var(--c-primary-soft);
+    border-radius: 18px;
+    color: var(--c-ink);
+  }
+  .driven-banner img {
+    width: 100%;
+    max-height: 280px;
+    object-fit: contain;
+  }
 </style>

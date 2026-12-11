@@ -19,18 +19,37 @@ export interface Config {
 }
 export interface Preview {
   version: string;
-  sections: { id: string; title: string; kind: string; hidden?: boolean;
-    items: { name?: string; title?: string }[] }[];
+  sections: {
+    id: string;
+    title: string;
+    kind: string;
+    hidden?: boolean;
+    items: { name?: string; title?: string }[];
+  }[];
 }
-export const keys = ['home.title', 'search.placeholder', 'library.empty', 'library.update_all',
-  'update.required', 'update.available', 'login.lead', 'get_app.headline', 'get_app.lead'];
+export const keys = [
+  'home.title',
+  'search.placeholder',
+  'library.empty',
+  'library.update_all',
+  'update.required',
+  'update.available',
+  'login.lead',
+  'get_app.headline',
+  'get_app.lead',
+];
 export function initialParams(kind: Kind): Section['params'] {
   switch (kind) {
-    case 'banner': return { app_slug: '', caption: '' };
-    case 'apps': return { slugs: [] };
-    case 'genre': return { genre: '', limit: 5 };
-    case 'notice': return { limit: 1 };
-    default: return { limit: 5 };
+    case 'banner':
+      return { app_slug: '', caption: '' };
+    case 'apps':
+      return { slugs: [] };
+    case 'genre':
+      return { genre: '', limit: 5 };
+    case 'notice':
+      return { limit: 1 };
+    default:
+      return { limit: 5 };
   }
 }
 export function payload(sections: Section[]) {
@@ -53,13 +72,17 @@ export function errors(sections: Section[]): Record<string, string> {
     if (s.starts_at && s.ends_at && Date.parse(s.starts_at) >= Date.parse(s.ends_at)) {
       out[prefix + 'ends_at'] = '終了時刻は開始時刻より後にしてください';
     }
-    if (s.kind === 'banner' && (!s.params.app_slug || Array.from(s.params.caption ?? '').length > 60)) {
+    if (
+      s.kind === 'banner' &&
+      (!s.params.app_slug || Array.from(s.params.caption ?? '').length > 60)
+    ) {
       out[prefix + 'params'] = 'アプリと60文字以内の説明を指定してください';
     }
     if (s.kind === 'apps' && (!s.params.slugs?.length || s.params.slugs.length > 20)) {
       out[prefix + 'params'] = '1〜20件のアプリを指定してください';
     }
-    if (s.kind === 'genre' && !s.params.genre) out[prefix + 'params.genre'] = 'ジャンルを指定してください';
+    if (s.kind === 'genre' && !s.params.genre)
+      out[prefix + 'params.genre'] = 'ジャンルを指定してください';
   });
   if (sections.length > 30) out.items = '最大30区画です';
   return out;

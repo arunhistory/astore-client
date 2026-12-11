@@ -1,11 +1,24 @@
 import { writable } from 'svelte/store';
 import type { AppSummary, Notice } from './types';
 
+export type HomeMore =
+  | { list: 'featured' }
+  | { list: 'apps'; sort: 'popular' | 'new'; genre?: string };
+
+export function moreHref(more: HomeMore | null | undefined): string | null {
+  if (more?.list === 'featured') return '/apps?list=featured';
+  if (more?.list !== 'apps' || !['popular', 'new'].includes(more.sort)) return null;
+  const query = new URLSearchParams({ list: 'apps', sort: more.sort });
+  if (more.genre) query.set('genre', more.genre);
+  return '/apps?' + query;
+}
+
 export interface Section {
   id: string;
   kind: string;
   title: string;
   caption?: string;
+  more?: HomeMore | null;
   items: (AppSummary & { image_url?: string })[] | Notice[];
 }
 export interface Home {

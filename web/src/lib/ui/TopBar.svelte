@@ -9,6 +9,7 @@
   function genreHref(id: string, params: URLSearchParams) {
     const query = new URLSearchParams(params);
     query.delete('cursor');
+    query.delete('list');
     if (id) query.set('genre', id);
     else query.delete('genre');
     return '/apps?' + query;

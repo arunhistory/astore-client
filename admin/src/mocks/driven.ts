@@ -77,6 +77,7 @@ export const drivenHandlers = [
         id: s.id,
         kind: s.kind,
         title: s.title,
+        more: sectionMore(s),
         hidden:
           !s.enabled ||
           (s.platform !== 'all' && s.platform !== platform) ||
@@ -87,3 +88,21 @@ export const drivenHandlers = [
     });
   }),
 ];
+
+function sectionMore(s: Section) {
+  switch (s.kind) {
+    case 'featured':
+      return { list: 'featured' };
+    case 'ranking':
+    case 'genre':
+      return {
+        list: 'apps',
+        sort: 'popular',
+        ...(s.params.genre ? { genre: s.params.genre } : {}),
+      };
+    case 'new':
+      return { list: 'apps', sort: 'new' };
+    default:
+      return null;
+  }
+}

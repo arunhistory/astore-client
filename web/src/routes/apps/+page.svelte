@@ -9,13 +9,14 @@
   function filter(key: string, value: string) {
     const query = new URLSearchParams(data.query);
     query.delete('cursor');
+    query.delete('list');
     if (value) query.set(key, value);
     else query.delete(key);
     return '/apps?' + query;
   }
 </script>
 
-<h1>アプリ一覧</h1>
+<h1>{data.query.list === 'featured' ? '特集' : 'アプリ一覧'}</h1>
 <section>
   <h2>絞り込み</h2>
   <ChipRow>
@@ -35,7 +36,7 @@
     {#each [['', '全価格'], ['free', '無料'], ['paid', '有料']] as [id, label] (id)}
       <Chip href={filter('price', id)} selected={(data.query.price ?? '') === id}>{label}</Chip>
     {/each}
-    <Chip href={filter('sort', 'new')} selected={(data.query.sort ?? 'new') === 'new'}>新着</Chip>
+    <Chip href={filter('sort', 'new')} selected={data.query.list !== 'featured' && (data.query.sort ?? 'new') === 'new'}>新着</Chip>
     <Chip href={filter('sort', 'popular')} selected={data.query.sort === 'popular'}>人気</Chip>
   </ChipRow>
 </section>

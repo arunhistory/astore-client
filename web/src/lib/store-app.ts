@@ -15,7 +15,6 @@ const exceptions = new Set([
   '/verify',
   '/reset',
   '/reset/confirm',
-  '/account/email/confirm',
   '/contact',
 ]);
 
@@ -24,7 +23,7 @@ export function mobileRedirect(path: string, device: BrowserDevice) {
   const clean = path.replace(/\/+$/, '') || '/';
   return (
     !exceptions.has(clean) &&
-    !['/legal', '/notices', '/help'].some(
+    !['/legal', '/notices', '/help', '/account'].some(
       (prefix) => clean === prefix || clean.startsWith(prefix + '/'),
     )
   );

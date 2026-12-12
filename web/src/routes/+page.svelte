@@ -9,6 +9,7 @@
     moreHref,
     type Home,
   } from '$lib/driven';
+  import AgePopular from '$lib/AgePopular.svelte';
   import AppCardV from '$lib/ui/AppCardV.svelte';
   import InfoBanner from '$lib/ui/InfoBanner.svelte';
   import type { AppSummary, Notice } from '$lib/types';
@@ -37,6 +38,9 @@
 {/if}
 {#each visibleSections(home) as section (section.id)}
   {@const href = moreHref(section.more)}
+  {#if section.kind === 'age_popular'}
+    <AgePopular title={section.title} limit={section.limit ?? 10} />
+  {:else}
   <section data-kind={section.kind}>
     {#if section.title}<h2>{section.title}</h2>{/if}
     {#if href}<a {href}>すべて見る</a>{/if}
@@ -63,6 +67,7 @@
       </div>
     {/if}
   </section>
+  {/if}
 {/each}
 
 <style>

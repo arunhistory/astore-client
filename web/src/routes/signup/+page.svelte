@@ -4,6 +4,8 @@
   import { navigateAuth } from '$lib/navigation';
   import { validEmail, validName, validPassword } from '$lib/model';
   import { request, me, errorMessage } from '$lib/session';
+  import ProfileFields from '$lib/ProfileFields.svelte';
+  import { emptyProfile, profileValid } from '$lib/profile';
   import Markdown from '$lib/Markdown.svelte';
   import type { Me } from '$lib/types';
   import type { PageData } from './$types';
@@ -12,6 +14,7 @@
   let password = '';
   let displayName = '';
   let marketing = false;
+  let profile = emptyProfile();
   let consents: string[] = [];
   let error = '';
   let done = false;
@@ -19,6 +22,7 @@
   async function submit() {
     if (!$publicConfig.signup_enabled) return;
     if (
+      !profileValid(profile) ||
       !validEmail(email) ||
       !validName(displayName) ||
       !validPassword(password) ||
@@ -34,6 +38,7 @@
         await request<Me>(
           '/v1/auth/signup',
           json('POST', {
+            ...profile,
             email,
             password,
             display_name: displayName,
@@ -79,6 +84,7 @@
     <form on:submit|preventDefault={submit}>
       <label>メール<input type="email" bind:value={email} required /></label>
       <label>表示名<input bind:value={displayName} required /></label>
+      <ProfileFields bind:profile disabled={busy} />
       <label>パスワード<input type="password" bind:value={password} required /></label>
       {#each data.docs as doc (doc.document_id)}
         <details>
@@ -93,7 +99,7 @@
         >
       {/each}
       <label><input type="checkbox" bind:checked={marketing} />宣伝メールを受け取る</label>
-      <button type="submit" disabled={busy}>登録する</button>
+      <button type="submit" disabled={busy || !profileValid(profile)}>登録する</button>
     </form>
   {/if}
 </section>

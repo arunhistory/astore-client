@@ -7,6 +7,8 @@
   import { navigateAuth } from '$lib/navigation';
   import { validName } from '$lib/model';
   import { request, me, errorMessage } from '$lib/session';
+  import ProfileFields from '$lib/ProfileFields.svelte';
+  import { emptyProfile, profileValid } from '$lib/profile';
   import Markdown from '$lib/Markdown.svelte';
   import type { LegalDoc, Me } from '$lib/types';
 
@@ -16,6 +18,7 @@
   let displayName = '';
   let consents: string[] = [];
   let marketing = false;
+  let profile = emptyProfile();
   let busy = true;
   let expired = false;
   let error = '';
@@ -42,7 +45,7 @@
 
   async function submit() {
     if (busy || !pending || expired) return;
-    if (!validName(displayName) || !docs.every((doc) => consents.includes(doc.document_id))) {
+    if (!profileValid(profile) || !validName(displayName) || !docs.every((doc) => consents.includes(doc.document_id))) {
       error = '入力内容と規約への同意を確認してください';
       return;
     }
@@ -52,7 +55,7 @@
       me.set(
         await request<Me>(
           '/v1/auth/google/complete',
-          json('POST', { display_name: displayName, consents, marketing_email: marketing }),
+          json('POST', { ...profile, display_name: displayName, consents, marketing_email: marketing }),
         ),
       );
       await goto(appDestination);
@@ -82,6 +85,7 @@
     <p>{pending.email}</p>
     <form on:submit|preventDefault={submit}>
       <label>表示名<input bind:value={displayName} required /></label>
+      <ProfileFields bind:profile disabled={busy} />
       {#each docs as doc (doc.document_id)}
         <details>
           <summary
@@ -95,7 +99,7 @@
         </label>
       {/each}
       <label><input type="checkbox" bind:checked={marketing} />宣伝メールを受け取る</label>
-      <button type="submit" disabled={busy}>登録する</button>
+      <button type="submit" disabled={busy || !profileValid(profile)}>登録する</button>
     </form>
   {:else if busy}
     <p role="status">確認中</p>

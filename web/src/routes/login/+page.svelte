@@ -4,10 +4,13 @@
   import { goto } from '$app/navigation';
   import { navigateAuth } from '$lib/navigation';
   import { page } from '$app/stores';
-  import { json } from '$lib/api';
+  import { ApiError, json } from '$lib/api';
   import { safeReturn } from '$lib/model';
   import { request, me, errorMessage, notice } from '$lib/session';
-  import type { Me } from '$lib/types';
+  import { validCode, challengeMessage, profilePath } from '$lib/profile';
+  import type { Me, ChallengeReply } from '$lib/types';
+  let challenge = $page.url.searchParams.get('challenge_id') ?? '';
+  let code = '';
   let email = '';
   let password = '';
   let busy = false;
@@ -17,11 +20,21 @@
     busy = true;
     error = '';
     try {
-      me.set(await request<Me>('/v1/auth/login', json('POST', { email, password })));
+      if (challenge && !validCode(code)) return;
+      const result = challenge
+        ? await request<Me>('/v1/auth/login/verify', json('POST', { challenge_id: challenge, code }))
+        : await request<Me | ChallengeReply>('/v1/auth/login', json('POST', { email, password }));
+      if ('challenge_id' in result) {
+        challenge = result.challenge_id;
+        return;
+      }
+      me.set(result);
       notice.set('');
-      await goto(returnTo);
+      await goto(profilePath(result, returnTo));
     } catch (e) {
-      error = errorMessage(e);
+      error = challengeMessage(e, errorMessage(e));
+      if (e instanceof ApiError && e.status === 410) challenge = '';
+      code = '';
     } finally {
       password = '';
       busy = false;
@@ -36,7 +49,7 @@
   {#if $page.url.searchParams.get('error') === 'email_exists'}<p role="alert">
       既存アカウントでログインしてください。
     </p>{/if}
-  {#if $publicConfig.google_login_enabled}
+  {#if !challenge && $publicConfig.google_login_enabled}
     <button
       class="google-button"
       type="button"
@@ -49,9 +62,15 @@
     <p>または</p>
   {/if}
   <form on:submit|preventDefault={submit}>
+    {#if challenge}
+      <p>メールに届いた確認コードを入力してください。</p>
+      <label>確認コード<input inputmode="numeric" autocomplete="one-time-code" maxlength="6" bind:value={code} required /></label>
+    {:else}
     <label>メール<input type="email" bind:value={email} required /></label>
     <label>パスワード<input type="password" bind:value={password} required /></label>
-    <button type="submit" disabled={busy}>ログイン</button>
+    {/if}
+    <button type="submit" disabled={busy || (!!challenge && !validCode(code))}>{challenge ? "確認する" : "ログイン"}</button>
+    {#if challenge}<button type="button" disabled={busy} on:click={() => { challenge = ""; code = ""; }}>やり直す</button>{/if}
   </form>
 
   <p>

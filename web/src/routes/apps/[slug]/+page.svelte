@@ -9,7 +9,7 @@
   import { goto } from '$app/navigation';
   import { downloadFile, minOS } from '$lib/build';
   import { detectOS } from '$lib/model';
-  import { json } from '$lib/api';
+  import { ApiError, json } from '$lib/api';
   import { me, request, errorMessage } from '$lib/session';
   import Markdown from '$lib/Markdown.svelte';
   import Download from '$lib/Download.svelte';
@@ -58,7 +58,9 @@
       await request('/v1/acquire', json('POST', { product_id: product.id }));
       await reload(product.platforms[0]);
     } catch (e) {
-      error = errorMessage(e);
+      if (e instanceof ApiError && e.detail.code === 'profile_required') {
+        await goto('/account/profile?return_to=' + encodeURIComponent('/apps/' + app.slug));
+      } else error = errorMessage(e);
     } finally {
       busy = false;
     }

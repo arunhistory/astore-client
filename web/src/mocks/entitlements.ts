@@ -21,6 +21,7 @@ type State = Awaited<ReturnType<typeof readState>>;
 function eligible(state: State) {
   if (!state.logged) return error(401, 'unauthenticated', 'ログインしてください');
   if (!state.user.email_verified) return error(403, 'email_unverified', 'メールを確認してください');
+  if (state.user.profile_required) return error(403,'profile_required','プロフィールを入力してください');
   if (state.user.consent_required.length)
     return error(403, 'consent_required', '規約に再同意してください');
 }

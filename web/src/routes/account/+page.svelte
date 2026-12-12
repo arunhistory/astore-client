@@ -5,9 +5,11 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
   import { navigateAuth } from '$lib/navigation';
-  import { json } from '$lib/api';
+  import { ApiError, json } from '$lib/api';
   import { request, me, refreshMe, errorMessage } from '$lib/session';
   import { validEmail, validName, validPassword } from '$lib/model';
+  import { genders, validCode, challengeMessage } from '$lib/profile';
+  import type { ChallengeReply, Gender } from '$lib/types';
   import Markdown from '$lib/Markdown.svelte';
   import type { Me, SessionItem } from '$lib/types';
   import type { PageData } from './$types';
@@ -15,6 +17,9 @@
   let displayName = data.user.display_name;
   let marketing = data.user.marketing_email;
   let sessions = data.sessions;
+  let gender: Gender | '' = data.user.gender ?? '';
+  let challenge = $page.url.searchParams.get('reauth_challenge') ?? '';
+  let code = '';
   let password = '';
   let newPassword = '';
   let newEmail = '';
@@ -31,28 +36,46 @@
     try {
       await action();
     } catch (e) {
-      error = errorMessage(e);
+      error = challengeMessage(e, errorMessage(e));
     } finally {
       busy = false;
     }
   }
-  async function reauth() {
-    if ($me?.reauth_valid_until && Date.parse($me.reauth_valid_until) > Date.now()) return;
+  async function reauth(): Promise<boolean> {
+    if (challenge) { message = '確認コードを入力してください'; return false; }
+    if ($me?.reauth_valid_until && Date.parse($me.reauth_valid_until) > Date.now()) return true;
     if (!$me?.has_password) {
       if (!$publicConfig.google_login_enabled) throw Error('Googleログインは現在利用できません');
       await navigateAuth('/v1/auth/google/start?reauth=1&return_to=/account');
-      throw Error('Google再認証に移動します');
+      return false;
     }
     const value = password;
     password = '';
-    await request('/v1/auth/reauth', json('POST', { password: value }));
-    await refreshMe();
+    const result = await request<ChallengeReply>('/v1/me/reauth', json('POST', { password: value }));
+    challenge = result.challenge_id;
+    message = '確認コードをメールに送信しました';
+    return false;
+  }
+  async function verify() {
+    if (!challenge || !validCode(code)) return;
+    await run(async () => {
+      try {
+        await request('/v1/me/reauth/verify', json('POST', { challenge_id: challenge, code }));
+        challenge = '';
+        await refreshMe();
+        message = '再認証しました。もう一度操作してください';
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 410) challenge = '';
+        throw e;
+      } finally { code = ''; }
+    });
   }
   async function update(path: string, body?: unknown) {
-    await reauth();
+    if (!(await reauth())) return false;
     await request(path, json('POST', body));
     await refreshMe();
     message = '操作を受け付けました';
+    return true;
   }
   async function reloadSessions() {
     sessions = (await request<{ items: SessionItem[] }>('/v1/me/sessions')).items;
@@ -95,7 +118,7 @@
         me.set(
           await request<Me>(
             '/v1/me',
-            json('PATCH', { display_name: displayName, marketing_email: marketing }),
+            json('PATCH', { display_name: displayName, marketing_email: marketing, ...(gender ? {gender} : {}) }),
           ),
         );
         message = '保存しました';
@@ -103,6 +126,9 @@
   >
     <h2>プロフィール</h2>
     <label>表示名<input bind:value={displayName} /></label>
+    <p>生年月日：{$me.birth_date ?? '未入力'}（変更不可）</p>
+    {#if $me.profile_required}<a href="/account/profile">プロフィール入力</a>{/if}
+    <label>性別<select bind:value={gender}><option value="">未入力</option>{#each genders as g}<option value={g.value}>{g.label}</option>{/each}</select></label>
     <h3>通知</h3>
     <label><input type="checkbox" bind:checked={marketing} />宣伝メールを受け取る</label>
     <button disabled={busy}>保存</button>
@@ -111,7 +137,7 @@
     <h2>端末・セッション</h2>
     {#each sessions as session (session.id)}
       <p>
-        {session.device_label} / {timeLabel(session.last_seen_at)}
+        {session.device_label} / {timeLabel(session.last_seen_at)} / {session.trusted ? '確認済み' : '未確認'}
       </p>
       {#if session.current}<p>現在の端末</p>{/if}
       <button
@@ -139,6 +165,11 @@
   </section>
   <section>
     <h2>ログイン方法</h2>
+    {#if challenge}
+      <label>確認コード<input inputmode="numeric" autocomplete="one-time-code" maxlength="6" bind:value={code} /></label>
+      <button disabled={busy || !validCode(code)} on:click={verify}>確認する</button>
+      <button disabled={busy} on:click={() => { challenge = ''; code = ''; }}>やり直す</button>
+    {/if}
     {#if $me.has_password}<label
         >再認証パスワード<input type="password" bind:value={password} /></label
       >
@@ -164,9 +195,7 @@
       on:click={() =>
         run(async () => {
           if (!validPassword(newPassword)) throw Error('パスワードは10〜128文字です');
-          const value = newPassword;
-          newPassword = '';
-          await update('/v1/me/password', { new_password: value });
+          if (await update('/v1/me/password', { new_password: newPassword })) newPassword = '';
         })}>パスワード変更</button
     >
     <h3>Google連携</h3>
@@ -175,7 +204,7 @@
         disabled={busy || !$me.has_password}
         on:click={() =>
           run(async () => {
-            await reauth();
+            if (!(await reauth())) return;
             await request('/v1/me/identities/google', json('DELETE'));
             await refreshMe();
           })}>連携解除</button
@@ -184,7 +213,7 @@
         disabled={busy}
         on:click={() =>
           run(async () => {
-            await reauth();
+            if (!(await reauth())) return;
             await navigateAuth('/v1/me/identities/google/link?return_to=/account');
           })}>Google連携追加</button
       >{/if}
@@ -210,7 +239,7 @@
         disabled={busy || !confirmDelete}
         on:click={() =>
           run(async () => {
-            await reauth();
+            if (!(await reauth())) return;
             const result = await request<{ status: 'delete_pending'; purge_at: string }>(
               '/v1/me/delete',
               json('POST'),

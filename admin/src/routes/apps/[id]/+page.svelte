@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { label } from '$lib/labels';
   import { genres, validGenre } from '$lib/genres';
   import { ageLabel, osLabel } from '$lib/format';
   import { request, errorMessage } from '$lib/session';
@@ -83,7 +84,7 @@
   <label
     >公開状態<select bind:value={app.status}
       >{#each ['draft', 'published', 'hidden'] as status (status)}
-        <option value={status}>{status}</option>{/each}</select
+        <option value={status}>{label(status)}</option>{/each}</select
     ></label
   >
   <label

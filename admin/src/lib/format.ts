@@ -1,3 +1,5 @@
+import { label } from './labels';
+
 const japan = 'Asia/Tokyo';
 export function dateLabel(value: string | null | undefined) {
   if (!value) return '—';
@@ -33,17 +35,7 @@ export function sizeLabel(bytes: number | null | undefined) {
   return (bytes / 1e6).toFixed(bytes < 1e6 ? 1 : 0) + ' MB';
 }
 export function osLabel(os: string) {
-  return (
-    (
-      {
-        android: 'Android',
-        windows: 'Windows',
-        mac: 'Mac',
-        iphone: 'iPhone',
-        unknown: '不明',
-      } as Record<string, string>
-    )[os] ?? os
-  );
+  return label(os);
 }
 export function ageLabel(age: string) {
   return age === 'all' ? '全年齢' : age + '歳以上';

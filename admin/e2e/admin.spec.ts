@@ -33,24 +33,24 @@ test('WP5-E02 承認→停止→戻す', async ({ page }) => {
   await login(page);
   await page.getByRole('link', { name: 'アプリ', exact: true }).click();
   await page.getByRole('link', { name: 'リリース管理' }).first().click();
-  await page.getByLabel('対象リリース').selectOption({ label: '2.0.0 / Android / testing' });
+  await page.getByLabel('対象リリース').selectOption({ label: '2.0.0 / Android / テスト配信中' });
   await page.getByRole('button', { name: '本番承認', exact: true }).click();
   await confirm(page);
-  await expect(page.getByText('状態：rolling')).toBeVisible();
+  await expect(page.getByText('状態：段階公開中')).toBeVisible();
   await expect(page.getByText('段階：5%')).toBeVisible();
   await page.getByRole('button', { name: '停止', exact: true }).click();
   await page
     .getByRole('dialog', { name: '操作確認' })
     .getByRole('button', { name: '実行' })
     .click();
-  await expect(page.getByText('状態：halted')).toBeVisible();
+  await expect(page.getByText('状態：停止中')).toBeVisible();
   await page.getByRole('button', { name: '戻す', exact: true }).click();
   await page
     .getByRole('dialog', { name: '操作確認' })
     .getByRole('button', { name: '実行' })
     .click();
   await expect(page.getByText('旧版の再取込を開始しました')).toBeVisible();
-  await page.getByLabel('対象リリース').selectOption({ label: '1.0.0 / Android / superseded' });
+  await page.getByLabel('対象リリース').selectOption({ label: '1.0.0 / Android / 旧版' });
   const approve = page.getByRole('button', { name: '本番承認', exact: true });
   await expect(approve).toBeVisible({ timeout: 10000 });
   await approve.click();
@@ -58,7 +58,7 @@ test('WP5-E02 承認→停止→戻す', async ({ page }) => {
     .getByRole('dialog', { name: '操作確認' })
     .getByRole('button', { name: '実行' })
     .click();
-  await expect(page.getByText('状態：live')).toBeVisible();
+  await expect(page.getByText('状態：公開中')).toBeVisible();
   await expect(page.getByText('段階：100%')).toBeVisible();
 });
 test('WP5-E03 チケット返信', async ({ page }) => {
@@ -321,7 +321,7 @@ test('WP5D-E01 360pxで操作バー固定と許可操作のみ', async ({ page }
   await login(page);
   await page.getByRole('link', { name: 'アプリ', exact: true }).click();
   await page.getByRole('link', { name: 'リリース管理' }).first().click();
-  await page.getByLabel('対象リリース').selectOption({ label: '2.0.0 / Android / testing' });
+  await page.getByLabel('対象リリース').selectOption({ label: '2.0.0 / Android / テスト配信中' });
   const bar = page.locator('.action-bar');
   await expect(bar).toBeVisible();
   await expect(bar).toHaveCSS('position', 'fixed');

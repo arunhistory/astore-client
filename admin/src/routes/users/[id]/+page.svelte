@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { label } from '$lib/labels';
   import { timeLabel } from '$lib/format';
   import { request, errorMessage } from '$lib/session';
   import { validReason } from '$lib/model';
@@ -32,7 +33,7 @@
 </script>
 
 <h1>アカウント詳細</h1>
-<p>{user.display_name} / {user.email} / {user.status}</p>
+<p>{user.display_name} / {user.email} / {label(user.status)}</p>
 <p>確認：{user.email_verified ? '済' : '未'} / 連携：{user.identities.join(', ')}</p>
 {#if error}<p role="alert">{error}</p>{/if}
 {#if message}<p role="status">{message}</p>{/if}
@@ -74,7 +75,7 @@
   <h2>権利</h2>
   <label>停止理由<input bind:value={revokeReason} /></label>
   {#each user.entitlements as entitlement (entitlement.id)}<article>
-      <p>{entitlement.product.name} / {entitlement.status}</p>
+      <p>{entitlement.product.name} / {label(entitlement.status)}</p>
       <button
         disabled={busy || !validReason(revokeReason) || entitlement.status !== 'active'}
         on:click={() =>

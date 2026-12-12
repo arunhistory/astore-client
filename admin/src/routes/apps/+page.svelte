@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { label } from '$lib/labels';
   import { genres, validGenre } from '$lib/genres';
   import { slugPattern, validSlug } from '$lib/model';
   import { goto } from '$app/navigation';
@@ -29,7 +30,7 @@
 {#if error}<p role="alert">{error}</p>{/if}
 {#each data.result.items as app (app.id)}<article>
     <h2><a href={'/admin/apps/' + app.id}>{app.name}</a></h2>
-    <p>{app.slug} / {app.status}</p>
+    <p>{app.slug} / {label(app.status)}</p>
     {#if app.is_store}<p>ストアアプリ</p>{/if}
     <a href={'/admin/apps/' + app.id + '/releases'}>リリース管理</a>
   </article>{/each}

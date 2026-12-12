@@ -32,9 +32,9 @@ test('ImportJob完了でリリース一覧更新', async ({ page }) => {
   });
   await expect(page.getByLabel('対象リリース').locator('option')).toContainText([
     '選択してください',
-    '2.0.0 / Android / testing',
-    '1.0.0 / Android / superseded',
-    '3.0.0 / Android / verified',
+    '2.0.0 / Android / テスト配信中',
+    '1.0.0 / Android / 旧版',
+    '3.0.0 / Android / 確認済み',
   ]);
   await page.getByLabel('ファイル').setInputFiles({
     name: 'fixture.apk',
@@ -48,7 +48,7 @@ test('ImportJob完了でリリース一覧更新', async ({ page }) => {
   await page.getByRole('button', { name: 'アップロード' }).click();
   expect((await uploaded).status()).toBe(202);
   await expect(page.getByLabel('対象リリース').locator('option').last()).toHaveText(
-    '3.0.2 / Android / verified',
+    '3.0.2 / Android / 確認済み',
     { timeout: 12000 },
   );
 });

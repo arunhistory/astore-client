@@ -7,9 +7,12 @@ export const actionNames: Record<ReleaseAction, string> = {
   resume: '再開',
   halt: '停止',
   rollback: '戻す',
+  complete: '今すぐ全員に公開',
 };
-export function releaseActions(actions: readonly ReleaseAction[]) {
-  return actions.filter((action) => action !== 'rollback');
+export function releaseActions(actions: readonly ReleaseAction[], state?: string) {
+  return actions.filter(
+    (action) => action !== 'rollback' && (action !== 'complete' || state === 'rolling'),
+  );
 }
 export function validTotp(code: string) {
   return /^[0-9]{6}$/.test(code);

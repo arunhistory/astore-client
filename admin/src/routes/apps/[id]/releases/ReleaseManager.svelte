@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { request, errorMessage } from '$lib/session';
   import { releasePath, rollbackPath, segment } from '$lib/api';
+  import { label } from '$lib/labels';
   import { actionNames } from '$lib/model';
   import ReleasePanel from '$lib/ReleasePanel.svelte';
   import type {
@@ -24,6 +25,9 @@
   let busy = false;
   let confirmation: (() => Promise<void>) | null = null;
   let confirmationLabel = '';
+  let approval = false;
+  let completeAfterApproval = false;
+  let completeConfirmation = false;
   let dialog: HTMLDialogElement;
   let tag = '';
   let files: FileList;
@@ -49,6 +53,7 @@
     if (busy || polling) return;
     busy = true;
     error = '';
+    message = '';
     try {
       await fn();
       await reload();
@@ -61,6 +66,9 @@
     }
   }
   function confirm(label: string, fn: () => Promise<void>) {
+    approval = false;
+    completeAfterApproval = false;
+    completeConfirmation = false;
     confirmationLabel = label;
     confirmation = fn;
     dialog.showModal();
@@ -68,12 +76,30 @@
   function execute(id: string, action: ReleaseAction) {
     const row = result.items.find((r) => r.id === id);
     if (!row?.actions.includes(action) || action === 'rollback') return;
+    if (action === 'complete' && row.state !== 'rolling') return;
     const op = async () => {
-      await request(releasePath(id, action), 'POST');
+      const updated = await request<AdminRelease>(releasePath(id, action), 'POST');
+      if (action === 'approve' && completeAfterApproval && updated.state === 'rolling') {
+        // 承認が成功した後にだけ完了を呼ぶ。失敗時は承認を再実行しない。
+        result = {
+          ...result,
+          items: result.items.map((item) => (item.id === updated.id ? updated : item)),
+        };
+        try {
+          await request(releasePath(id, 'complete'), 'POST');
+        } catch (e) {
+          // 承認済みの状態を残し、次回は完了操作だけをやり直せるようにする。
+          message = '本番承認済みです。全員公開は完了していません。';
+          throw e;
+        }
+      }
       message = '操作を実行しました';
     };
-    if (['approve', 'halt'].includes(action)) confirm(actionNames[action], op);
-    else void run(op);
+    if (['approve', 'halt', 'complete'].includes(action)) {
+      confirm(actionNames[action], op);
+      approval = action === 'approve' && row.state !== 'superseded';
+      completeConfirmation = action === 'complete';
+    } else void run(op);
   }
   function rollback(platform: Platform) {
     if (!result.rollback_candidate[platform]) return;
@@ -146,7 +172,7 @@
   <h2>取込状況</h2>
   {#each imports as job (job.id)}
     <p role="status">
-      {job.github_tag ?? '手動アップロード'}：{job.status} / {job.step ?? ''}
+      {job.github_tag ?? '手動アップロード'}：{label(job.status)} / {job.step ?? ''}
     </p>
     {#if job.error}<p role="alert">{job.error}</p>{/if}
   {/each}
@@ -172,7 +198,15 @@
 />
 <dialog bind:this={dialog} aria-label="操作確認" on:cancel={() => (confirmation = null)}>
   <h2>{confirmationLabel}の確認</h2>
-  <p>対象リリースの操作を実行します。</p>
+  <p>
+    {completeConfirmation ? 'この版を今すぐ全員に配ります' : '対象リリースの操作を実行します。'}
+  </p>
+  {#if approval}
+    <label>
+      <input type="checkbox" bind:checked={completeAfterApproval} />
+      承認後すぐ全員に公開する
+    </label>
+  {/if}
   <button
     disabled={busy || polling || !confirmation}
     on:click={() => {

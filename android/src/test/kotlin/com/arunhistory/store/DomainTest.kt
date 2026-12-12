@@ -7,11 +7,12 @@ class DomainTest {
     @Test
     fun wp17cU01StoreOrigin() {
         assertEquals("https://penaceoc.com", STORE_ORIGIN)
-        val session = object : Session {
-            override fun token(): String? = null
+        val session =
+            object : Session {
+                override fun token(): String? = null
 
-            override fun invalidate(expected: String?) = Unit
-        }
+                override fun invalidate(expected: String?) = Unit
+            }
         assertEquals("https://penaceoc.com/v1/config", StoreApi(session).url("/v1/config").toString())
     }
 }

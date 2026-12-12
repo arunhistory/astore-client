@@ -85,7 +85,7 @@ class LegalStore(
         doc
     }.getOrNull()
 
-    private fun saved(kind: String): LegalDoc? {
+    private fun saved(kind: String): LegalDoc? = synchronized(files) {
         val raw = try {
             files.read(kind)
         } catch (_: Exception) {
@@ -117,7 +117,9 @@ class LegalStore(
         return runCatching {
             val raw = api.call("/v1/legal/$kind", authenticated = false)
             val doc = requireNotNull(parse(kind, raw))
-            if (saved(kind)?.document_id != doc.document_id) files.write(kind, raw)
+            synchronized(files) {
+                if (saved(kind)?.document_id != doc.document_id) files.write(kind, raw)
+            }
             LegalView(doc, LegalSource.LATEST)
         }.getOrNull() ?: local(kind)
     }

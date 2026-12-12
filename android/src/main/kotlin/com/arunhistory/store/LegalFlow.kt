@@ -16,6 +16,7 @@ class LegalFlow(
     private var legalGeneration = 0
     private var consentGeneration = 0
     private val history = mutableListOf<String>()
+    private var consentToken: String? = null
 
     fun openLegal(kind: String) {
         if (kind !in LegalKinds.names) return
@@ -33,6 +34,9 @@ class LegalFlow(
         state.legalKind = kind
         state.legalView = store.local(kind)
         state.legalOffline = false
+        if (state.legalBack == Screen.CONSENT) {
+            state.consent = state.consent.update(kind, null)
+        }
         state.screen = Screen.LEGAL
         retryLegal()
     }
@@ -61,6 +65,10 @@ class LegalFlow(
                     showLegal(history.removeAt(history.lastIndex))
                 } else {
                     state.screen = state.legalBack
+                    if (state.screen == Screen.CONSENT && !state.consent.online) {
+                        val id = state.me?.id ?: return
+                        loadConsent(id, required())
+                    }
                 }
             }
             Screen.CONSENT -> {
@@ -89,10 +97,14 @@ class LegalFlow(
     private fun loadConsent(id: String, kinds: List<String>) {
         val generation = ++consentGeneration
         state.consent = ConsentModel(kinds)
+        consentToken = null
         state.consentBusy = true
         activity.lifecycleScope.launch {
-            val model = withContext(Dispatchers.IO) { ConsentModel(kinds).refresh(store) }
+            val (token, model) = withContext(Dispatchers.IO) {
+                api.session.token() to ConsentModel(kinds).refresh(store)
+            }
             if (generation != consentGeneration || state.me?.id != id) return@launch
+            consentToken = token
             state.consent = model
             state.consentBusy = false
         }
@@ -110,6 +122,7 @@ class LegalFlow(
     fun clearConsent() {
         consentGeneration++
         state.consent = ConsentModel()
+        consentToken = null
         state.consentBusy = false
         if (state.screen == Screen.CONSENT) state.screen = Screen.HOME
         if (state.legalBack == Screen.CONSENT) state.legalBack = Screen.HOME
@@ -123,11 +136,21 @@ class LegalFlow(
         val id = state.me?.id ?: return
         val model = state.consent
         if (state.consentBusy || !model.canSubmit || model.kinds != required()) return
+        val token = consentToken ?: return
         val generation = ++consentGeneration
         state.consentBusy = true
         activity.lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { model.submit(api, store) }
+                runCatching {
+                    check(api.session.token() == token)
+                    val boundSession = object : Session {
+                        override fun token() = token
+
+                        override fun invalidate(expected: String?) = api.session.invalidate(expected)
+                    }
+                    val boundApi = StoreApi(boundSession, api.origin, api.client, api.sleep, api.random)
+                    model.submit(boundApi, store)
+                }
             }
             if (generation != consentGeneration || state.me?.id != id) return@launch
             state.consentBusy = false

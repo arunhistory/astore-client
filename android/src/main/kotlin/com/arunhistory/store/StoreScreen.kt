@@ -80,7 +80,8 @@ fun StoreScreen(activity: MainActivity) {
                 main.forEachIndexed { i, screen ->
                     NavigationBarItem(
                         selected = state.screen == screen,
-                        enabled = access != AccessMode.MAINTENANCE || screen in listOf(Screen.LIBRARY, Screen.SETTINGS),
+                        enabled = !state.consentBusy && (access != AccessMode.MAINTENANCE ||
+                            screen in listOf(Screen.LIBRARY, Screen.SETTINGS)),
                         onClick = {
                             state.screen = screen
                             if (screen == Screen.SEARCH) activity.search(resetFeatured = false)

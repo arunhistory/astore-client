@@ -60,7 +60,12 @@ class StoreApi(
             var wait: Long? = null
             client.newCall(req).execute().use { res ->
                 val text = res.body?.string().orEmpty()
-                if (res.isSuccessful) return text
+                if (res.isSuccessful) {
+                    if (!authenticated && res.code != 200) {
+                        throw ApiException(res.code, "", "通信に失敗しました")
+                    }
+                    return text
+                }
                 if (res.code == 401 && authenticated) session.invalidate(token)
                 val err = runCatching { json.decodeFromString<ErrorBody>(text).error }.getOrNull()
                 if ((res.code == 503 || res.code == 429) && StorePolicy.mayRetry(retry)) {

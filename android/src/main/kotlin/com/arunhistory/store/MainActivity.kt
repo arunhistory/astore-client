@@ -18,6 +18,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.work.WorkManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -129,15 +130,14 @@ class MainActivity : ComponentActivity() {
 
     fun refresh() {
         refreshDriven()
-        task({
-            val config = app.api.get<Config>("/v1/config")
-            config to app.api.get<Items<Genre>>("/v1/genres").items
-        }) {
-            state.config = it.first
-            state.genres = it.second
+        task({ app.api.get<Config>("/v1/config") }) {
+            state.config = it
             if (!legalPrefetched) {
                 legalPrefetched = true
                 lifecycleScope.launch(Dispatchers.IO) { app.legal.prefetchAll() }
+            }
+            task({ app.api.get<Items<Genre>>("/v1/genres").items }) { genres ->
+                state.genres = genres
             }
         }
     }
@@ -196,6 +196,7 @@ class MainActivity : ComponentActivity() {
             }
             state.auto = it.auto
             state.notifications = it.notifications
+            checkConsentJobs()
         }
     }
 
@@ -400,12 +401,17 @@ class MainActivity : ComponentActivity() {
     fun checkConsent(kind: String, checked: Boolean) = legalFlow.check(kind, checked)
 
     fun submitConsent() {
+        if (!state.consent.canSubmit || state.consentBusy) return
         accountGeneration++
         legalFlow.submit()
     }
 
     private fun requestConsent() {
         val id = state.me?.id ?: return
+        if (state.me?.consent_required?.any { it in LegalKinds.names } == true) {
+            openConsent()
+            return
+        }
         val generation = ++accountGeneration
         lifecycleScope.launch {
             val me = withContext(Dispatchers.IO) {
@@ -424,20 +430,36 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 WorkManager.getInstance(this@MainActivity)
                     .getWorkInfosForUniqueWorkFlow(DownloadJobs.CHAIN).collect { jobs ->
-                        val fingerprint = withContext(Dispatchers.IO) {
-                            DownloadJobs.sessionFingerprint(this@MainActivity)
-                        }
-                        val blocked = jobs.filter {
-                            it.state.isFinished &&
-                                it.outputData.getBoolean("consent_required", false) &&
-                                DownloadJobs.belongsToSession(this@MainActivity, it.id, fingerprint)
-                        }
-                        if (state.me != null && blocked.any { it.id !in handledConsentJobs }) {
-                            handledConsentJobs.addAll(blocked.map { it.id })
-                            requestConsent()
-                        }
+                        handleConsentJobs(jobs)
                     }
             }
+        }
+    }
+
+    private fun checkConsentJobs() {
+        if (state.me == null) return
+        lifecycleScope.launch {
+            val jobs = withContext(Dispatchers.IO) {
+                WorkManager.getInstance(this@MainActivity)
+                    .getWorkInfosForUniqueWork(DownloadJobs.CHAIN).get()
+            }
+            handleConsentJobs(jobs)
+        }
+    }
+
+    private suspend fun handleConsentJobs(jobs: List<androidx.work.WorkInfo>) {
+        val owner = state.me?.id ?: return
+        val blocked = withContext(Dispatchers.IO) {
+            val fingerprint = DownloadJobs.sessionFingerprint(this@MainActivity)
+            jobs.filter {
+                it.state.isFinished &&
+                    it.outputData.getBoolean("consent_required", false) &&
+                    DownloadJobs.belongsToSession(this@MainActivity, it.id, fingerprint)
+            }
+        }
+        if (state.me?.id == owner && blocked.any { it.id !in handledConsentJobs }) {
+            handledConsentJobs.addAll(blocked.map { it.id })
+            requestConsent()
         }
     }
 

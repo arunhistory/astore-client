@@ -52,7 +52,7 @@ export const drivenHandlers = [
           more: { list: 'apps', sort: 'popular' },
         },
         { id: 'notice', kind: 'notice', title: 'お知らせ', items: notices, more: null },
-        {id:'age-popular',kind:'age_popular',title:'同じ年代に人気',items:[],limit:10,more:null},
+        {id:'age-popular',kind:'age_popular',title:'あなたと同じ年代で人気',items:[],limit:10,more:null},
       ].filter((section) => section.items.length || section.kind === 'age_popular'),
     });
   }),

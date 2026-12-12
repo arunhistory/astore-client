@@ -20,7 +20,7 @@
     finally { busy = false; }
   }
 </script>
-<h1>プロフィール入力</h1>
+<h1>プロフィールの入力</h1>
 {#if error}<p role="alert">{error}</p>{/if}
 {#if !$me}<a href="/login?return_to=/account/profile">ログインする</a>
 {:else if !$me.profile_required}<p>プロフィールは入力済みです。</p><a href="/account">アカウント設定</a>

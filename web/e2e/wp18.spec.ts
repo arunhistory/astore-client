@@ -62,5 +62,5 @@ test('WP18W14 ホームの年代別棚',async({page})=>{
   await expect(page.locator('[data-kind="age_popular"]')).toHaveCount(0);
   await login(page,'/');
   await expect(page.locator('[data-kind="age_popular"]')).toBeVisible();
-  await expect(page.locator('[data-kind="age_popular"]').getByRole('heading',{name:'同じ年代に人気'})).toBeVisible();
+  await expect(page.locator('[data-kind="age_popular"]').getByRole('heading',{name:'あなたと同じ年代で人気'})).toBeVisible();
 });

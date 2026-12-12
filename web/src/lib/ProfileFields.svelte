@@ -23,5 +23,5 @@
   <label>月<select aria-label="生月" bind:value={month} required><option value="">選択</option>{#each months as value}<option {value}>{Number(value)}月</option>{/each}</select></label>
   <label>日<select aria-label="生日" bind:value={day} required><option value="">選択</option>{#each days as value}<option {value}>{Number(value)}日</option>{/each}</select></label>
   <label>性別<select bind:value={profile.gender} required><option value="">選択</option>{#each genders as g}<option value={g.value}>{g.label}</option>{/each}</select></label>
-  {#if underage}<label><input type="checkbox" bind:checked={profile.guardian_consent} required />保護者の同意を得ました</label>{/if}
+  {#if underage}<label><input type="checkbox" bind:checked={profile.guardian_consent} required />保護者の同意を得ています</label>{/if}
 </fieldset>

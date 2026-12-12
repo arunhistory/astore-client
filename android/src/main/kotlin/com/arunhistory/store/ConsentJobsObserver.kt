@@ -32,26 +32,28 @@ class ConsentJobsObserver(
     fun check() {
         if (activity.state.me == null) return
         activity.lifecycleScope.launch {
-            val jobs = withContext(Dispatchers.IO) {
-                runCatching { manager.getWorkInfosForUniqueWork(DownloadJobs.CHAIN).get() }
-                    .getOrDefault(emptyList())
-            }
+            val jobs =
+                withContext(Dispatchers.IO) {
+                    runCatching { manager.getWorkInfosForUniqueWork(DownloadJobs.CHAIN).get() }
+                        .getOrDefault(emptyList())
+                }
             handle(jobs)
         }
     }
 
     private suspend fun handle(jobs: List<WorkInfo>) {
         val owner = activity.state.me?.id ?: return
-        val blocked = withContext(Dispatchers.IO) {
-            runCatching {
-                val fingerprint = DownloadJobs.sessionFingerprint(activity)
-                jobs.filter {
-                    it.state.isFinished &&
-                        it.outputData.getBoolean("consent_required", false) &&
-                        DownloadJobs.belongsToSession(activity, it.id, fingerprint)
-                }
-            }.getOrDefault(emptyList())
-        }
+        val blocked =
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val fingerprint = DownloadJobs.sessionFingerprint(activity)
+                    jobs.filter {
+                        it.state.isFinished &&
+                            it.outputData.getBoolean("consent_required", false) &&
+                            DownloadJobs.belongsToSession(activity, it.id, fingerprint)
+                    }
+                }.getOrDefault(emptyList())
+            }
         if (activity.state.me?.id == owner && blocked.any { it.id !in handled }) {
             handled.addAll(blocked.map { it.id })
             requestConsent()

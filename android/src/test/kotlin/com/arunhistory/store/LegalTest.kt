@@ -46,7 +46,10 @@ class LegalTest {
         file(doc.kind).writeText(raw(doc))
     }
 
-    private fun response(code: Int, body: String = "") {
+    private fun response(
+        code: Int,
+        body: String = "",
+    ) {
         server.enqueue(MockResponse().setResponseCode(code).setBody(body))
     }
 
@@ -58,31 +61,36 @@ class LegalTest {
     fun setup() {
         server = MockWebServer()
         server.start()
-        val session = object : Session {
-            override fun token() = "fixture-token"
+        val session =
+            object : Session {
+                override fun token() = "fixture-token"
 
-            override fun invalidate(expected: String?) = Unit
-        }
-        api = StoreApi(
-            session,
-            server.url("/"),
-            OkHttpClient.Builder().retryOnConnectionFailure(false).build(),
-            sleep = {},
-            random = { 0.0 },
-        )
+                override fun invalidate(expected: String?) = Unit
+            }
+        api =
+            StoreApi(
+                session,
+                server.url("/"),
+                OkHttpClient.Builder().retryOnConnectionFailure(false).build(),
+                sleep = {},
+                random = { 0.0 },
+            )
         directory = temporary.newFolder()
-        val files = object : LegalFiles {
-            override fun read(kind: String): String? =
-                file(kind).takeIf { it.exists() }?.readText()
+        val files =
+            object : LegalFiles {
+                override fun read(kind: String): String? = file(kind).takeIf { it.exists() }?.readText()
 
-            override fun write(kind: String, text: String) {
-                file(kind).writeText(text)
-            }
+                override fun write(
+                    kind: String,
+                    text: String,
+                ) {
+                    file(kind).writeText(text)
+                }
 
-            override fun delete(kind: String) {
-                file(kind).delete()
+                override fun delete(kind: String) {
+                    file(kind).delete()
+                }
             }
-        }
         store = LegalStore(files, api, assets::get)
     }
 
@@ -246,10 +254,11 @@ class LegalTest {
 
     @Test
     fun wp16_u17() {
-        val model = checkedModel().update(
-            "privacy",
-            LegalView(doc(kind = "privacy", id = "privacy-id"), LegalSource.SAVED),
-        )
+        val model =
+            checkedModel().update(
+                "privacy",
+                LegalView(doc(kind = "privacy", id = "privacy-id"), LegalSource.SAVED),
+            )
         assertFalse(model.canSubmit)
         assertFalse(model.check("privacy", true).canSubmit)
     }
@@ -268,5 +277,28 @@ class LegalTest {
         assertEquals("terms-new", result.model.views["terms"]?.doc?.document_id)
         assertEquals("privacy-new", result.model.views["privacy"]?.doc?.document_id)
         assertEquals(5, server.requestCount)
+    }
+
+    @Test
+    fun wp16_u19() {
+        val model = checkedModel()
+        response(500)
+        val result = model.submit(api, store)
+        assertFalse(result.changed)
+        assertNull(result.me)
+        assertEquals(model.checked, result.model.checked)
+        assertTrue(result.model.canSubmit)
+    }
+
+    @Test
+    fun wp16_u20() {
+        val model = checkedModel()
+        response(400, """{"error":{"code":"invalid_input","message":"x"}}""")
+        response(200, raw(doc(id = "terms-new")))
+        response(200, raw(doc(kind = "privacy", id = "privacy-new")))
+        val result = model.submit(api, store)
+        assertTrue(result.changed)
+        assertTrue(result.model.checked.isEmpty())
+        assertEquals("terms-new", result.model.views["terms"]?.doc?.document_id)
     }
 }

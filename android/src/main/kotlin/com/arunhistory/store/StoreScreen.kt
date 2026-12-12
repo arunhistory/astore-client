@@ -89,9 +89,10 @@ fun StoreScreen(activity: MainActivity) {
                 main.forEachIndexed { i, screen ->
                     NavigationBarItem(
                         selected = state.screen == screen,
-                        enabled = !state.consentBusy && (
-                            access != AccessMode.MAINTENANCE ||
-                                screen in listOf(Screen.LIBRARY, Screen.SETTINGS)
+                        enabled =
+                            !state.consentBusy && (
+                                access != AccessMode.MAINTENANCE ||
+                                    screen in listOf(Screen.LIBRARY, Screen.SETTINGS)
                             ),
                         onClick = {
                             state.screen = screen
@@ -128,10 +129,13 @@ fun StoreScreen(activity: MainActivity) {
                 if (state.error.isNotEmpty()) Text(state.error, color = MaterialTheme.colorScheme.error)
                 if (access == AccessMode.MAINTENANCE) {
                     Text(state.drivenConfig.maintenance.message)
-                    if (state.screen !in listOf(
+                    if (state.screen !in
+                        listOf(
                             Screen.LIBRARY, Screen.SETTINGS, Screen.LEGAL, Screen.CONSENT,
                         )
-                    ) return@Column
+                    ) {
+                        return@Column
+                    }
                 }
                 if (state.screen == Screen.HOME && state.selfUpdate != null) {
                     Text(state.text("update.available"))

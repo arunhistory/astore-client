@@ -80,8 +80,9 @@ class LegalFlow(
         }
     }
 
-    private fun required() = state.me?.consent_required.orEmpty()
-        .filter { it in LegalKinds.names }.distinct()
+    private fun required() =
+        state.me?.consent_required.orEmpty()
+            .filter { it in LegalKinds.names }.distinct()
 
     fun openConsent() {
         val me = state.me ?: return
@@ -94,15 +95,19 @@ class LegalFlow(
         loadConsent(me.id, kinds)
     }
 
-    private fun loadConsent(id: String, kinds: List<String>) {
+    private fun loadConsent(
+        id: String,
+        kinds: List<String>,
+    ) {
         val generation = ++consentGeneration
         state.consent = ConsentModel(kinds)
         consentToken = null
         state.consentBusy = true
         activity.lifecycleScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching { api.session.token() to ConsentModel(kinds).refresh(store) }
-            }
+            val result =
+                withContext(Dispatchers.IO) {
+                    runCatching { api.session.token() to ConsentModel(kinds).refresh(store) }
+                }
             if (generation != consentGeneration || state.me?.id != id) return@launch
             state.consentBusy = false
             val (token, model) = result.getOrNull() ?: return@launch
@@ -115,8 +120,11 @@ class LegalFlow(
         if (state.me == null) {
             clearConsent()
         } else if (state.screen == Screen.CONSENT && required() != state.consent.kinds) {
-            if (required().isEmpty()) clearConsent()
-            else loadConsent(requireNotNull(state.me).id, required())
+            if (required().isEmpty()) {
+                clearConsent()
+            } else {
+                loadConsent(requireNotNull(state.me).id, required())
+            }
         }
     }
 
@@ -134,7 +142,10 @@ class LegalFlow(
         if (!state.consentBusy && state.screen == Screen.CONSENT) loadConsent(id, required())
     }
 
-    fun check(kind: String, value: Boolean) {
+    fun check(
+        kind: String,
+        value: Boolean,
+    ) {
         if (!state.consentBusy) state.consent = state.consent.check(kind, value)
     }
 
@@ -146,20 +157,27 @@ class LegalFlow(
         val generation = ++consentGeneration
         state.consentBusy = true
         activity.lifecycleScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    kotlin.check(api.session.token() == token)
-                    val boundSession = object : Session {
-                        override fun token() = token
+            val result =
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        kotlin.check(api.session.token() == token)
+                        val boundSession =
+                            object : Session {
+                                override fun token() = token
 
-                        override fun invalidate(expected: String?) = api.session.invalidate(expected)
+                                override fun invalidate(expected: String?) = api.session.invalidate(expected)
+                            }
+                        val boundApi =
+                            StoreApi(
+                                boundSession,
+                                api.origin,
+                                api.client,
+                                api.sleep,
+                                api.random,
+                            )
+                        model.submit(boundApi, store)
                     }
-                    val boundApi = StoreApi(
-                        boundSession, api.origin, api.client, api.sleep, api.random,
-                    )
-                    model.submit(boundApi, store)
                 }
-            }
             if (generation != consentGeneration || state.me?.id != id) return@launch
             state.consentBusy = false
             val failure = result.exceptionOrNull()
@@ -188,9 +206,12 @@ class LegalFlow(
                 } else {
                     loadConsent(id, required())
                 }
-            } else {
+            } else if (value.changed) {
                 state.consent = value.model
                 state.legalMessage = "規約が更新されました。読み直してください"
+            } else {
+                state.consent = value.model
+                state.legalMessage = "通信に失敗しました。もう一度押してください"
             }
         }
     }

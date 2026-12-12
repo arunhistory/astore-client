@@ -396,7 +396,10 @@ class MainActivity : ComponentActivity() {
 
     fun retryConsent() = legalFlow.retryConsent()
 
-    fun checkConsent(kind: String, checked: Boolean) = legalFlow.check(kind, checked)
+    fun checkConsent(
+        kind: String,
+        checked: Boolean,
+    ) = legalFlow.check(kind, checked)
 
     fun submitConsent() {
         if (!state.consent.canSubmit || state.consentBusy) return
@@ -412,9 +415,10 @@ class MainActivity : ComponentActivity() {
         }
         val generation = ++accountGeneration
         lifecycleScope.launch {
-            val me = withContext(Dispatchers.IO) {
-                runCatching { app.api.get<Me>("/v1/me") }.getOrNull()
-            }
+            val me =
+                withContext(Dispatchers.IO) {
+                    runCatching { app.api.get<Me>("/v1/me") }.getOrNull()
+                }
             if (generation != accountGeneration || state.me?.id != id || me?.id != id) {
                 return@launch
             }

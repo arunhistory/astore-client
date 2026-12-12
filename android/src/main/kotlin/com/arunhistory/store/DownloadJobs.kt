@@ -128,7 +128,11 @@ object DownloadJobs {
         }
     }
 
-    fun belongsToSession(context: Context, id: UUID, fingerprint: String?): Boolean {
+    fun belongsToSession(
+        context: Context,
+        id: UUID,
+        fingerprint: String?,
+    ): Boolean {
         val raw = prefs(context).getString("job:$id", null) ?: return false
         val job = runCatching { Json.decodeFromString<JobSpec>(raw) }.getOrNull() ?: return false
         return !job.self && fingerprint != null && job.session == fingerprint

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { label } from '$lib/labels';
+  import { label, devRegistrationValues } from '$lib/labels';
   import { genres, validGenre } from '$lib/genres';
   import { ageLabel, osLabel } from '$lib/format';
   import { request, errorMessage } from '$lib/session';
@@ -7,7 +7,7 @@
   import type { AdminApp, AdminAppInput, Platform } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
-  let app = data.result;
+  let app: AdminApp = { ...data.result, dev_registration: data.result.dev_registration ?? 'none' };
   const originalRepo = data.result.github_repo;
   let certPlatform: Platform = 'android';
   let certHash = '';
@@ -39,6 +39,7 @@
       genre: app.genre,
       age_rating: app.age_rating,
       status: app.status,
+      dev_registration: app.dev_registration ?? 'none',
       github_repo: app.github_repo || null,
       auto_import: app.auto_import,
       android_package: app.android_package || null,
@@ -100,6 +101,9 @@
     </select>
   </label>
   <label><input type="checkbox" bind:checked={app.auto_import} />自動取込</label>
+  <label>Google の開発者登録<select bind:value={app.dev_registration}>
+    {#each devRegistrationValues as value (value)}<option {value}>{label(value)}</option>{/each}
+  </select></label>
   <label>Androidパッケージ<input bind:value={app.android_package} /></label>
   <label>特集順位<input type="number" bind:value={app.featured_rank} /></label>
   <label

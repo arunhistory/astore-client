@@ -2,6 +2,7 @@ package com.arunhistory.store
 
 import android.Manifest
 import android.content.Intent
+import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -31,6 +32,9 @@ class MainActivity : ComponentActivity() {
     private var askedUpdateNotification = false
     private var drivenReady = false
     private var drivenFetching = false
+    private val guideListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == PlayProtectGuide.PENDING || key == PlayProtectGuide.SEEN) refreshPlayProtectGuide()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,6 +65,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         StoreApplication.inForeground = true
+        DownloadJobs.prefs(this).registerOnSharedPreferenceChangeListener(guideListener)
+        refreshPlayProtectGuide()
         if (packageManager.canRequestPackageInstalls()) {
             pendingInstall?.invoke()
             pendingInstall = null
@@ -73,7 +79,25 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        DownloadJobs.prefs(this).unregisterOnSharedPreferenceChangeListener(guideListener)
         super.onPause()
+    }
+
+    private fun refreshPlayProtectGuide() {
+        val prefs = DownloadJobs.prefs(this)
+        state.playProtectGuide = PlayProtectGuide.shouldShow(
+            prefs.getBoolean(PlayProtectGuide.PENDING, false), prefs.getBoolean(PlayProtectGuide.SEEN, false),
+        )
+    }
+
+    fun acknowledgePlayProtectGuide(suppress: Boolean) {
+        val prefs = DownloadJobs.prefs(this)
+        if (prefs.edit().putBoolean(PlayProtectGuide.SEEN, PlayProtectGuide.afterAcknowledgement(suppress))
+                .remove(PlayProtectGuide.PENDING).commit()) {
+            state.playProtectGuide = false
+        } else {
+            state.error = "確認を保存できませんでした。もう一度お試しください。"
+        }
     }
 
     fun <T> task(
@@ -407,6 +431,7 @@ private data class AccountData(
 enum class Screen { HOME, SEARCH, DETAIL, LIBRARY, DOWNLOADS, LOGIN, SETTINGS, PERMISSION }
 
 class StoreUiState {
+    var playProtectGuide by mutableStateOf(false)
     var screen by mutableStateOf(Screen.HOME)
     var config by mutableStateOf<Config?>(null)
     var drivenHome by mutableStateOf<DrivenHome?>(null)

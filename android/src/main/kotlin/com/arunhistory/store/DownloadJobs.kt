@@ -350,6 +350,21 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 } else if (DownloadJobs.installBusy(context)) {
                     return@withContext Result.retry()
                 }
+                // 最初のインストールは案内を確認してから。バックグラウンドから画面を強制起動しない。
+                val guidePrefs = DownloadJobs.prefs(context)
+                if (!guidePrefs.getBoolean(PlayProtectGuide.SEEN, false)) {
+                    if (!guidePrefs.getBoolean(PlayProtectGuide.PENDING, false)) {
+                        check(guidePrefs.edit().putBoolean(PlayProtectGuide.PENDING, true).commit())
+                    }
+                    if (!StoreApplication.inForeground && app.vault.setting("notifications", true)) {
+                        runCatching {
+                            context.getSystemService(NotificationManager::class.java).notify(
+                                203, DownloadJobs.notification(context, "インストール前の確認", "A Store を開いて案内を確認してください"),
+                            )
+                        }
+                    }
+                    return@withContext Result.retry()
+                }
                 if (!DownloadJobs.beginInstall(context, id, file.release_file_id)) {
                     return@withContext stopOutcome()
                 }

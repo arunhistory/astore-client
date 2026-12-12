@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.work.WorkManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -31,6 +32,9 @@ class MainActivity : ComponentActivity() {
     private var askedUpdateNotification = false
     private var drivenReady = false
     private var drivenFetching = false
+    private var legalPrefetched = false
+    private val legalFlow by lazy { LegalFlow(this, app.legal, app.api) }
+    private val handledConsentJobs = mutableSetOf<java.util.UUID>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,6 +46,7 @@ class MainActivity : ComponentActivity() {
             refresh()
         }
         handle(intent)
+        observeConsentJobs()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
@@ -89,9 +94,11 @@ class MainActivity : ComponentActivity() {
                 done(result)
             } catch (e: ApiException) {
                 state.error = e.message ?: "通信に失敗しました"
+                if (e.code == "consent_required") requestConsent()
                 if (e.status == 401) {
                     state.me = null
                     state.library = emptyList()
+                    legalFlow.clearConsent()
                 }
             } catch (e: Exception) {
                 state.error = "処理に失敗しました。通信と設定を確認してください。"
@@ -123,11 +130,15 @@ class MainActivity : ComponentActivity() {
     fun refresh() {
         refreshDriven()
         task({
-            app.api.get<Config>("/v1/config") to
-                app.api.get<Items<Genre>>("/v1/genres").items
+            val config = app.api.get<Config>("/v1/config")
+            config to app.api.get<Items<Genre>>("/v1/genres").items
         }) {
             state.config = it.first
             state.genres = it.second
+            if (!legalPrefetched) {
+                legalPrefetched = true
+                lifecycleScope.launch(Dispatchers.IO) { app.legal.prefetchAll() }
+            }
         }
     }
 
@@ -170,7 +181,9 @@ class MainActivity : ComponentActivity() {
             )
         }) {
             if (generation != accountGeneration) return@task
+            if (state.me?.id != it.me?.id) legalFlow.clearConsent()
             state.me = it.me
+            legalFlow.accountChanged()
             state.library = it.library
             state.selfUpdate = it.self
             if (it.self != null && Build.VERSION.SDK_INT >= 33 &&
@@ -348,6 +361,8 @@ class MainActivity : ComponentActivity() {
 
     fun logout() {
         accountGeneration++
+        state.me = null
+        legalFlow.clearConsent()
         state.detail = null
         pendingInstall = null
         task({ runCatching { app.api.logout() }.getOrNull() }) {
@@ -372,13 +387,68 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    fun openLegal(kind: String) = legalFlow.openLegal(kind)
+
+    fun openPath(path: String) = LegalRouter.open(path, ::openLegal, ::openWeb)
+
+    fun retryLegal() = legalFlow.retryLegal()
+
+    fun back() = legalFlow.back()
+
+    fun openConsent() = legalFlow.openConsent()
+
+    fun checkConsent(kind: String, checked: Boolean) = legalFlow.check(kind, checked)
+
+    fun submitConsent() {
+        accountGeneration++
+        legalFlow.submit()
+    }
+
+    private fun requestConsent() {
+        val id = state.me?.id ?: return
+        val generation = ++accountGeneration
+        lifecycleScope.launch {
+            val me = withContext(Dispatchers.IO) {
+                runCatching { app.api.get<Me>("/v1/me") }.getOrNull()
+            }
+            if (generation != accountGeneration || state.me?.id != id || me?.id != id) {
+                return@launch
+            }
+            state.me = me
+            openConsent()
+        }
+    }
+
+    private fun observeConsentJobs() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                WorkManager.getInstance(this@MainActivity)
+                    .getWorkInfosForUniqueWorkFlow(DownloadJobs.CHAIN).collect { jobs ->
+                        val fingerprint = withContext(Dispatchers.IO) {
+                            DownloadJobs.sessionFingerprint(this@MainActivity)
+                        }
+                        val blocked = jobs.filter {
+                            it.state.isFinished &&
+                                it.outputData.getBoolean("consent_required", false) &&
+                                DownloadJobs.belongsToSession(this@MainActivity, it.id, fingerprint)
+                        }
+                        if (state.me != null && blocked.any { it.id !in handledConsentJobs }) {
+                            handledConsentJobs.addAll(blocked.map { it.id })
+                            requestConsent()
+                        }
+                    }
+            }
+        }
+    }
+
     fun openAnnouncement(value: String) {
         val base = java.net.URI(STORE_ORIGIN)
         val uri = runCatching { base.resolve(value) }.getOrNull() ?: return
         if (uri.scheme == base.scheme && uri.host == base.host &&
             uri.port == base.port && uri.userInfo == null
         ) {
-            CustomTabsIntent.Builder().build().launchUrl(this, Uri.parse(uri.toString()))
+            openPath(uri.rawPath + (uri.rawQuery?.let { "?$it" } ?: "") +
+                (uri.rawFragment?.let { "#$it" } ?: ""))
         }
     }
 
@@ -404,7 +474,7 @@ private data class AccountData(
     val notifications: Boolean,
 )
 
-enum class Screen { HOME, SEARCH, DETAIL, LIBRARY, DOWNLOADS, LOGIN, SETTINGS, PERMISSION }
+enum class Screen { HOME, SEARCH, DETAIL, LIBRARY, DOWNLOADS, LOGIN, SETTINGS, PERMISSION, LEGAL, CONSENT }
 
 class StoreUiState {
     var screen by mutableStateOf(Screen.HOME)
@@ -433,4 +503,12 @@ class StoreUiState {
     var notifications by mutableStateOf(true)
     var busy by mutableStateOf(false)
     var error by mutableStateOf("")
+    var legalKind by mutableStateOf("terms")
+    var legalBack by mutableStateOf(Screen.SETTINGS)
+    var legalView by mutableStateOf<LegalView?>(null)
+    var legalOffline by mutableStateOf(false)
+    var consentBack by mutableStateOf(Screen.HOME)
+    var consent by mutableStateOf(ConsentModel())
+    var consentBusy by mutableStateOf(false)
+    var legalMessage by mutableStateOf("")
 }

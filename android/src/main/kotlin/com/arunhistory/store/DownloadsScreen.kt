@@ -86,7 +86,8 @@ fun DownloadsScreen(activity: MainActivity) {
                     }
                 } else if (command != "cancel" && (
                         outcome == "一時停止" || outcome.contains("失敗") ||
-                            outcome.contains("許可") || outcome.contains("容量")
+                            outcome.contains("許可") || outcome.contains("容量") ||
+                            outcome == DownloadJobs.CONSENT_MESSAGE
                     )
                 ) {
                     Row {

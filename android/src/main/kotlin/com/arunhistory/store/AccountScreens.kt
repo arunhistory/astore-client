@@ -83,11 +83,11 @@ fun SettingsScreen(activity: MainActivity) {
         "guidelines" to "利用ガイドライン",
         "license" to "ライセンス規約",
     ).forEach {
-        TextButton(onClick = { activity.openWeb("/legal/" + it.first) }) { Text(it.second) }
+        TextButton(onClick = { activity.openLegal(it.first) }) { Text(it.second) }
     }
     Text("ストアアプリ ${BuildConfig.VERSION_NAME}")
     Text("All Rights Reserved")
-    TextButton(onClick = { activity.openWeb("/legal/license") }) { Text("ライセンス表示") }
+    TextButton(onClick = { activity.openLegal("license") }) { Text("ライセンス表示") }
     if (state.me != null) Button(onClick = activity::logout) { Text("ログアウト") }
 }
 

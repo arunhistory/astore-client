@@ -52,7 +52,7 @@ fun StoreScreen(activity: MainActivity) {
         }
         return
     }
-    BackHandler(state.screen !in main) { state.screen = Screen.HOME }
+    BackHandler(state.screen !in main) { activity.back() }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -63,6 +63,9 @@ fun StoreScreen(activity: MainActivity) {
                     }
                 },
                 actions = {
+                    if (state.screen in listOf(Screen.LEGAL, Screen.CONSENT)) {
+                        TextButton(onClick = activity::back) { Text("戻る") }
+                    }
                     if (access != AccessMode.MAINTENANCE) {
                         TextButton(onClick = { activity.openWeb("/notices") }) { Text("お知らせ") }
                     }
@@ -105,11 +108,20 @@ fun StoreScreen(activity: MainActivity) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (state.busy && state.screen != Screen.LEGAL) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            if (state.me?.consent_required?.any { it in LegalKinds.names } == true &&
+                state.screen != Screen.CONSENT
+            ) {
+                Text(state.text("legal.consent_banner"))
+                TextButton(onClick = { activity.openConsent() }) { Text("確認する") }
+            }
+            if (state.legalMessage.isNotEmpty()) Text(state.legalMessage)
             if (state.error.isNotEmpty()) Text(state.error, color = MaterialTheme.colorScheme.error)
             if (access == AccessMode.MAINTENANCE) {
                 Text(state.drivenConfig.maintenance.message)
-                if (state.screen !in listOf(Screen.LIBRARY, Screen.SETTINGS)) return@Column
+                if (state.screen !in listOf(Screen.LIBRARY, Screen.SETTINGS, Screen.LEGAL, Screen.CONSENT)) return@Column
             }
             if (state.screen == Screen.HOME && state.selfUpdate != null) {
                 Text(state.text("update.available"))
@@ -126,6 +138,8 @@ fun StoreScreen(activity: MainActivity) {
                 Screen.LOGIN -> LoginScreen(activity)
                 Screen.SETTINGS -> SettingsScreen(activity)
                 Screen.PERMISSION -> PermissionScreen(activity)
+                Screen.LEGAL -> LegalScreen(activity)
+                Screen.CONSENT -> ConsentScreen(activity)
             }
         }
     }

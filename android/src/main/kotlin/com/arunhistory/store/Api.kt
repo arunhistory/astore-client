@@ -47,9 +47,10 @@ class StoreApi(
         path: String,
         query: Map<String, String> = emptyMap(),
         body: String? = null,
+        authenticated: Boolean = true,
     ): String {
         var retry = 0
-        val token = session.token()
+        val token = if (authenticated) session.token() else null
         val req =
             Request.Builder().url(url(path, query)).apply {
                 if (token != null) header("Authorization", "Bearer $token")
@@ -60,7 +61,7 @@ class StoreApi(
             client.newCall(req).execute().use { res ->
                 val text = res.body?.string().orEmpty()
                 if (res.isSuccessful) return text
-                if (res.code == 401) session.invalidate(token)
+                if (res.code == 401 && authenticated) session.invalidate(token)
                 val err = runCatching { json.decodeFromString<ErrorBody>(text).error }.getOrNull()
                 if ((res.code == 503 || res.code == 429) && StorePolicy.mayRetry(retry)) {
                     val seconds =

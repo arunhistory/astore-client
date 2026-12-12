@@ -93,9 +93,9 @@ export const json = (method: string, body?: unknown): RequestInit => ({
   ...(body === undefined ? {} : { body: JSON.stringify(body) }),
 });
 
-export async function requestDeletion(password: string, send: typeof api = api) {
-  if (!password) throw Error('再認証パスワードを入力してください');
-  await send('/v1/auth/reauth', json('POST', { password }));
+export async function requestDeletion(challengeId: string, send: typeof api = api, code?: string) {
+  if (!challengeId || !code || !/^\d{6}$/.test(code)) throw Error('確認コードを入力してください');
+  await send('/v1/me/reauth/verify', json('POST', { challenge_id:challengeId, code }));
   return send<{ status: 'delete_pending'; purge_at: string }>('/v1/me/delete', json('POST'));
 }
 

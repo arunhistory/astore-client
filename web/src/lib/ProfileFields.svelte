@@ -7,7 +7,7 @@
   let month = '';
   let day = '';
   const thisYear = Number(todayJst().slice(0, 4));
-  const years = Array.from({length: 121}, (_, i) => String(thisYear - i));
+  const years = Array.from({length: 122}, (_, i) => String(thisYear - i));
   const months = Array.from({length: 12}, (_, i) => String(i + 1).padStart(2, '0'));
   $: days = Array.from({length: year && month ? new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate() : 31}, (_, i) => String(i + 1).padStart(2, '0'));
   $: if (day && !days.includes(day)) day = '';

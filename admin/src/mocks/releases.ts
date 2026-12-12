@@ -54,7 +54,17 @@ function transition(state: State, row: AdminRelease, action: Exclude<ReleaseActi
       row.rollout_next_at = future(86400000);
     }
   }
-  if (action === 'complete') promote(state, row);
+  if (action === 'complete') {
+    const previous = row.rollout_percent;
+    promote(state, row);
+    audit(state, 'release.complete', row.id);
+    const entry = state.audit.at(-1);
+    if (entry) {
+      entry.target_type = 'release';
+      entry.detail = { version_name: row.version_name, previous_rollout_percent: previous };
+    }
+    return HttpResponse.json(view(row));
+  }
   if (action === 'pause') {
     row.rollout_paused = true;
     row.rollout_next_at = null;
@@ -63,7 +73,7 @@ function transition(state: State, row: AdminRelease, action: Exclude<ReleaseActi
     row.rollout_paused = false;
     row.rollout_next_at = future(86400000);
   }
-  audit(state, action === 'complete' ? 'release.complete' : action, row.id);
+  audit(state, action, row.id);
   return HttpResponse.json(view(row));
 }
 function finishImport(row: AdminRelease) {

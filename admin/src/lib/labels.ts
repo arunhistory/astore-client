@@ -26,5 +26,5 @@ const labels: Readonly<Record<string, string>> = {
 };
 
 export function label(value: string): string {
-  return Object.hasOwn(labels, value) ? labels[value] : value;
+  return Object.prototype.hasOwnProperty.call(labels, value) ? labels[value] : value;
 }

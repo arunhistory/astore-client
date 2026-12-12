@@ -53,6 +53,7 @@
     if (busy || polling) return;
     busy = true;
     error = '';
+    message = '';
     try {
       await fn();
       await reload();
@@ -80,8 +81,17 @@
       const updated = await request<AdminRelease>(releasePath(id, action), 'POST');
       if (action === 'approve' && completeAfterApproval && updated.state === 'rolling') {
         // 承認が成功した後にだけ完了を呼ぶ。失敗時は承認を再実行しない。
-        await reload();
-        await request(releasePath(id, 'complete'), 'POST');
+        result = {
+          ...result,
+          items: result.items.map((item) => (item.id === updated.id ? updated : item)),
+        };
+        try {
+          await request(releasePath(id, 'complete'), 'POST');
+        } catch (e) {
+          // 承認済みの状態を残し、次回は完了操作だけをやり直せるようにする。
+          message = '本番承認済みです。全員公開は完了していません。';
+          throw e;
+        }
       }
       message = '操作を実行しました';
     };
@@ -188,9 +198,16 @@
 />
 <dialog bind:this={dialog} aria-label="操作確認" on:cancel={() => (confirmation = null)}>
   <h2>{confirmationLabel}の確認</h2>
-  <p>{completeConfirmation ? 'この版を今すぐ全員に配ります' : '対象リリースの操作を実行します。'}</p>
+  <p>
+    {completeConfirmation
+      ? 'この版を今すぐ全員に配ります'
+      : '対象リリースの操作を実行します。'}
+  </p>
   {#if approval}
-    <label><input type="checkbox" bind:checked={completeAfterApproval} />承認後すぐ全員に公開する</label>
+    <label>
+      <input type="checkbox" bind:checked={completeAfterApproval} />
+      承認後すぐ全員に公開する
+    </label>
   {/if}
   <button
     disabled={busy || polling || !confirmation}

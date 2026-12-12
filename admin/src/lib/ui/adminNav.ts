@@ -1,6 +1,7 @@
 export const adminLinks = [
   { href: '/admin/', label: 'ダッシュボード', icon: 'home' },
   { href: '/admin/apps', label: 'アプリ', icon: 'search' },
+  { href: '/admin/demographics', label: '傾向', icon: 'library' },
   { href: '/admin/users', label: 'アカウント', icon: 'account' },
   { href: '/admin/tickets', label: '問い合わせ', icon: 'info' },
   { href: '/admin/notices', label: 'お知らせ', icon: 'bell' },

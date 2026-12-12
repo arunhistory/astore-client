@@ -302,6 +302,7 @@ export interface AdminUserSummary {
   created_at: Time;
 }
 export interface AdminUser extends AdminUserSummary {
+  age_band: string;
   email_verified: boolean;
   is_tester: boolean;
   identities: string[];

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ageLabel } from '$lib/demographics';
   import { label } from '$lib/labels';
   import { timeLabel } from '$lib/format';
   import { request, errorMessage } from '$lib/session';
@@ -7,6 +8,8 @@
   import type { PageData } from './$types';
   export let data: PageData;
   let user = data.user;
+  let birthDate = '';
+  let correctionReason = '';
   let productId = '';
   let grantReason = '';
   let revokeReason = '';
@@ -37,6 +40,19 @@
 <p>確認：{user.email_verified ? '済' : '未'} / 連携：{user.identities.join(', ')}</p>
 {#if error}<p role="alert">{error}</p>{/if}
 {#if message}<p role="status">{message}</p>{/if}
+<section>
+  <h2>年代</h2>
+  <p>{ageLabel(user.age_band)}</p>
+  <label>訂正後の生年月日<input type="date" bind:value={birthDate} /></label>
+  <label>訂正理由<input bind:value={correctionReason} /></label>
+  <button disabled={busy || !birthDate || !validReason(correctionReason)}
+    on:click={async () => {
+      if (!confirm('生年月日を訂正しますか？')) return;
+      const body = {birth_date:birthDate,reason:correctionReason};
+      birthDate = ''; correctionReason = '';
+      await run(root + '/birth-date',body);
+    }}>生年月日を訂正する</button>
+</section>
 <section>
   <h2>制限・テスター</h2>
   <p>

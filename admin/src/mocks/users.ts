@@ -55,6 +55,13 @@ export const userHandlers = [
     const appId = new URL(request.url).searchParams.get('app_id');
     return HttpResponse.json({ items: state.apps.some((a) => a.id === appId) ? [product] : [] });
   }),
+  update('birth-date', (u,b) => {
+    if (typeof b.birth_date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(b.birth_date) || typeof b.reason !== 'string' || !b.reason.trim()) return invalid();
+    const today = new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+    const age = Number(today.slice(0,4))-Number(b.birth_date.slice(0,4))-Number(today.slice(5)<b.birth_date.slice(5));
+    if (age < 0 || age > 120 || b.birth_date >= today) return invalid();
+    u.age_band = age<13?'u13':age<18?'13_17':age<25?'18_24':age<35?'25_34':age<45?'35_44':age<55?'45_54':'55p';
+  }, dangerous),
   update('unlock', (u) => {
     u.locked_until = null;
   }),

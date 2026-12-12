@@ -15,7 +15,8 @@ export function todayJst(now = new Date()) {
   return new Date(now.getTime() + 9 * 3600000).toISOString().slice(0, 10);
 }
 export function ageAt(date: string, today = todayJst()): number | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date >= today) return null;
+  if (Number(date.slice(0, 4)) < 1900 || Number(date.slice(0, 4)) > 2100) return null;
   const parsed = new Date(date + 'T00:00:00Z');
   if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) return null;
   const age = Number(today.slice(0, 4)) - Number(date.slice(0, 4))
@@ -36,7 +37,7 @@ export function challengeMessage(e: unknown, fallback: string) {
   if (e instanceof ApiError && typeof e.detail.remaining_attempts === 'number')
     return fallback + '（残り' + e.detail.remaining_attempts + '回）';
   if (e instanceof ApiError && e.detail.code === 'disposable_email')
-    return '使い捨てメールアドレスは利用できません。別のメールアドレスを入力してください。';
+    return 'このメールアドレスは使えません。普段お使いのアドレスで登録してください';
   return fallback;
 }
 export function profilePath(me: Pick<Me, 'profile_required'>, target: string) {

@@ -123,7 +123,7 @@ export const authHandlers = [
   })),
   http.post('/v1/me/profile', wrap(async (state, {request}) => {
     const denied = auth(state); if (denied) return denied;
-    if (!state.user.profile_required) return error(409,'profile_already_set','入力済みです');
+    if (!state.user.profile_required) return error(409,'profile_locked','入力済みです');
     const b = await request.json() as ProfileInput;
     const invalid = profileError(b); if (invalid) return invalid;
     state.user.birth_date = b.birth_date; state.user.gender = b.gender || null; state.user.profile_required = false;
@@ -321,7 +321,7 @@ export const authHandlers = [
       const denied = auth(state);
       if (denied) return denied;
       const b = (await request.json()) as Pick<Partial<Me>, 'display_name' | 'marketing_email' | 'gender' | 'birth_date'>;
-      if (Object.hasOwn(b,'birth_date')) return error(400,'birth_date_locked','生年月日は変更できません');
+      if (Object.prototype.hasOwnProperty.call(b,'birth_date')) return error(400,'birth_date_locked','生年月日は変更できません');
       if (b.gender !== undefined) {
         if (!genders.some(g => g.value === b.gender)) return error(400,'invalid_gender','性別を確認してください');
         state.user.gender = b.gender;

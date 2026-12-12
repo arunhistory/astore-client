@@ -138,6 +138,7 @@ const user: AdminUser = {
   display_name: '模擬利用者',
   status: 'active',
   created_at: now(),
+  age_band: '25_34',
   email_verified: true,
   is_tester: false,
   identities: [],

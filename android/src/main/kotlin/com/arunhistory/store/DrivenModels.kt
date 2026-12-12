@@ -69,6 +69,9 @@ object DrivenPolicy {
             "login.lead" to "A Store にログイン",
             "get_app.headline" to "A Store アプリ",
             "get_app.lead" to "Android アプリを入手できます",
+            "legal.offline" to "ネットにつながっていないため、保存してある版を表示しています",
+            "legal.consent_banner" to "規約が新しくなりました。確認して同意してください",
+            "legal.consent_offline" to "ネットにつないでから同意してください",
         )
 
     fun sections(home: DrivenHome): List<HomeSection> = home.sections.filter { it.kind in kinds }

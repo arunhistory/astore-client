@@ -29,6 +29,7 @@ import java.util.UUID
 object DownloadJobs {
     const val CHAIN = "store-downloads"
     const val CHANNEL = "downloads"
+    const val CONSENT_MESSAGE = "規約への同意が必要です"
     private val lock = Any()
 
     internal fun prefs(context: Context) = context.getSharedPreferences("download_controls", Context.MODE_PRIVATE)
@@ -125,6 +126,16 @@ object DownloadJobs {
             prefs(context).edit().putString("command:$id", "cancel")
                 .remove("job:$id").commit()
         }
+    }
+
+    fun belongsToSession(
+        context: Context,
+        id: UUID,
+        fingerprint: String?,
+    ): Boolean {
+        val raw = prefs(context).getString("job:$id", null) ?: return false
+        val job = runCatching { Json.decodeFromString<JobSpec>(raw) }.getOrNull() ?: return false
+        return !job.self && fingerprint != null && job.session == fingerprint
     }
 
     fun displayName(
@@ -366,7 +377,14 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 if (e.message == "ファイルの確認に失敗しました") part.delete()
                 outcome(e.message ?: "失敗")
             } catch (e: ApiException) {
-                if (e.code == "not_current") {
+                if (e.code == "consent_required" && !self) {
+                    Result.success(
+                        workDataOf(
+                            "message" to DownloadJobs.CONSENT_MESSAGE,
+                            "consent_required" to true,
+                        ),
+                    )
+                } else if (e.code == "not_current") {
                     outcome("配信版が変わりました。詳細を開き直してください")
                 } else {
                     outcome(e.message ?: "ダウンロードに失敗しました")

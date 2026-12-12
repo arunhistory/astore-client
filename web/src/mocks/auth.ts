@@ -30,7 +30,7 @@ function wrap(fn: (state: State, context: Context) => Promise<Response> | Respon
   };
 }
 function profileError(b: ProfileInput) {
-  if (ageAt(b.birth_date) === null) return error(400, 'invalid_birth_date', '生年月日を確認してください');
+  if (typeof b.birth_date !== 'string' || ageAt(b.birth_date) === null) return error(400, 'invalid_birth_date', '生年月日を確認してください');
   if (!genders.some(g => g.value === b.gender)) return error(400, 'invalid_gender', '性別を選択してください');
   if (!profileValid(b)) return error(400, 'guardian_consent_required', '保護者の同意が必要です');
 }
@@ -137,6 +137,7 @@ export const authHandlers = [
       if (state.verifiedTokenUsed) return error(400, 'token_used', '確認リンクは使用済みです');
       state.verifiedTokenUsed = true;
       state.user.email_verified = true;
+      state.deviceTrusted = true;
       return userJson(state);
     }),
   ),
@@ -174,6 +175,7 @@ export const authHandlers = [
     '/v1/auth/logout',
     wrap((state) => {
       state.logged = false;
+      delete state.challenge;
       state.user.reauth_valid_until = null;
       return new HttpResponse(null, { status: 204 });
     }),

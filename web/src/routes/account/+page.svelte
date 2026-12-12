@@ -17,7 +17,7 @@
   let displayName = data.user.display_name;
   let marketing = data.user.marketing_email;
   let sessions = data.sessions;
-  let gender: Gender | '' = data.user.gender ?? '';
+  let gender: Gender = data.user.gender ?? 'none';
   let challenge = $page.url.searchParams.get('reauth_challenge') ?? '';
   let code = '';
   let password = '';
@@ -118,7 +118,7 @@
         me.set(
           await request<Me>(
             '/v1/me',
-            json('PATCH', { display_name: displayName, marketing_email: marketing, ...(gender ? {gender} : {}) }),
+            json('PATCH', { display_name: displayName, marketing_email: marketing, ...(!$me?.profile_required ? {gender} : {}) }),
           ),
         );
         message = '保存しました';
@@ -128,7 +128,7 @@
     <label>表示名<input bind:value={displayName} /></label>
     <p>生年月日：{$me.birth_date ?? '未入力'}（変更不可）</p>
     {#if $me.profile_required}<a href="/account/profile">プロフィール入力</a>{/if}
-    <label>性別<select bind:value={gender}><option value="">未入力</option>{#each genders as g}<option value={g.value}>{g.label}</option>{/each}</select></label>
+    <label>性別<select bind:value={gender} disabled={$me.profile_required}>{#each genders as g}<option value={g.value}>{g.label}</option>{/each}</select></label>
     <h3>通知</h3>
     <label><input type="checkbox" bind:checked={marketing} />宣伝メールを受け取る</label>
     <button disabled={busy}>保存</button>

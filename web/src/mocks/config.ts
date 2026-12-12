@@ -35,6 +35,9 @@ export function featureError(request: Request) {
   if (
     !config.mail_enabled &&
     [
+      '/v1/me/reauth',
+      '/v1/me/reauth/verify',
+      '/v1/auth/login/verify',
       '/v1/auth/verify-email',
       '/v1/auth/resend-verification',
       '/v1/auth/password-reset/request',

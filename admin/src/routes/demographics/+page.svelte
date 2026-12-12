@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { request, errorMessage } from '$lib/session';
-  import { ages, genders, ageLabel, countLabel, statsPath, type Filter, type Cells, type Cell, type Top, type Point, type Granularity } from '$lib/demographics';
+  import { ages, genders, ageLabel, countLabel, statsPath, topPath, seriesPath, type Filter, type Cells, type Cell, type Top, type Point, type Granularity } from '$lib/demographics';
   import type { PageData } from './$types';
   export let data: PageData;
   const now = new Date(Date.now()+9*3600000);
@@ -21,7 +21,7 @@
     const id = ++seriesGeneration;
     points = [];
     try {
-      const result = await request<Point[]>(statsPath(active,'/series',{granularity,...(selected ? {age_band:selected.age_band,gender:selected.gender}: {})}));
+      const result = await request<Point[]>(seriesPath(active,granularity,selected));
       if (id===seriesGeneration) points = result;
     } catch(e) { if(id===seriesGeneration) error=errorMessage(e); }
   }
@@ -42,7 +42,7 @@
     selected=cell; top=[]; error='';
     void series();
     try {
-      const result=await request<Top[]>(statsPath(active,'/top',{age_band:cell.age_band,gender:cell.gender,limit:'20'}));
+      const result=await request<Top[]>(topPath(active,cell));
       if(id===topGeneration) top=result;
     } catch(e) {if(id===topGeneration) error=errorMessage(e);}
   }

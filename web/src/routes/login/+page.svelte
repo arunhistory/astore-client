@@ -17,6 +17,7 @@
   let error = '';
   $: returnTo = safeReturn($page.url.searchParams.get('return_to'));
   async function submit() {
+    if (busy) return;
     busy = true;
     error = '';
     try {
@@ -26,6 +27,7 @@
         : await request<Me | ChallengeReply>('/v1/auth/login', json('POST', { email, password }));
       if ('challenge_id' in result) {
         challenge = result.challenge_id;
+        code = '';
         return;
       }
       me.set(result);

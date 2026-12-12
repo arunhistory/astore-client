@@ -12,10 +12,8 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.work.WorkManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -32,7 +30,7 @@ class MainActivity : ComponentActivity() {
     private var drivenFetching = false
     private var legalPrefetched = false
     private val legalFlow by lazy { LegalFlow(this, app.legal, app.api) }
-    private val handledConsentJobs = mutableSetOf<java.util.UUID>()
+    private val consentJobs by lazy { ConsentJobsObserver(this, ::requestConsent) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,7 +42,7 @@ class MainActivity : ComponentActivity() {
             refresh()
         }
         handle(intent)
-        observeConsentJobs()
+        consentJobs.observe()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
@@ -194,7 +192,7 @@ class MainActivity : ComponentActivity() {
             }
             state.auto = it.auto
             state.notifications = it.notifications
-            checkConsentJobs()
+            consentJobs.check()
         }
     }
 
@@ -422,44 +420,6 @@ class MainActivity : ComponentActivity() {
             }
             state.me = me
             openConsent()
-        }
-    }
-
-    private fun observeConsentJobs() {
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                WorkManager.getInstance(this@MainActivity)
-                    .getWorkInfosForUniqueWorkFlow(DownloadJobs.CHAIN).collect { jobs ->
-                        handleConsentJobs(jobs)
-                    }
-            }
-        }
-    }
-
-    private fun checkConsentJobs() {
-        if (state.me == null) return
-        lifecycleScope.launch {
-            val jobs = withContext(Dispatchers.IO) {
-                WorkManager.getInstance(this@MainActivity)
-                    .getWorkInfosForUniqueWork(DownloadJobs.CHAIN).get()
-            }
-            handleConsentJobs(jobs)
-        }
-    }
-
-    private suspend fun handleConsentJobs(jobs: List<androidx.work.WorkInfo>) {
-        val owner = state.me?.id ?: return
-        val blocked = withContext(Dispatchers.IO) {
-            val fingerprint = DownloadJobs.sessionFingerprint(this@MainActivity)
-            jobs.filter {
-                it.state.isFinished &&
-                    it.outputData.getBoolean("consent_required", false) &&
-                    DownloadJobs.belongsToSession(this@MainActivity, it.id, fingerprint)
-            }
-        }
-        if (state.me?.id == owner && blocked.any { it.id !in handledConsentJobs }) {
-            handledConsentJobs.addAll(blocked.map { it.id })
-            requestConsent()
         }
     }
 

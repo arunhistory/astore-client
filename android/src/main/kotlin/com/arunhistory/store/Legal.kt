@@ -22,7 +22,7 @@ enum class LegalSource { LATEST, SAVED, BUNDLED }
 data class LegalView(val doc: LegalDoc, val source: LegalSource)
 
 object LegalKinds {
-    val names = linkedMapOf(
+    val names: Map<String, String> = linkedMapOf(
         "terms" to "利用規約",
         "privacy" to "プライバシーポリシー",
         "license" to "ライセンス規約",

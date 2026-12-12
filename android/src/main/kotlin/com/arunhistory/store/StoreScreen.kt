@@ -58,23 +58,23 @@ fun StoreScreen(activity: MainActivity) {
         topBar = {
             Column {
                 TopAppBar(
-                title = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Image(painterResource(R.drawable.astore_logo), "A Store", Modifier.size(40.dp))
-                        Text(state.text("home.title"))
-                    }
-                },
-                actions = {
-                    if (state.screen in listOf(Screen.LEGAL, Screen.CONSENT)) {
-                        TextButton(onClick = activity::back) { Text("戻る") }
-                    }
-                    if (access != AccessMode.MAINTENANCE) {
-                        TextButton(onClick = { activity.openWeb("/notices") }) { Text("お知らせ") }
-                    }
-                    if (state.me == null && access != AccessMode.MAINTENANCE) {
-                        TextButton(onClick = { state.screen = Screen.LOGIN }) { Text("ログイン") }
-                    }
-                },
+                    title = {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Image(painterResource(R.drawable.astore_logo), "A Store", Modifier.size(40.dp))
+                            Text(state.text("home.title"))
+                        }
+                    },
+                    actions = {
+                        if (state.screen in listOf(Screen.LEGAL, Screen.CONSENT)) {
+                            TextButton(onClick = activity::back) { Text("戻る") }
+                        }
+                        if (access != AccessMode.MAINTENANCE) {
+                            TextButton(onClick = { activity.openWeb("/notices") }) { Text("お知らせ") }
+                        }
+                        if (state.me == null && access != AccessMode.MAINTENANCE) {
+                            TextButton(onClick = { state.screen = Screen.LOGIN }) { Text("ログイン") }
+                        }
+                    },
                 )
                 if (state.me?.consent_required?.any { it in LegalKinds.names } == true &&
                     state.screen != Screen.CONSENT
@@ -89,8 +89,10 @@ fun StoreScreen(activity: MainActivity) {
                 main.forEachIndexed { i, screen ->
                     NavigationBarItem(
                         selected = state.screen == screen,
-                        enabled = !state.consentBusy && (access != AccessMode.MAINTENANCE ||
-                            screen in listOf(Screen.LIBRARY, Screen.SETTINGS)),
+                        enabled = !state.consentBusy && (
+                            access != AccessMode.MAINTENANCE ||
+                                screen in listOf(Screen.LIBRARY, Screen.SETTINGS)
+                            ),
                         onClick = {
                             state.screen = screen
                             if (screen == Screen.SEARCH) activity.search(resetFeatured = false)
@@ -114,39 +116,42 @@ fun StoreScreen(activity: MainActivity) {
         },
     ) { padding ->
         key(state.screen, if (state.screen == Screen.LEGAL) state.legalKind else "") {
-        Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (state.busy && state.screen != Screen.LEGAL) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-            }
-            if (state.legalMessage.isNotEmpty()) Text(state.legalMessage)
-            if (state.error.isNotEmpty()) Text(state.error, color = MaterialTheme.colorScheme.error)
-            if (access == AccessMode.MAINTENANCE) {
-                Text(state.drivenConfig.maintenance.message)
-                if (state.screen !in listOf(Screen.LIBRARY, Screen.SETTINGS, Screen.LEGAL, Screen.CONSENT)) return@Column
-            }
-            if (state.screen == Screen.HOME && state.selfUpdate != null) {
-                Text(state.text("update.available"))
-                if (!activity.packageManager.canRequestPackageInstalls()) {
-                    TextButton(onClick = activity::updateSelf) { Text("インストールを許可") }
+            Column(
+                Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (state.busy && state.screen != Screen.LEGAL) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+                if (state.legalMessage.isNotEmpty()) Text(state.legalMessage)
+                if (state.error.isNotEmpty()) Text(state.error, color = MaterialTheme.colorScheme.error)
+                if (access == AccessMode.MAINTENANCE) {
+                    Text(state.drivenConfig.maintenance.message)
+                    if (state.screen !in listOf(
+                            Screen.LIBRARY, Screen.SETTINGS, Screen.LEGAL, Screen.CONSENT,
+                        )
+                    ) return@Column
+                }
+                if (state.screen == Screen.HOME && state.selfUpdate != null) {
+                    Text(state.text("update.available"))
+                    if (!activity.packageManager.canRequestPackageInstalls()) {
+                        TextButton(onClick = activity::updateSelf) { Text("インストールを許可") }
+                    }
+                }
+                when (state.screen) {
+                    Screen.HOME -> HomeScreen(activity)
+                    Screen.SEARCH -> SearchScreen(activity)
+                    Screen.DETAIL -> state.detail?.let { DetailScreen(activity, it) }
+                    Screen.LIBRARY -> LibraryScreen(activity)
+                    Screen.DOWNLOADS -> DownloadsScreen(activity)
+                    Screen.LOGIN -> LoginScreen(activity)
+                    Screen.SETTINGS -> SettingsScreen(activity)
+                    Screen.PERMISSION -> PermissionScreen(activity)
+                    Screen.LEGAL -> LegalScreen(activity)
+                    Screen.CONSENT -> ConsentScreen(activity)
                 }
             }
-            when (state.screen) {
-                Screen.HOME -> HomeScreen(activity)
-                Screen.SEARCH -> SearchScreen(activity)
-                Screen.DETAIL -> state.detail?.let { DetailScreen(activity, it) }
-                Screen.LIBRARY -> LibraryScreen(activity)
-                Screen.DOWNLOADS -> DownloadsScreen(activity)
-                Screen.LOGIN -> LoginScreen(activity)
-                Screen.SETTINGS -> SettingsScreen(activity)
-                Screen.PERMISSION -> PermissionScreen(activity)
-                Screen.LEGAL -> LegalScreen(activity)
-                Screen.CONSENT -> ConsentScreen(activity)
-            }
-        }
         }
     }
 }

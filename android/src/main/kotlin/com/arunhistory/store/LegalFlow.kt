@@ -148,13 +148,15 @@ class LegalFlow(
         activity.lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    check(api.session.token() == token)
+                    kotlin.check(api.session.token() == token)
                     val boundSession = object : Session {
                         override fun token() = token
 
                         override fun invalidate(expected: String?) = api.session.invalidate(expected)
                     }
-                    val boundApi = StoreApi(boundSession, api.origin, api.client, api.sleep, api.random)
+                    val boundApi = StoreApi(
+                        boundSession, api.origin, api.client, api.sleep, api.random,
+                    )
                     model.submit(boundApi, store)
                 }
             }

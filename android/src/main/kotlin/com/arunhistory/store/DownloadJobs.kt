@@ -374,7 +374,12 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 outcome(e.message ?: "失敗")
             } catch (e: ApiException) {
                 if (e.code == "consent_required" && !self) {
-                    Result.success(workDataOf("message" to DownloadJobs.CONSENT_MESSAGE, "consent_required" to true))
+                    Result.success(
+                        workDataOf(
+                            "message" to DownloadJobs.CONSENT_MESSAGE,
+                            "consent_required" to true,
+                        ),
+                    )
                 } else if (e.code == "not_current") {
                     outcome("配信版が変わりました。詳細を開き直してください")
                 } else {

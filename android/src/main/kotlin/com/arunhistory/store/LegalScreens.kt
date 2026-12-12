@@ -36,7 +36,12 @@ fun ConsentScreen(activity: MainActivity) {
     if (state.me == null) return
     val model = state.consent
     Text("規約への同意", style = MaterialTheme.typography.titleLarge)
-    if (!model.online) Text(state.text("legal.consent_offline"))
+    if (!model.online) {
+        Text(state.text("legal.consent_offline"))
+        if (!state.consentBusy) {
+            TextButton(onClick = activity::retryConsent) { Text("もう一度") }
+        }
+    }
     model.kinds.forEach { kind ->
         Text(LegalKinds.names.getValue(kind))
         model.views[kind]?.let { Text("版 ${it.doc.version}") }

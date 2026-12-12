@@ -9,9 +9,6 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.browser.customtabs.CustomTabsIntent
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -156,6 +153,7 @@ class MainActivity : ComponentActivity() {
     }
 
     fun refreshAccount() {
+        if (state.screen == Screen.CONSENT && state.consentBusy) return
         val generation = ++accountGeneration
         task({
             val me =
@@ -398,6 +396,8 @@ class MainActivity : ComponentActivity() {
 
     fun openConsent() = legalFlow.openConsent()
 
+    fun retryConsent() = legalFlow.retryConsent()
+
     fun checkConsent(kind: String, checked: Boolean) = legalFlow.check(kind, checked)
 
     fun submitConsent() {
@@ -469,8 +469,13 @@ class MainActivity : ComponentActivity() {
         if (uri.scheme == base.scheme && uri.host == base.host &&
             uri.port == base.port && uri.userInfo == null
         ) {
-            openPath(uri.rawPath + (uri.rawQuery?.let { "?$it" } ?: "") +
-                (uri.rawFragment?.let { "#$it" } ?: ""))
+            val path = uri.rawPath.ifEmpty { "/" }
+            if (!path.startsWith("//") && !path.contains('\\')) {
+                openPath(
+                    path + (uri.rawQuery?.let { "?$it" } ?: "") +
+                        (uri.rawFragment?.let { "#$it" } ?: ""),
+                )
+            }
         }
     }
 
@@ -495,42 +500,3 @@ private data class AccountData(
     val auto: Boolean,
     val notifications: Boolean,
 )
-
-enum class Screen { HOME, SEARCH, DETAIL, LIBRARY, DOWNLOADS, LOGIN, SETTINGS, PERMISSION, LEGAL, CONSENT }
-
-class StoreUiState {
-    var screen by mutableStateOf(Screen.HOME)
-    var config by mutableStateOf<Config?>(null)
-    var drivenHome by mutableStateOf<DrivenHome?>(null)
-    var drivenConfig by mutableStateOf(DrivenConfig())
-
-    fun text(key: String): String = DrivenPolicy.text(drivenConfig, key).orEmpty()
-
-    var featured by mutableStateOf(Featured(emptyList(), emptyList()))
-    var popular by mutableStateOf<List<AppSummary>>(emptyList())
-    var genres by mutableStateOf<List<Genre>>(emptyList())
-    var notice by mutableStateOf<Notice?>(null)
-    var results by mutableStateOf<List<AppSummary>>(emptyList())
-    var cursor by mutableStateOf<String?>(null)
-    var query by mutableStateOf("")
-    var genre by mutableStateOf("")
-    var free by mutableStateOf(false)
-    var sort by mutableStateOf("new")
-    var featuredOnly by mutableStateOf(false)
-    var detail by mutableStateOf<LibraryEntry?>(null)
-    var me by mutableStateOf<Me?>(null)
-    var library by mutableStateOf<List<LibraryEntry>>(emptyList())
-    var selfUpdate by mutableStateOf<StoreBuild?>(null)
-    var auto by mutableStateOf(true)
-    var notifications by mutableStateOf(true)
-    var busy by mutableStateOf(false)
-    var error by mutableStateOf("")
-    var legalKind by mutableStateOf("terms")
-    var legalBack by mutableStateOf(Screen.SETTINGS)
-    var legalView by mutableStateOf<LegalView?>(null)
-    var legalOffline by mutableStateOf(false)
-    var consentBack by mutableStateOf(Screen.HOME)
-    var consent by mutableStateOf(ConsentModel())
-    var consentBusy by mutableStateOf(false)
-    var legalMessage by mutableStateOf("")
-}

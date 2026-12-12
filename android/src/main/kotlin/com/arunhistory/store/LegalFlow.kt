@@ -100,13 +100,14 @@ class LegalFlow(
         consentToken = null
         state.consentBusy = true
         activity.lifecycleScope.launch {
-            val (token, model) = withContext(Dispatchers.IO) {
-                api.session.token() to ConsentModel(kinds).refresh(store)
+            val result = withContext(Dispatchers.IO) {
+                runCatching { api.session.token() to ConsentModel(kinds).refresh(store) }
             }
             if (generation != consentGeneration || state.me?.id != id) return@launch
+            state.consentBusy = false
+            val (token, model) = result.getOrNull() ?: return@launch
             consentToken = token
             state.consent = model
-            state.consentBusy = false
         }
     }
 
@@ -126,6 +127,11 @@ class LegalFlow(
         state.consentBusy = false
         if (state.screen == Screen.CONSENT) state.screen = Screen.HOME
         if (state.legalBack == Screen.CONSENT) state.legalBack = Screen.HOME
+    }
+
+    fun retryConsent() {
+        val id = state.me?.id ?: return
+        if (!state.consentBusy && state.screen == Screen.CONSENT) loadConsent(id, required())
     }
 
     fun check(kind: String, value: Boolean) {
@@ -158,6 +164,7 @@ class LegalFlow(
             if (failure != null) {
                 if (failure is ApiException && failure.status == 401) {
                     state.me = null
+                    state.library = emptyList()
                     clearConsent()
                 } else {
                     state.consent = model.copy(checked = emptySet())
@@ -172,6 +179,7 @@ class LegalFlow(
                 if (me.consent_required.isEmpty()) {
                     state.screen = state.consentBack
                     state.consent = ConsentModel()
+                    consentToken = null
                     state.legalMessage = "同意しました"
                     delay(2500)
                     if (state.legalMessage == "同意しました") state.legalMessage = ""

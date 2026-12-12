@@ -90,11 +90,11 @@ class LegalStore(
             files.read(kind)
         } catch (_: Exception) {
             runCatching { files.delete(kind) }
-            return null
-        } ?: return null
+            return@synchronized null
+        } ?: return@synchronized null
         val doc = parse(kind, raw)
         if (doc == null) runCatching { files.delete(kind) }
-        return doc
+        doc
     }
 
     fun local(kind: String): LegalView? {
@@ -163,7 +163,7 @@ data class ConsentModel(
             views[kind]?.doc?.document_id == view.doc.document_id
         return copy(
             views = views + (kind to view),
-            checked = if (same) checked else emptySet(),
+            checked = if (same) checked else checked - kind,
         )
     }
 

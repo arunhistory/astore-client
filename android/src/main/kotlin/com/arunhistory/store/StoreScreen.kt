@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -55,7 +56,8 @@ fun StoreScreen(activity: MainActivity) {
     BackHandler(state.screen !in main) { activity.back() }
     Scaffold(
         topBar = {
-            TopAppBar(
+            Column {
+                TopAppBar(
                 title = {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Image(painterResource(R.drawable.astore_logo), "A Store", Modifier.size(40.dp))
@@ -73,7 +75,14 @@ fun StoreScreen(activity: MainActivity) {
                         TextButton(onClick = { state.screen = Screen.LOGIN }) { Text("ログイン") }
                     }
                 },
-            )
+                )
+                if (state.me?.consent_required?.any { it in LegalKinds.names } == true &&
+                    state.screen != Screen.CONSENT
+                ) {
+                    Text(state.text("legal.consent_banner"), Modifier.padding(horizontal = 16.dp))
+                    TextButton(onClick = { activity.openConsent() }) { Text("確認する") }
+                }
+            }
         },
         bottomBar = {
             NavigationBar {
@@ -104,6 +113,7 @@ fun StoreScreen(activity: MainActivity) {
             }
         },
     ) { padding ->
+        key(state.screen, if (state.screen == Screen.LEGAL) state.legalKind else "") {
         Column(
             Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())
                 .padding(16.dp),
@@ -111,12 +121,6 @@ fun StoreScreen(activity: MainActivity) {
         ) {
             if (state.busy && state.screen != Screen.LEGAL) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
-            }
-            if (state.me?.consent_required?.any { it in LegalKinds.names } == true &&
-                state.screen != Screen.CONSENT
-            ) {
-                Text(state.text("legal.consent_banner"))
-                TextButton(onClick = { activity.openConsent() }) { Text("確認する") }
             }
             if (state.legalMessage.isNotEmpty()) Text(state.legalMessage)
             if (state.error.isNotEmpty()) Text(state.error, color = MaterialTheme.colorScheme.error)
@@ -142,6 +146,7 @@ fun StoreScreen(activity: MainActivity) {
                 Screen.LEGAL -> LegalScreen(activity)
                 Screen.CONSENT -> ConsentScreen(activity)
             }
+        }
         }
     }
 }

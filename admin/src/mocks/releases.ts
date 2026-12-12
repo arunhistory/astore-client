@@ -23,11 +23,16 @@ function promote(state: State, row: AdminRelease) {
     ) {
       other.state = 'superseded';
       other.rollout_percent = 0;
+      other.rollout_next_at = null;
+      other.rollout_paused = false;
+      other.files_delete_at = future(86400000);
     }
   }
   row.state = 'live';
   row.rollout_percent = 100;
   row.rollout_next_at = null;
+  row.rollout_paused = false;
+  row.files_delete_at = null;
   row.live_at = now();
   row.import_job = null;
 }
@@ -49,6 +54,7 @@ function transition(state: State, row: AdminRelease, action: Exclude<ReleaseActi
       row.rollout_next_at = future(86400000);
     }
   }
+  if (action === 'complete') promote(state, row);
   if (action === 'pause') {
     row.rollout_paused = true;
     row.rollout_next_at = null;
@@ -57,7 +63,7 @@ function transition(state: State, row: AdminRelease, action: Exclude<ReleaseActi
     row.rollout_paused = false;
     row.rollout_next_at = future(86400000);
   }
-  audit(state, action, row.id);
+  audit(state, action === 'complete' ? 'release.complete' : action, row.id);
   return HttpResponse.json(view(row));
 }
 function finishImport(row: AdminRelease) {
@@ -193,7 +199,7 @@ export const releaseHandlers = [
     row.changelog = b.changelog;
     return HttpResponse.json(view(row));
   }),
-  ...(['start_testing', 'approve', 'pause', 'resume'] as const).map((action) =>
+  ...(['start_testing', 'approve', 'pause', 'resume', 'complete'] as const).map((action) =>
     endpoint(
       'post',
       '/releases/:id/' + action.replaceAll('_', '-'),
@@ -201,7 +207,7 @@ export const releaseHandlers = [
         const row = state.releases.find((r) => r.id === params.id);
         return row ? transition(state, row, action) : missing();
       },
-      { dangerous: action === 'approve' },
+      { dangerous: action === 'approve' || action === 'complete' },
     ),
   ),
   endpoint(

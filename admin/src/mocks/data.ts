@@ -56,7 +56,7 @@ export function allowedActions(r: AdminRelease): ReleaseAction[] {
     case 'testing':
       return ['approve'];
     case 'rolling':
-      return [r.rollout_paused ? 'resume' : 'pause', 'halt'];
+      return [r.rollout_paused ? 'resume' : 'pause', 'halt', 'complete'];
     case 'live':
       return ['halt'];
     case 'superseded':

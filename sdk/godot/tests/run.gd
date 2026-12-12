@@ -2,6 +2,8 @@ extends SceneTree
 
 # tests/ をコピーする必要はない。--path sdk/godot で実行する。
 const Policy = preload("res://addons/astore_sdk/policy.gd")
+const Store = preload("res://addons/astore_sdk/astore.gd")
+const Plugin = preload("res://addons/astore_sdk/plugin.gd")
 var failures: int = 0
 var count: int = 0
 var opened: Array[String] = []
@@ -20,13 +22,14 @@ func payload(available: bool, required: bool) -> PackedByteArray:
 	}).to_utf8_buffer()
 
 func _initialize() -> void:
+	verify(Store.DEFAULT_BASE == "https://penaceoc.com" and Plugin.DEFAULT_BASE == Store.DEFAULT_BASE, "WP17C-S02 既定URL")
 	verify(Policy.decode(200, payload(true, false)).get("update_available") == true, "WP10-G01 更新あり")
 	verify(Policy.decode(200, payload(false, false)).get("update_available") == false and Policy.decode(200, payload(false, false)).get("required") == false, "WP10-G02 更新なし")
 	verify(Policy.decode(200, payload(true, true)).get("required") == true, "WP10-G03 必須更新")
 	verify(Policy.response(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedByteArray()).has("error"), "WP10-G04 通信失敗")
 	verify(Policy.TIMEOUT == 10.0 and Policy.response(HTTPRequest.RESULT_TIMEOUT, 0, PackedByteArray()).get("error") == "タイムアウト", "WP10-G05 タイムアウト")
 	verify(not Policy.due(100, 86499) and Policy.due(100, 86500), "WP10-G06 24時間")
-	var base := "https://153.115.12.103"
+	var base := "https://penaceoc.com"
 	var win := base + "/apps/kingdom"
 	opened.clear()
 	var result: int = Policy.open_store("Windows", win, base, "kingdom", func(url: String) -> int:

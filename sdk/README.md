@@ -7,3 +7,5 @@
 - [30日王国の例](godot/example/README.md)
 
 サーバーのSDK API（設計書12 §4）を使用します。
+
+公開 API の既定接続先は `https://penaceoc.com` です。

@@ -13,7 +13,8 @@ object AStore {
     private const val INTERVAL_MS = 86_400_000L
     private val lock = Any()
     private val inFlight = mutableSetOf<String>()
-    @Volatile private var base = "https://153.115.12.103/".toHttpUrl()
+    internal const val DEFAULT_BASE_URL = "https://penaceoc.com/"
+    @Volatile private var base = DEFAULT_BASE_URL.toHttpUrl()
 
     // アプリ側の固定設定として指定する。平文通信・任意のパスを許さない。
     fun configure(baseUrl: String) {

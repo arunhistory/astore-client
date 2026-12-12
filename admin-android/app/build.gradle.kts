@@ -6,7 +6,7 @@ plugins {
 val adminHost = providers.environmentVariable("ASTORE_ADMIN_HOST")
     .orElse("unconfigured.ts.net").get()
 val storeHost = providers.environmentVariable("ASTORE_STORE_HOST")
-    .orElse("153.115.12.103").get()
+    .orElse("penaceoc.com").get()
 val hostPattern = Regex("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+")
 require(adminHost.length <= 253 && adminHost.matches(hostPattern) && adminHost.endsWith(".ts.net"))
 require(storeHost.length <= 253 && storeHost.matches(hostPattern))

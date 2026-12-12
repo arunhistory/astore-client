@@ -288,7 +288,14 @@ export interface AdminRelease {
   live_at: Time | null;
   actions: ReleaseAction[]; // サーバーが「今押せる操作」を返す。画面はこれだけを表示する
 }
-export type ReleaseAction = 'start_testing' | 'approve' | 'pause' | 'resume' | 'halt' | 'rollback' | 'complete';
+export type ReleaseAction =
+  | 'start_testing'
+  | 'approve'
+  | 'pause'
+  | 'resume'
+  | 'halt'
+  | 'rollback'
+  | 'complete';
 
 export interface RollbackCandidate {
   // 戻し先

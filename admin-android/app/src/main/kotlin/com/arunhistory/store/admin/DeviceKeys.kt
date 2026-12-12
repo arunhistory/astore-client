@@ -29,7 +29,9 @@ internal class DeviceKeys(context: Context) {
                 initialize(
                     KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
                         .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
-                        .setDigests(KeyProperties.DIGEST_SHA256)
+                        // TLS のクライアント認証では Android が「ハッシュ済みの値」に署名させる（NONEwithECDSA）。
+                        // DIGEST_NONE が無いと、ハンドシェイクの途中で署名に失敗して接続が切れる。
+                        .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256)
                         .setCertificateSubject(X500Principal("CN=A Store Admin Device"))
                         .setUserAuthenticationRequired(true)
                         .setUserAuthenticationParameters(

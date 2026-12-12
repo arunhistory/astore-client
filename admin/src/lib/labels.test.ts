@@ -36,7 +36,13 @@ it('WP13C-V02 未知の値をそのまま表示', () => {
 
 it('WP13C-V03 rollingだけ完了ボタンを表示', () => {
   for (const state of [
-    'imported', 'verified', 'rejected', 'testing', 'live', 'halted', 'superseded',
+    'imported',
+    'verified',
+    'rejected',
+    'testing',
+    'live',
+    'halted',
+    'superseded',
   ]) {
     expect(releaseActions(['complete'], state)).toEqual([]);
   }

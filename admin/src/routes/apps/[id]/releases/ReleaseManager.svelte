@@ -199,9 +199,7 @@
 <dialog bind:this={dialog} aria-label="操作確認" on:cancel={() => (confirmation = null)}>
   <h2>{confirmationLabel}の確認</h2>
   <p>
-    {completeConfirmation
-      ? 'この版を今すぐ全員に配ります'
-      : '対象リリースの操作を実行します。'}
+    {completeConfirmation ? 'この版を今すぐ全員に配ります' : '対象リリースの操作を実行します。'}
   </p>
   {#if approval}
     <label>

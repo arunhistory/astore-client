@@ -68,12 +68,7 @@ class InstallReceiver : BroadcastReceiver() {
             )
             return
         }
-        val text =
-            if (status == PackageInstaller.STATUS_SUCCESS) {
-                "インストール完了"
-            } else {
-                "インストールに失敗しました（$status）"
-            }
+        val text = PlayProtectGuide.installResult(status)
         DownloadJobs.finishInstall(context, job, release, text)
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {

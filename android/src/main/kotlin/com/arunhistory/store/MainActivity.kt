@@ -86,15 +86,16 @@ class MainActivity : ComponentActivity() {
     private fun refreshPlayProtectGuide() {
         val prefs = DownloadJobs.prefs(this)
         state.playProtectGuide = PlayProtectGuide.shouldShow(
-            prefs.getBoolean(PlayProtectGuide.PENDING, false), prefs.getBoolean(PlayProtectGuide.SEEN, false),
+            prefs.getLong(PlayProtectGuide.PENDING, 0L) != 0L, prefs.getString(PlayProtectGuide.SEEN, null),
         )
     }
 
     fun acknowledgePlayProtectGuide(suppress: Boolean) {
         val prefs = DownloadJobs.prefs(this)
-        if (prefs.edit().putBoolean(PlayProtectGuide.SEEN, PlayProtectGuide.afterAcknowledgement(suppress))
+        if (prefs.edit().putString(PlayProtectGuide.SEEN, PlayProtectGuide.afterAcknowledgement(suppress))
                 .remove(PlayProtectGuide.PENDING).commit()) {
             state.playProtectGuide = false
+            getSystemService(android.app.NotificationManager::class.java).cancel(203)
         } else {
             state.error = "確認を保存できませんでした。もう一度お試しください。"
         }

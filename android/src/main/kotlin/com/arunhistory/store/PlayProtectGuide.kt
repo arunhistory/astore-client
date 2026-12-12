@@ -8,9 +8,11 @@ object PlayProtectGuide {
     const val MESSAGE = "Google Play プロテクトの確認が出ることがあります。『アプリをスキャン』または『インストール』を選ぶと入れられます"
     const val BLOCKED = "Google Play プロテクトがインストールを止めました。時間をおいて再試行するか、運営者にお知らせください"
 
-    fun shouldShow(pending: Boolean, seen: Boolean): Boolean = pending && !seen
+    fun hasSeen(choice: String?): Boolean = choice == "acknowledged" || choice == "suppressed"
 
-    fun afterAcknowledgement(suppress: Boolean): Boolean = if (suppress) true else true
+    fun shouldShow(pending: Boolean, choice: String?): Boolean = pending && !hasSeen(choice)
+
+    fun afterAcknowledgement(suppress: Boolean): String = if (suppress) "suppressed" else "acknowledged"
 
     fun installResult(status: Int): String = when (status) {
         PackageInstaller.STATUS_SUCCESS -> "インストール完了"

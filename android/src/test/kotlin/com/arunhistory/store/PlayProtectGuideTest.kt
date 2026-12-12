@@ -9,13 +9,15 @@ import org.junit.Test
 class PlayProtectGuideTest {
     @Test
     fun wp14cJ01FirstInstallOnly() {
-        assertFalse(PlayProtectGuide.shouldShow(false, false))
-        assertTrue(PlayProtectGuide.shouldShow(true, false))
+        assertFalse(PlayProtectGuide.shouldShow(false, null))
+        assertTrue(PlayProtectGuide.shouldShow(true, null))
+        assertEquals("acknowledged", PlayProtectGuide.afterAcknowledgement(false))
         assertFalse(PlayProtectGuide.shouldShow(true, PlayProtectGuide.afterAcknowledgement(false)))
     }
 
     @Test
     fun wp14cJ02Suppress() {
+        assertEquals("suppressed", PlayProtectGuide.afterAcknowledgement(true))
         assertFalse(PlayProtectGuide.shouldShow(true, PlayProtectGuide.afterAcknowledgement(true)))
     }
 

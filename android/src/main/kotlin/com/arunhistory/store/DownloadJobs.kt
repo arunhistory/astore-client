@@ -352,11 +352,10 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 }
                 // 最初のインストールは案内を確認してから。バックグラウンドから画面を強制起動しない。
                 val guidePrefs = DownloadJobs.prefs(context)
-                if (!guidePrefs.getBoolean(PlayProtectGuide.SEEN, false)) {
-                    if (!guidePrefs.getBoolean(PlayProtectGuide.PENDING, false)) {
-                        check(guidePrefs.edit().putBoolean(PlayProtectGuide.PENDING, true).commit())
-                    }
-                    if (!StoreApplication.inForeground && app.vault.setting("notifications", true)) {
+                if (!PlayProtectGuide.hasSeen(guidePrefs.getString(PlayProtectGuide.SEEN, null))) {
+                    val firstRequest = guidePrefs.getLong(PlayProtectGuide.PENDING, 0L) == 0L
+                    check(guidePrefs.edit().putLong(PlayProtectGuide.PENDING, System.currentTimeMillis()).commit())
+                    if (firstRequest && !StoreApplication.inForeground && app.vault.setting("notifications", true)) {
                         runCatching {
                             context.getSystemService(NotificationManager::class.java).notify(
                                 203, DownloadJobs.notification(context, "インストール前の確認", "A Store を開いて案内を確認してください"),

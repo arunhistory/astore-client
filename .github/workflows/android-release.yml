@@ -1,0 +1,58 @@
+name: Android ストアアプリ発行
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 版名
+        required: true
+        type: string
+      version_code:
+        description: versionCode
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: 試験と署名済みAPKの生成
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION: ${{ inputs.version }}
+          VERSION_CODE: ${{ inputs.version_code }}
+        run: |
+          set -eu
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
+          export ASTORE_KEYSTORE="$RUNNER_TEMP/astore.jks"
+          trap 'rm -f "$ASTORE_KEYSTORE"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > "$ASTORE_KEYSTORE"
+          chmod 600 "$ASTORE_KEYSTORE"
+          ./gradlew test ktlintCheck assembleRelease -PversionName="$VERSION" -PversionCode="$VERSION_CODE"
+          cp build/outputs/apk/release/*-release.apk "$RUNNER_TEMP/astore-store-v$VERSION.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$RUNNER_TEMP/astore-store-v$VERSION.apk"
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          gh release create "v$VERSION" "$RUNNER_TEMP/astore-store-v$VERSION.apk" \
+            --target "$GITHUB_SHA" --title "A Store $VERSION" --notes "Android ストアアプリ"

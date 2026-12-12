@@ -1,0 +1,148 @@
+package com.arunhistory.store
+
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import kotlin.random.Random
+
+const val STORE_ORIGIN = "https://153.115.12.103"
+
+class ApiException(val status: Int, val code: String, message: String) : Exception(message)
+
+interface Session {
+    fun token(): String?
+
+    fun invalidate(expected: String?)
+}
+
+class StoreApi(
+    val session: Session,
+    val origin: HttpUrl = STORE_ORIGIN.toHttpUrl(),
+    val client: OkHttpClient =
+        OkHttpClient.Builder().followRedirects(false)
+            .followSslRedirects(false).build(),
+    val sleep: (Long) -> Unit = Thread::sleep,
+    val random: () -> Double = { Random.nextDouble() },
+) {
+    val json = Json { ignoreUnknownKeys = true }
+    private val media = "application/json".toMediaType()
+
+    fun url(
+        path: String,
+        query: Map<String, String> = emptyMap(),
+    ): HttpUrl {
+        require(path.startsWith("/v1/") && !path.contains(".."))
+        val builder = origin.newBuilder().encodedPath(path).query(null)
+        query.forEach { (key, value) -> builder.addQueryParameter(key, value) }
+        return builder.build()
+    }
+
+    fun call(
+        path: String,
+        query: Map<String, String> = emptyMap(),
+        body: String? = null,
+    ): String {
+        var retry = 0
+        val token = session.token()
+        val req =
+            Request.Builder().url(url(path, query)).apply {
+                if (token != null) header("Authorization", "Bearer $token")
+                if (body != null) post(body.toRequestBody(media))
+            }.build()
+        while (true) {
+            var wait: Long? = null
+            client.newCall(req).execute().use { res ->
+                val text = res.body?.string().orEmpty()
+                if (res.isSuccessful) return text
+                if (res.code == 401) session.invalidate(token)
+                val err = runCatching { json.decodeFromString<ErrorBody>(text).error }.getOrNull()
+                if ((res.code == 503 || res.code == 429) && StorePolicy.mayRetry(retry)) {
+                    val seconds =
+                        res.header("Retry-After")?.toLongOrNull()
+                            ?: err?.retry_after ?: 5L
+                    wait = StorePolicy.retryMillis(seconds, random())
+                } else {
+                    throw ApiException(res.code, err?.code.orEmpty(), err?.message ?: "通信に失敗しました")
+                }
+            }
+            retry++
+            sleep(checkNotNull(wait))
+        }
+    }
+
+    inline fun <reified T> get(
+        path: String,
+        query: Map<String, String> = emptyMap(),
+    ): T = json.decodeFromString(call(path, query))
+
+    inline fun <reified I, reified O> post(
+        path: String,
+        input: I,
+    ): O = json.decodeFromString(call(path, body = json.encodeToString(input)))
+
+    fun exchange(input: TokenRequest): TokenResult = post("/v1/app/token", input)
+
+    fun logout() {
+        val token = session.token()
+        try {
+            call("/v1/app/logout", body = "{}")
+        } finally {
+            session.invalidate(token)
+        }
+    }
+
+    fun apps(query: Map<String, String> = emptyMap()): Page<AppSummary> = get("/v1/apps", query + ("os" to "android"))
+
+    fun homeMore(more: HomeMore): Page<AppSummary> {
+        require(more.valid())
+        return if (more.list == "featured") {
+            Page(featured().featured)
+        } else {
+            apps(more.query())
+        }
+    }
+
+    fun featured(): Featured {
+        val data = get<Featured>("/v1/apps/featured", mapOf("os" to "android"))
+        return Featured(
+            data.featured.filter { "android" in it.platforms },
+            data.new_arrivals.filter { "android" in it.platforms },
+        )
+    }
+
+    fun detail(slug: String): AppDetail {
+        require(slug.matches(Regex("[a-z0-9-]+")))
+        return get("/v1/apps/$slug")
+    }
+
+    fun library(): List<LibraryItem> =
+        get<Items<LibraryItem>>("/v1/library").items.filter {
+                item ->
+            item.builds.any { it.platform == "android" && it.status != "none" }
+        }
+
+    fun acquire(id: String): Acquisition = post("/v1/acquire", AcquireRequest(id))
+
+    fun ticket(
+        id: String,
+        self: Boolean,
+    ): Ticket =
+        if (self) {
+            json.decodeFromString(call("/v1/store-app/download", body = "{}"))
+        } else {
+            post("/v1/downloads", DownloadRequest(id))
+        }
+
+    fun downloadUrl(value: String): HttpUrl {
+        val url = origin.resolve(value) ?: error("券のURLが不正です")
+        require(url.scheme == origin.scheme && url.host == origin.host && url.port == origin.port)
+        require(url.username.isEmpty() && url.password.isEmpty() && url.encodedPath.startsWith("/dl/"))
+        return url
+    }
+}

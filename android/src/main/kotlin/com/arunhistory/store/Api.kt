@@ -11,7 +11,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import kotlin.random.Random
 
-const val STORE_ORIGIN = "https://153.115.12.103"
+const val STORE_ORIGIN = "https://penaceoc.com"
 
 class ApiException(val status: Int, val code: String, message: String) : Exception(message)
 

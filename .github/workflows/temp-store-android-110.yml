@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   release:
-    if: github.ref == 'refs/heads/main' && github.event.head_commit.message == '一時発行 ストアアプリ1.1.0'
+    if: github.ref == 'refs/heads/main' && github.event.head_commit.message == '一時発行 ストアアプリ1.1.0 既存鍵確認'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -40,8 +40,6 @@ jobs:
           umask 077
           test -n "$ANDROID_KEYSTORE_B64"
           test -n "$ANDROID_KEYSTORE_PASSWORD"
-          test -n "$ANDROID_KEY_ALIAS"
-          test -n "$ANDROID_KEY_PASSWORD"
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
           export ASTORE_KEYSTORE="$RUNNER_TEMP/astore.jks"
@@ -49,6 +47,46 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > "$ASTORE_KEYSTORE"
           chmod 600 "$ASTORE_KEYSTORE"
           unset ANDROID_KEYSTORE_B64
+          # 既存鍵から一意の署名用aliasを検出。別の鍵は生成しない。
+          export ANDROID_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+          cat > "$RUNNER_TEMP/VerifyStoreKey.java" <<'JAVA'
+          import java.io.File;
+          import java.security.KeyStore;
+          import java.security.PrivateKey;
+          import java.util.Collections;
+          public class VerifyStoreKey {
+            public static void main(String[] args) {
+              try {
+                var ks = KeyStore.getInstance(
+                    new File(System.getenv("ASTORE_KEYSTORE")),
+                    System.getenv("ANDROID_KEYSTORE_PASSWORD").toCharArray());
+                var alias = System.getenv("ANDROID_KEY_ALIAS");
+                if (alias == null || alias.isBlank()) {
+                  var keys = Collections.list(ks.aliases()).stream()
+                      .filter(a -> {
+                        try {
+                          return ks.entryInstanceOf(a, KeyStore.PrivateKeyEntry.class);
+                        } catch (Exception e) { return false; }
+                      }).toList();
+                  if (keys.size() != 1) throw new Exception();
+                  alias = keys.get(0);
+                }
+                if (alias.contains("\n") || alias.contains("\r") ||
+                    !(ks.getKey(alias, System.getenv("ANDROID_KEY_PASSWORD").toCharArray())
+                      instanceof PrivateKey)) throw new Exception();
+                System.out.print(alias);
+              } catch (Exception e) {
+                System.err.println("既存の署名鍵を一意に特定・復号できません");
+                System.exit(1);
+              }
+            }
+          }
+          JAVA
+          ANDROID_KEY_ALIAS=$(java "$RUNNER_TEMP/VerifyStoreKey.java")
+          test -n "$ANDROID_KEY_ALIAS"
+          printf '::add-mask::%s\n' "$ANDROID_KEY_ALIAS"
+          export ANDROID_KEY_ALIAS
+          rm -f "$RUNNER_TEMP/VerifyStoreKey.java"
           ./gradlew test ktlintCheck assembleRelease -PversionName="$VERSION" -PversionCode="$VERSION_CODE"
           cp build/outputs/apk/release/*-release.apk "$RUNNER_TEMP/astore-store-v$VERSION.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$RUNNER_TEMP/astore-store-v$VERSION.apk"

@@ -34,12 +34,16 @@ jobs:
         env:
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          # 鍵の名前は固定。鍵のパスワードは鍵束のパスワードと同じ（Secrets は鍵束の base64 とパスワードの2つだけ）
+          ANDROID_KEY_ALIAS: astore-store
+          EXPECTED_SHA256: fde9a3cd085bca333e048bd3d5c08509b383a4bd2c828523b72cdd1dce65033a
           VERSION: ${{ inputs.version }}
           VERSION_CODE: ${{ inputs.version_code }}
         run: |
           set -eu
+          test -n "$ANDROID_KEYSTORE_B64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          export ANDROID_KEY_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
           export ASTORE_KEYSTORE="$RUNNER_TEMP/astore.jks"
@@ -49,6 +53,8 @@ jobs:
           ./gradlew test ktlintCheck assembleRelease -PversionName="$VERSION" -PversionCode="$VERSION_CODE"
           cp build/outputs/apk/release/*-release.apk "$RUNNER_TEMP/astore-store-v$VERSION.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$RUNNER_TEMP/astore-store-v$VERSION.apk"
+          # 1.0.0 と同じ正式な鍵でなければ止める
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/astore-store-v$VERSION.apk" | grep -q "SHA-256 digest: $EXPECTED_SHA256"
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}

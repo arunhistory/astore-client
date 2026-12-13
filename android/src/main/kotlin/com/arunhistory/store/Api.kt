@@ -13,12 +13,25 @@ import kotlin.random.Random
 
 const val STORE_ORIGIN = "https://penaceoc.com"
 
-class ApiException(val status: Int, val code: String, message: String) : Exception(message)
+class ApiException(
+    val status: Int,
+    val code: String,
+    message: String,
+    val remainingAttempts: Int? = null,
+) : Exception(message)
+
+data class SessionSnapshot(val token: String?, val identity: String?)
 
 interface Session {
     fun token(): String?
 
     fun invalidate(expected: String?)
+
+    fun identity(): String? = token()
+
+    fun afterRotation(): String? = token()
+
+    fun snapshot(): SessionSnapshot = SessionSnapshot(token(), identity())
 }
 
 class StoreApi(
@@ -48,34 +61,68 @@ class StoreApi(
         query: Map<String, String> = emptyMap(),
         body: String? = null,
         authenticated: Boolean = true,
+        allowAnySuccess: Boolean = false,
+        retryTransient: Boolean = true,
     ): String {
         var retry = 0
-        val token = if (authenticated) session.token() else null
-        val req =
-            Request.Builder().url(url(path, query)).apply {
-                if (token != null) header("Authorization", "Bearer $token")
-                if (body != null) post(body.toRequestBody(media))
-            }.build()
+        val initial = if (authenticated) session.snapshot() else SessionSnapshot(null, null)
+        var token = initial.token
+        val owner = initial.identity
+        var rotatedRetry = false
         while (true) {
+            if (authenticated && session.identity() != owner) {
+                throw ApiException(401, "unauthenticated", "ログインし直してください")
+            }
+            val req =
+                Request.Builder().url(url(path, query)).apply {
+                    if (token != null) header("Authorization", "Bearer $token")
+                    if (body != null) post(body.toRequestBody(media))
+                }.build()
             var wait: Long? = null
+            var rotated = false
             client.newCall(req).execute().use { res ->
                 val text = res.body?.string().orEmpty()
                 if (res.isSuccessful) {
-                    if (!authenticated && res.code != 200) {
+                    if (authenticated && session.identity() != owner) {
+                        throw ApiException(401, "unauthenticated", "ログインし直してください")
+                    }
+                    if (!authenticated && !allowAnySuccess && res.code != 200) {
                         throw ApiException(res.code, "", "通信に失敗しました")
                     }
                     return text
                 }
-                if (res.code == 401 && authenticated) session.invalidate(token)
                 val err = runCatching { json.decodeFromString<ErrorBody>(text).error }.getOrNull()
-                if ((res.code == 503 || res.code == 429) && StorePolicy.mayRetry(retry)) {
+                if (res.code == 401 && authenticated && err?.code == "token_rotated" && !rotatedRetry) {
+                    rotated = true
+                } else if (retryTransient &&
+                    (res.code == 503 || res.code == 429) && StorePolicy.mayRetry(retry)
+                ) {
                     val seconds =
                         res.header("Retry-After")?.toLongOrNull()
                             ?: err?.retry_after ?: 5L
                     wait = StorePolicy.retryMillis(seconds, random())
                 } else {
-                    throw ApiException(res.code, err?.code.orEmpty(), err?.message ?: "通信に失敗しました")
+                    if (res.code == 401 && authenticated && err?.code != "token_rotated") {
+                        session.invalidate(token)
+                    }
+                    throw ApiException(
+                        res.code,
+                        err?.code.orEmpty(),
+                        err?.message ?: "通信に失敗しました",
+                        err?.remaining_attempts,
+                    )
                 }
+            }
+            if (rotated) {
+                rotatedRetry = true
+                session.afterRotation()
+                val latest = session.snapshot()
+                val next = latest.token
+                if (next == null || latest.identity != owner) {
+                    throw ApiException(401, "token_rotated", "ログインし直してください")
+                }
+                token = next
+                continue
             }
             retry++
             sleep(checkNotNull(wait))
@@ -97,7 +144,7 @@ class StoreApi(
     fun logout() {
         val token = session.token()
         try {
-            call("/v1/app/logout", body = "{}")
+            call("/v1/app/session/logout", body = "{}")
         } finally {
             session.invalidate(token)
         }
@@ -108,22 +155,10 @@ class StoreApi(
     // 個人向けの棚は公開ホームとは別に取得し、保存しない。
     fun agePopular(limit: Int = 10): List<AppSummary> {
         require(limit in 5..20)
-        val token = session.token() ?: return emptyList()
-        val request =
-            Request.Builder()
-                .url(url("/v1/me/age-popular", mapOf("platform" to "android", "limit" to limit.toString())))
-                .header("Authorization", "Bearer $token")
-                .build()
-        return client.newCall(request).execute().use { response ->
-            if (session.token() != token || response.code == 204) return@use emptyList()
-            if (response.code == 401) {
-                session.invalidate(token)
-                return@use emptyList()
-            }
-            if (response.code != 200) return@use emptyList()
-            json.decodeFromString<Items<AppSummary>>(response.body?.string().orEmpty())
-                .items.takeIf { it.size >= 3 }.orEmpty()
-        }
+        if (session.token() == null) return emptyList()
+        val raw = call("/v1/me/age-popular", mapOf("platform" to "android", "limit" to limit.toString()))
+        if (raw.isBlank()) return emptyList()
+        return json.decodeFromString<Items<AppSummary>>(raw).items.takeIf { it.size >= 3 }.orEmpty()
     }
 
     fun homeMore(more: HomeMore): Page<AppSummary> {

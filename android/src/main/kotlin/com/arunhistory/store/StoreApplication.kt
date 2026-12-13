@@ -19,6 +19,7 @@ import java.util.concurrent.TimeUnit
 class StoreApplication : Application() {
     val vault by lazy { Vault(this) }
     val api by lazy { StoreApi(vault) }
+    val nativeAuth by lazy { NativeAuthApi(api, vault) }
     val driven by lazy { DrivenCache(this, api) }
     val legal by lazy { LegalStore(this, api) }
 

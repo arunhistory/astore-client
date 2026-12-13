@@ -52,17 +52,6 @@ fun LibraryScreen(activity: MainActivity) {
 }
 
 @Composable
-fun LoginScreen(activity: MainActivity) {
-    Text(activity.state.text("login.lead"), style = MaterialTheme.typography.titleLarge)
-    Button(onClick = activity::login) { Text("ブラウザでログイン") }
-    if (activity.state.config?.signup_enabled == true) {
-        TextButton(onClick = { activity.openWeb("/signup") }) { Text("新規登録（ブラウザ）") }
-    } else {
-        Text("ただいま新規登録を受け付けていません")
-    }
-}
-
-@Composable
 fun SettingsScreen(activity: MainActivity) {
     val state = activity.state
     Text("設定", style = MaterialTheme.typography.titleLarge)

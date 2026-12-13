@@ -65,7 +65,7 @@ class AccountShelfTest {
             val error = runCatching { api.acquire("product") }.exceptionOrNull() as ApiException
             assertTrue(ProfileRequired.matches(error.code))
             assertEquals("プロフィールを入力してください", ProfileRequired.MESSAGE)
-            assertEquals("/account/profile", ProfileRequired.PATH)
+            assertEquals(Screen.PROFILE, ProfileRequired.destination)
         }
     }
 }

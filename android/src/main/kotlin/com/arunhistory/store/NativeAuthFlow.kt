@@ -1,0 +1,272 @@
+package com.arunhistory.store
+
+import android.os.Build
+import android.os.SystemClock
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+enum class CodePurpose { NEW_DEVICE, VERIFY_EMAIL, RESET }
+
+class NativeAuthFlow(
+    private val activity: MainActivity,
+    private val api: NativeAuthApi,
+    private val legal: LegalStore,
+) {
+    companion object {
+        val screens = setOf(Screen.LOGIN, Screen.CODE, Screen.SIGNUP, Screen.RESET, Screen.NEW_PASSWORD, Screen.PROFILE)
+    }
+
+    private val state get() = activity.state
+    private var generation = 0
+    var busy by mutableStateOf(false)
+        private set
+    var email by mutableStateOf("")
+    var password by mutableStateOf("")
+    var name by mutableStateOf("")
+    var profile by mutableStateOf(ProfileRequest("", "", false))
+    var marketing by mutableStateOf(false)
+    var consents by mutableStateOf(ConsentModel(listOf("terms", "privacy")))
+        private set
+    var purpose by mutableStateOf(CodePurpose.NEW_DEVICE)
+        private set
+    var code by mutableStateOf("")
+    var hint by mutableStateOf("")
+        private set
+    var remaining by mutableStateOf<Int?>(null)
+        private set
+    var sentAt by mutableStateOf(0L)
+        private set
+    private var challenge = ""
+
+    private val label get() = "${Build.MODEL} / Android ${Build.VERSION.RELEASE}".take(60)
+
+    private fun <T> run(
+        action: () -> T,
+        done: (T) -> Unit,
+    ) {
+        if (busy) return
+        val id = ++generation
+        busy = true
+        state.error = ""
+        activity.lifecycleScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) { action() }
+                if (id == generation) done(result)
+            } catch (error: ApiException) {
+                if (id == generation) {
+                    remaining = error.remainingAttempts
+                    if (state.screen == Screen.NEW_PASSWORD &&
+                        error.code in setOf("invalid_code", "challenge_expired")
+                    ) {
+                        state.screen = Screen.CODE
+                        code = ""
+                    }
+                    state.error = error.message ?: "通信に失敗しました"
+                }
+            } catch (_: Exception) {
+                if (id == generation) state.error = "通信に失敗しました。もう一度お試しください"
+            } finally {
+                if (id == generation) busy = false
+            }
+        }
+    }
+
+    fun clear() {
+        generation++
+        busy = false
+        email = ""
+        password = ""
+        name = ""
+        profile = ProfileRequest("", "", false)
+        marketing = false
+        consents = ConsentModel(listOf("terms", "privacy"))
+        code = ""
+        challenge = ""
+        hint = ""
+        remaining = null
+        sentAt = 0L
+    }
+
+    fun back() {
+        if (busy) return
+        val target =
+            when (state.screen) {
+                Screen.LOGIN, Screen.PROFILE -> Screen.HOME
+                Screen.CODE -> if (purpose == CodePurpose.VERIFY_EMAIL) Screen.HOME else Screen.LOGIN
+                else -> Screen.LOGIN
+            }
+        clear()
+        state.screen = target
+        state.error = ""
+    }
+
+    private fun showCode(
+        kind: CodePurpose,
+        reply: NativeChallenge? = null,
+        sent: Boolean = true,
+    ) {
+        purpose = kind
+        challenge = reply?.challenge_id.orEmpty()
+        hint = reply?.email_hint.orEmpty()
+        code = ""
+        remaining = null
+        sentAt = if (sent) SystemClock.elapsedRealtime() else 0L
+        state.screen = Screen.CODE
+    }
+
+    fun login() {
+        if (email.isBlank() || password.isEmpty()) return
+        val e = email
+        val p = password
+        run({ api.login(e, p, label) }) {
+            when (it) {
+                is LoginOutcome.SignedIn -> {
+                    clear()
+                    activity.signedIn(it.me)
+                }
+                is LoginOutcome.Challenge -> {
+                    check(AuthPolicy.loginScreen(it) == Screen.CODE)
+                    showCode(CodePurpose.NEW_DEVICE, it.value)
+                }
+            }
+        }
+    }
+
+    fun openEmail(sent: Boolean = false) {
+        if (state.me == null) return
+        if (state.screen == Screen.CODE && purpose == CodePurpose.VERIFY_EMAIL) return
+        showCode(CodePurpose.VERIFY_EMAIL, sent = sent)
+    }
+
+    fun openSignup() {
+        clear()
+        state.screen = Screen.SIGNUP
+        refreshLegal()
+    }
+
+    fun refreshLegal() {
+        run({ ConsentModel(listOf("terms", "privacy")).refresh(legal) }) { consents = it }
+    }
+
+    fun updateLegal(
+        kind: String,
+        view: LegalView?,
+    ) {
+        consents = consents.update(kind, view)
+    }
+
+    fun checkLegal(
+        kind: String,
+        checked: Boolean,
+    ) {
+        consents = consents.check(kind, checked)
+    }
+
+    fun signup() {
+        if (!AuthPolicy.profileValid(profile) || !AuthPolicy.password(password) ||
+            email.isBlank() || name.isBlank() || name.codePointCount(0, name.length) > 40
+        ) {
+            return
+        }
+        val ids = AuthPolicy.signupIds(consents) ?: return
+        val e = email
+        val p = password
+        val n = name
+        val details = profile
+        val optIn = marketing
+        run({
+            val fresh = ConsentModel(listOf("terms", "privacy")).refresh(legal)
+            if (!fresh.online || fresh.kinds.map { fresh.views[it]?.doc?.document_id } != ids) {
+                fresh to null
+            } else {
+                fresh to
+                    api.signup(
+                        SignupRequest(
+                            e, p, n, details.birth_date, details.gender, details.guardian_consent,
+                            ids, optIn, api.deviceKey(), label,
+                        ),
+                    )
+            }
+        }) { (fresh, me) ->
+            if (me == null) {
+                consents = fresh
+                state.error = "最新の規約を読み直してください"
+            } else {
+                clear()
+                activity.signedIn(me, signup = true)
+            }
+        }
+    }
+
+    fun openReset() {
+        password = ""
+        state.screen = Screen.RESET
+    }
+
+    fun requestReset() {
+        if (email.isBlank()) return
+        val e = email
+        run({ api.resetRequest(e) }) { showCode(CodePurpose.RESET, it) }
+    }
+
+    fun confirmCode() {
+        if (!AuthPolicy.code(code)) return
+        val value = code
+        when (purpose) {
+            CodePurpose.NEW_DEVICE ->
+                run({ api.verifyLogin(challenge, value) }) {
+                    clear()
+                    activity.signedIn(it)
+                }
+            CodePurpose.VERIFY_EMAIL ->
+                run({ api.verifyEmail(value) }) {
+                    clear()
+                    activity.signedIn(it)
+                }
+            CodePurpose.RESET -> state.screen = Screen.NEW_PASSWORD
+        }
+    }
+
+    fun resetPassword(
+        value: String,
+        confirmation: String,
+    ) {
+        if (!AuthPolicy.password(value) || value != confirmation || !AuthPolicy.code(code)) return
+        run({ api.resetConfirm(challenge, code, value, label) }) {
+            clear()
+            activity.signedIn(it)
+        }
+    }
+
+    fun resend() {
+        if (sentAt != 0L && !AuthPolicy.resendReady(SystemClock.elapsedRealtime(), sentAt)) return
+        when (purpose) {
+            CodePurpose.NEW_DEVICE -> login()
+            CodePurpose.VERIFY_EMAIL ->
+                run({ api.resendEmail() }) {
+                    showCode(CodePurpose.VERIFY_EMAIL)
+                }
+            CodePurpose.RESET -> requestReset()
+        }
+    }
+
+    fun openProfile() {
+        if (state.me == null) return
+        profile = ProfileRequest("", "", false)
+        state.screen = ProfileRequired.destination
+    }
+
+    fun submitProfile() {
+        if (!AuthPolicy.profileValid(profile)) return
+        val value = profile
+        run({ api.profile(value) }) {
+            clear()
+            activity.signedIn(it)
+        }
+    }
+}

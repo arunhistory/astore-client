@@ -14,12 +14,14 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as StoreApplication
     val state = StoreUiState()
+    val authFlow by lazy { NativeAuthFlow(this, app.nativeAuth, app.legal) }
     private var pendingInstall: (() -> Unit)? = null
     private var accountGeneration = 0
     private var ageGeneration = 0
@@ -31,7 +33,7 @@ class MainActivity : ComponentActivity() {
     private var drivenFetching = false
     private var legalPrefetched = false
     private val legalFlow by lazy { LegalFlow(this, app.legal, app.api) }
-    private val consentJobs by lazy { ConsentJobsObserver(this, ::requestConsent, ::requestProfile) }
+    private val consentJobs by lazy { ConsentJobsObserver(this, ::requestConsent, ::requestProfile, ::requestEmail) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,6 +46,13 @@ class MainActivity : ComponentActivity() {
         }
         handle(intent)
         consentJobs.observe()
+        lifecycleScope.launch {
+            app.vault.invalidations.collect { count ->
+                if (count > 0 && withContext(Dispatchers.IO) { app.vault.token() == null }) {
+                    requireLogin()
+                }
+            }
+        }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
@@ -63,11 +72,16 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         StoreApplication.inForeground = true
-        if (packageManager.canRequestPackageInstalls()) {
-            pendingInstall?.invoke()
-            pendingInstall = null
+        task({
+            app.vault.deviceKey()
+            app.nativeAuth.refreshIfDue()
+        }) {
+            if (packageManager.canRequestPackageInstalls()) {
+                pendingInstall?.invoke()
+                pendingInstall = null
+            }
+            refreshAccount()
         }
-        refreshAccount()
         if (drivenReady && android.os.SystemClock.elapsedRealtime() - lastDriven >= 60_000L) {
             refreshDriven()
         }
@@ -93,11 +107,11 @@ class MainActivity : ComponentActivity() {
                 state.error = e.message ?: "通信に失敗しました"
                 if (e.code == "consent_required") requestConsent()
                 if (ProfileRequired.matches(e.code)) requestProfile()
-                if (e.status == 401) {
-                    state.me = null
-                    clearAgePopular()
-                    state.library = emptyList()
-                    legalFlow.clearConsent()
+                if (e.code == "email_unverified") requestEmail()
+                if (e.status == 401 && e.code != "token_rotated" &&
+                    withContext(Dispatchers.IO) { app.vault.token() == null }
+                ) {
+                    requireLogin()
                 }
             } catch (e: Exception) {
                 state.error = "処理に失敗しました。通信と設定を確認してください。"
@@ -162,7 +176,41 @@ class MainActivity : ComponentActivity() {
     private fun requestProfile() {
         if (state.me == null) return
         state.error = ProfileRequired.MESSAGE
-        openWeb(ProfileRequired.PATH)
+        authFlow.openProfile()
+    }
+
+    private fun requestEmail() {
+        if (state.me != null) authFlow.openEmail()
+    }
+
+    fun signedIn(
+        me: Me,
+        signup: Boolean = false,
+    ) {
+        accountGeneration++
+        clearAgePopular()
+        legalFlow.clearConsent()
+        state.me = me
+        state.library = emptyList()
+        when (AuthPolicy.signedInScreen(me, signup)) {
+            Screen.CODE -> authFlow.openEmail(sent = true)
+            Screen.PROFILE -> authFlow.openProfile()
+            else -> state.screen = Screen.HOME
+        }
+        refreshAccount()
+    }
+
+    fun requireLogin() {
+        accountGeneration++
+        clearAgePopular()
+        legalFlow.clearConsent()
+        state.me = null
+        state.library = emptyList()
+        state.detail = null
+        pendingInstall = null
+        authFlow.clear()
+        state.screen = Screen.LOGIN
+        state.error = "ログインし直してください"
     }
 
     fun refresh() {
@@ -203,7 +251,7 @@ class MainActivity : ComponentActivity() {
                     try {
                         app.api.get<Me>("/v1/me")
                     } catch (e: ApiException) {
-                        if (e.status != 401) throw e
+                        if (e.status != 401 || e.code == "token_rotated") throw e
                         null
                     }
                 }
@@ -355,51 +403,17 @@ class MainActivity : ComponentActivity() {
         startActivity(Intent.createChooser(intent, "共有"))
     }
 
-    fun login() {
-        task({ app.vault.begin() }) {
-            val path = "/app-login?state=${it.state}&challenge=${it.challenge}"
-            openWeb(path)
-        }
-    }
-
     private fun handle(intent: Intent?) {
         if (intent?.getBooleanExtra("downloads", false) == true) {
             state.screen = Screen.DOWNLOADS
         }
         val uri = intent?.data ?: return
         intent.data = null
-        if (uri.scheme != "astore") return
-        if (uri.host == "app" && uri.pathSegments.size == 1 &&
+        if (uri.scheme == "astore" && uri.host == "app" && uri.pathSegments.size == 1 &&
             uri.query == null && uri.fragment == null
         ) {
             val slug = uri.pathSegments.single()
             if (slug.matches(Regex("[a-z0-9-]+"))) detail(slug)
-            return
-        }
-        if (uri.host != "login") return
-        task({
-            val (callback, attempt) = app.vault.consume(uri.toString())
-            if (callback is Callback.Code && attempt != null) {
-                val device =
-                    Device(
-                        app.vault.installId(),
-                        Build.MODEL,
-                        Build.MODEL,
-                        Build.VERSION.RELEASE,
-                    )
-                val token = app.api.exchange(TokenRequest(callback.code, attempt.verifier, device))
-                app.vault.saveToken(token.token)
-                token.me
-            } else {
-                null
-            }
-        }) {
-            if (it != null) {
-                clearAgePopular()
-                state.me = it
-                state.screen = Screen.HOME
-                refreshAccount()
-            }
         }
     }
 
@@ -410,7 +424,7 @@ class MainActivity : ComponentActivity() {
         legalFlow.clearConsent()
         state.detail = null
         pendingInstall = null
-        task({ runCatching { app.api.logout() }.getOrNull() }) {
+        task({ runCatching { app.nativeAuth.logout() }.getOrNull() }) {
             state.me = null
             state.library = emptyList()
             state.screen = Screen.HOME
@@ -438,7 +452,10 @@ class MainActivity : ComponentActivity() {
 
     fun retryLegal() = legalFlow.retryLegal()
 
-    fun back() = legalFlow.back()
+    fun back() {
+        if (authFlow.busy) return
+        if (state.screen in NativeAuthFlow.screens) authFlow.back() else legalFlow.back()
+    }
 
     fun openConsent() = legalFlow.openConsent()
 

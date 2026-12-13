@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   release:
-    if: github.ref == 'refs/heads/main' && github.event.head_commit.message == '一時発行: ストアアプリ1.1.0'
+    if: github.ref == 'refs/heads/main' && github.event.head_commit.message == '一時発行 ストアアプリ1.1.0'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -60,17 +60,3 @@ jobs:
           gh release create "v$VERSION" "$RUNNER_TEMP/astore-store-v$VERSION.apk" \
             --target "ad15568b680bfdcf83c8c9c82c4458b76a700ee5" --title "A Store $VERSION" --notes "Android ストアアプリ"
 
-      - name: 発行用一時設定の削除
-        if: ${{ always() }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          path='.github/workflows/temp-store-android-110.yml'
-          current=$(gh api "repos/$GITHUB_REPOSITORY/contents/$path?ref=main" --jq .sha)
-          expected=$(gh api "repos/$GITHUB_REPOSITORY/contents/$path?ref=$GITHUB_SHA" --jq .sha)
-          test -n "$current"
-          test "$current" = "$expected"
-          gh api --method DELETE "repos/$GITHUB_REPOSITORY/contents/$path" \
-            -f message='一時発行ワークフローを削除' -f sha="$current" -f branch=main --silent

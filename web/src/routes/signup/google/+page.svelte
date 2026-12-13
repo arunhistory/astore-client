@@ -45,7 +45,11 @@
 
   async function submit() {
     if (busy || !pending || expired) return;
-    if (!profileValid(profile) || !validName(displayName) || !docs.every((doc) => consents.includes(doc.document_id))) {
+    if (
+      !profileValid(profile) ||
+      !validName(displayName) ||
+      !docs.every((doc) => consents.includes(doc.document_id))
+    ) {
       error = '入力内容と規約への同意を確認してください';
       return;
     }
@@ -55,7 +59,12 @@
       me.set(
         await request<Me>(
           '/v1/auth/google/complete',
-          json('POST', { ...profile, display_name: displayName, consents, marketing_email: marketing }),
+          json('POST', {
+            ...profile,
+            display_name: displayName,
+            consents,
+            marketing_email: marketing,
+          }),
         ),
       );
       await goto(appDestination);

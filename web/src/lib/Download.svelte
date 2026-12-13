@@ -38,7 +38,8 @@
       link.click();
       link.remove();
     } catch (e) {
-      if (e instanceof ApiError && e.detail.code === 'profile_required') await goto('/account/profile');
+      if (e instanceof ApiError && e.detail.code === 'profile_required')
+        await goto('/account/profile');
       else error = errorMessage(e);
     } finally {
       busy = false;

@@ -251,7 +251,12 @@ type State = {
   passwordHash: string;
   logged: boolean;
   deviceTrusted?: boolean;
-  challenge?: {id:string;purpose:'new_device'|'sensitive';attempts:number;expires:number};
+  challenge?: {
+    id: string;
+    purpose: 'new_device' | 'sensitive';
+    attempts: number;
+    expires: number;
+  };
   owned: boolean;
   acquiredAt: string | null;
   extraOwned?: Record<string, string>;
@@ -295,7 +300,9 @@ export async function readState(): Promise<State> {
     downloads: {},
   };
   if (sessionStorage.getItem('wp18-profile-required') === 'true') {
-    state.user.birth_date = null; state.user.gender = null; state.user.profile_required = true;
+    state.user.birth_date = null;
+    state.user.gender = null;
+    state.user.profile_required = true;
   }
   save(state);
   return state;

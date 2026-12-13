@@ -23,7 +23,10 @@
     try {
       if (challenge && !validCode(code)) return;
       const result = challenge
-        ? await request<Me>('/v1/auth/login/verify', json('POST', { challenge_id: challenge, code }))
+        ? await request<Me>(
+            '/v1/auth/login/verify',
+            json('POST', { challenge_id: challenge, code }),
+          )
         : await request<Me | ChallengeReply>('/v1/auth/login', json('POST', { email, password }));
       if ('challenge_id' in result) {
         challenge = result.challenge_id;
@@ -66,13 +69,30 @@
   <form on:submit|preventDefault={submit}>
     {#if challenge}
       <p>メールに届いた確認コードを入力してください。</p>
-      <label>確認コード<input inputmode="numeric" autocomplete="one-time-code" maxlength="6" bind:value={code} required /></label>
+      <label
+        >確認コード<input
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          bind:value={code}
+          required
+        /></label
+      >
     {:else}
-    <label>メール<input type="email" bind:value={email} required /></label>
-    <label>パスワード<input type="password" bind:value={password} required /></label>
+      <label>メール<input type="email" bind:value={email} required /></label>
+      <label>パスワード<input type="password" bind:value={password} required /></label>
     {/if}
-    <button type="submit" disabled={busy || (!!challenge && !validCode(code))}>{challenge ? "確認する" : "ログイン"}</button>
-    {#if challenge}<button type="button" disabled={busy} on:click={() => { challenge = ""; code = ""; }}>やり直す</button>{/if}
+    <button type="submit" disabled={busy || (!!challenge && !validCode(code))}
+      >{challenge ? '確認する' : 'ログイン'}</button
+    >
+    {#if challenge}<button
+        type="button"
+        disabled={busy}
+        on:click={() => {
+          challenge = '';
+          code = '';
+        }}>やり直す</button
+      >{/if}
   </form>
 
   <p>

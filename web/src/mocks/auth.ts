@@ -30,8 +30,10 @@ function wrap(fn: (state: State, context: Context) => Promise<Response> | Respon
   };
 }
 function profileError(b: ProfileInput) {
-  if (typeof b.birth_date !== 'string' || ageAt(b.birth_date) === null) return error(400, 'invalid_birth_date', '生年月日を確認してください');
-  if (!genders.some(g => g.value === b.gender)) return error(400, 'invalid_gender', '性別を選択してください');
+  if (typeof b.birth_date !== 'string' || ageAt(b.birth_date) === null)
+    return error(400, 'invalid_birth_date', '生年月日を確認してください');
+  if (!genders.some((g) => g.value === b.gender))
+    return error(400, 'invalid_gender', '性別を選択してください');
   if (!profileValid(b)) return error(400, 'guardian_consent_required', '保護者の同意が必要です');
 }
 function disposable(email: string) {
@@ -41,14 +43,27 @@ function beginChallenge(state: State, purpose: 'new_device' | 'sensitive') {
   state.challenge = { id: crypto.randomUUID(), purpose, attempts: 0, expires: Date.now() + 600000 };
   return HttpResponse.json({ challenge_id: state.challenge.id, purpose });
 }
-function checkChallenge(state: State, b: {challenge_id: string; code: string}, purpose: string) {
+function checkChallenge(state: State, b: { challenge_id: string; code: string }, purpose: string) {
   const c = state.challenge;
   if (!c || c.id !== b.challenge_id || c.purpose !== purpose || c.expires <= Date.now())
     return error(410, 'challenge_expired', '確認コードの有効期限が切れました');
   if (!validCode(b.code) || b.code !== '123456') {
     c.attempts++;
-    if (c.attempts >= 5) { delete state.challenge; return error(410, 'challenge_expired', '確認コードの有効期限が切れました'); }
-    return HttpResponse.json({error:{code:'invalid_code',message:'確認コードが違います',retry_after:null,remaining_attempts:5-c.attempts}}, {status:400});
+    if (c.attempts >= 5) {
+      delete state.challenge;
+      return error(410, 'challenge_expired', '確認コードの有効期限が切れました');
+    }
+    return HttpResponse.json(
+      {
+        error: {
+          code: 'invalid_code',
+          message: '確認コードが違います',
+          retry_after: null,
+          remaining_attempts: 5 - c.attempts,
+        },
+      },
+      { status: 400 },
+    );
   }
   delete state.challenge;
 }
@@ -80,10 +95,17 @@ export const authHandlers = [
       }
       const invalidProfile = profileError(b);
       if (invalidProfile) return invalidProfile;
-      if (disposable(b.email)) return error(400, 'disposable_email', '使い捨てメールアドレスは利用できません');
+      if (disposable(b.email))
+        return error(400, 'disposable_email', '使い捨てメールアドレスは利用できません');
       if (state.user.email.toLowerCase() === b.email.toLowerCase())
         return error(400, 'email_taken', '登録済みです', null, { email: 'taken' });
-      state.user = { ...newUser(b.email, b.display_name), marketing_email: b.marketing_email, birth_date:b.birth_date, gender:b.gender || null, profile_required:false };
+      state.user = {
+        ...newUser(b.email, b.display_name),
+        marketing_email: b.marketing_email,
+        birth_date: b.birth_date,
+        gender: b.gender || null,
+        profile_required: false,
+      };
       state.deviceTrusted = true;
       state.passwordHash = await sha256(b.password);
       state.logged = true;
@@ -107,7 +129,10 @@ export const authHandlers = [
       if (b.email !== state.user.email || (await sha256(b.password)) !== state.passwordHash) {
         return error(401, 'invalid_credentials', 'メールアドレスまたはパスワードが違います');
       }
-      if (state.deviceTrusted === false) { state.logged = false; return beginChallenge(state, 'new_device'); }
+      if (state.deviceTrusted === false) {
+        state.logged = false;
+        return beginChallenge(state, 'new_device');
+      }
       state.logged = true;
       state.user.status = 'active';
       state.user.purge_at = null;
@@ -115,20 +140,38 @@ export const authHandlers = [
       return userJson(state);
     }),
   ),
-  http.post('/v1/auth/login/verify', wrap(async (state, {request}) => {
-    const denied = checkChallenge(state, await request.json() as {challenge_id:string;code:string}, 'new_device');
-    if (denied) return denied;
-    state.logged = true; state.deviceTrusted = true; state.user.status = 'active'; state.user.purge_at = null; state.user.reauth_valid_until = null;
-    return userJson(state);
-  })),
-  http.post('/v1/me/profile', wrap(async (state, {request}) => {
-    const denied = auth(state); if (denied) return denied;
-    if (!state.user.profile_required) return error(409,'profile_locked','入力済みです');
-    const b = await request.json() as ProfileInput;
-    const invalid = profileError(b); if (invalid) return invalid;
-    state.user.birth_date = b.birth_date; state.user.gender = b.gender || null; state.user.profile_required = false;
-    return userJson(state);
-  })),
+  http.post(
+    '/v1/auth/login/verify',
+    wrap(async (state, { request }) => {
+      const denied = checkChallenge(
+        state,
+        (await request.json()) as { challenge_id: string; code: string },
+        'new_device',
+      );
+      if (denied) return denied;
+      state.logged = true;
+      state.deviceTrusted = true;
+      state.user.status = 'active';
+      state.user.purge_at = null;
+      state.user.reauth_valid_until = null;
+      return userJson(state);
+    }),
+  ),
+  http.post(
+    '/v1/me/profile',
+    wrap(async (state, { request }) => {
+      const denied = auth(state);
+      if (denied) return denied;
+      if (!state.user.profile_required) return error(409, 'profile_locked', '入力済みです');
+      const b = (await request.json()) as ProfileInput;
+      const invalid = profileError(b);
+      if (invalid) return invalid;
+      state.user.birth_date = b.birth_date;
+      state.user.gender = b.gender || null;
+      state.user.profile_required = false;
+      return userJson(state);
+    }),
+  ),
   http.post(
     '/v1/auth/verify-email',
     wrap(async (state, { request }) => {
@@ -207,27 +250,38 @@ export const authHandlers = [
       if ((await sha256(b.password)) !== state.passwordHash)
         return error(401, 'invalid_credentials', '再認証できませんでした');
       state.user.reauth_valid_until = null;
-      return beginChallenge(state,'sensitive');
+      return beginChallenge(state, 'sensitive');
     }),
   ),
-  http.post('/v1/me/reauth/verify', wrap(async (state,{request}) => {
-    const denied = auth(state) ?? checkChallenge(state, await request.json() as {challenge_id:string;code:string}, 'sensitive');
-    if (denied) return denied;
-    state.user.reauth_valid_until = time(600000);
-    return HttpResponse.json({reauth_valid_until:state.user.reauth_valid_until});
-  })),
+  http.post(
+    '/v1/me/reauth/verify',
+    wrap(async (state, { request }) => {
+      const denied =
+        auth(state) ??
+        checkChallenge(
+          state,
+          (await request.json()) as { challenge_id: string; code: string },
+          'sensitive',
+        );
+      if (denied) return denied;
+      state.user.reauth_valid_until = time(600000);
+      return HttpResponse.json({ reauth_valid_until: state.user.reauth_valid_until });
+    }),
+  ),
   http.get(
     '/v1/auth/google/start',
     wrap((state, { request }) => {
       const q = new URL(request.url).searchParams;
       if (q.get('reauth') === '1' && state.logged) {
         state.user.reauth_valid_until = null;
-        beginChallenge(state,'sensitive');
+        beginChallenge(state, 'sensitive');
         const target = new URL(safeReturn(q.get('return_to')), request.url);
         target.searchParams.set('reauth_challenge', state.challenge!.id);
-        return new HttpResponse(null,{status:302,headers:{Location:target.pathname+target.search}});
-      }
-      else if (state.user.identities.includes('google')) {
+        return new HttpResponse(null, {
+          status: 302,
+          headers: { Location: target.pathname + target.search },
+        });
+      } else if (state.user.identities.includes('google')) {
         state.logged = true;
       } else {
         state.googlePending = {
@@ -281,11 +335,14 @@ export const authHandlers = [
       }
       const invalidProfile = profileError(b);
       if (invalidProfile) return invalidProfile;
-      if (disposable(pending.email)) return error(400,'disposable_email','使い捨てメールアドレスは利用できません');
+      if (disposable(pending.email))
+        return error(400, 'disposable_email', '使い捨てメールアドレスは利用できません');
       state.deviceTrusted = true;
       state.user = {
         ...newUser(pending.email, b.display_name),
-        birth_date:b.birth_date, gender:b.gender || null, profile_required:false,
+        birth_date: b.birth_date,
+        gender: b.gender || null,
+        profile_required: false,
         email_verified: true,
         has_password: false,
         identities: ['google'],
@@ -322,10 +379,15 @@ export const authHandlers = [
     wrap(async (state, { request }) => {
       const denied = auth(state);
       if (denied) return denied;
-      const b = (await request.json()) as Pick<Partial<Me>, 'display_name' | 'marketing_email' | 'gender' | 'birth_date'>;
-      if (Object.prototype.hasOwnProperty.call(b,'birth_date')) return error(400,'birth_date_locked','生年月日は変更できません');
+      const b = (await request.json()) as Pick<
+        Partial<Me>,
+        'display_name' | 'marketing_email' | 'gender' | 'birth_date'
+      >;
+      if (Object.prototype.hasOwnProperty.call(b, 'birth_date'))
+        return error(400, 'birth_date_locked', '生年月日は変更できません');
       if (b.gender !== undefined) {
-        if (!genders.some(g => g.value === b.gender)) return error(400,'invalid_gender','性別を確認してください');
+        if (!genders.some((g) => g.value === b.gender))
+          return error(400, 'invalid_gender', '性別を確認してください');
         state.user.gender = b.gender;
       }
       if (b.display_name !== undefined) state.user.display_name = b.display_name;
@@ -340,7 +402,8 @@ export const authHandlers = [
       if (denied) return denied;
       const b = (await request.json()) as { new_email: string };
       if (!validEmail(b.new_email)) return error(400, 'invalid_email', 'メールが不正です');
-      if (disposable(b.new_email)) return error(400,'disposable_email','使い捨てメールアドレスは利用できません');
+      if (disposable(b.new_email))
+        return error(400, 'disposable_email', '使い捨てメールアドレスは利用できません');
       state.user.pending_email = b.new_email;
       state.emailChange = { expires_at: time(86400000), used: false };
       return HttpResponse.json({}, { status: 202 });

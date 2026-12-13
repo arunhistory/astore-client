@@ -43,7 +43,16 @@ export const defaults: DisplayConfig = {
   texts: {},
 };
 export const displayConfig = writable(defaults);
-const kinds = new Set(['banner', 'featured', 'ranking', 'new', 'genre', 'apps', 'notice', 'age_popular']);
+const kinds = new Set([
+  'banner',
+  'featured',
+  'ranking',
+  'new',
+  'genre',
+  'apps',
+  'notice',
+  'age_popular',
+]);
 export function visibleSections(home: Home) {
   return home.sections.filter((section) => kinds.has(section.kind));
 }

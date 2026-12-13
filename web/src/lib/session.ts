@@ -24,6 +24,7 @@ export async function refreshMe() {
   }
 }
 export function errorMessage(e: unknown) {
-  if (e instanceof ApiError && e.detail.code === 'disposable_email') return 'このメールアドレスは使えません。普段お使いのアドレスで登録してください';
+  if (e instanceof ApiError && e.detail.code === 'disposable_email')
+    return 'このメールアドレスは使えません。普段お使いのアドレスで登録してください';
   return e instanceof Error ? e.message : '通信エラー';
 }

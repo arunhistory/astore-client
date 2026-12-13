@@ -73,7 +73,15 @@ export async function api<T>(path: string, init: RequestInit = {}, opts: Options
     const seconds = Number.isFinite(parsed) ? parsed : (detail.retry_after ?? 5);
     // 確認メール再送の429は待機・再送せず、サーバーの案内を直ちに表示する。
     const verification = ['/v1/me/reauth/verify', '/v1/auth/login/verify'].includes(path);
-    const showResendLimit = ['/v1/auth/resend-verification', '/v1/auth/login', '/v1/me/reauth', '/v1/auth/reauth', '/v1/auth/login/verify', '/v1/me/reauth/verify'].includes(path) && res.status === 429;
+    const showResendLimit =
+      [
+        '/v1/auth/resend-verification',
+        '/v1/auth/login',
+        '/v1/me/reauth',
+        '/v1/auth/reauth',
+        '/v1/auth/login/verify',
+        '/v1/me/reauth/verify',
+      ].includes(path) && res.status === 429;
     if (
       !verification &&
       !showResendLimit &&
@@ -97,7 +105,7 @@ export const json = (method: string, body?: unknown): RequestInit => ({
 
 export async function requestDeletion(challengeId: string, send: typeof api = api, code?: string) {
   if (!challengeId || !code || !/^\d{6}$/.test(code)) throw Error('確認コードを入力してください');
-  await send('/v1/me/reauth/verify', json('POST', { challenge_id:challengeId, code }));
+  await send('/v1/me/reauth/verify', json('POST', { challenge_id: challengeId, code }));
   return send<{ status: 'delete_pending'; purge_at: string }>('/v1/me/delete', json('POST'));
 }
 

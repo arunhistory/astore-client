@@ -42,7 +42,10 @@
     }
   }
   async function reauth(): Promise<boolean> {
-    if (challenge) { message = '確認コードを入力してください'; return false; }
+    if (challenge) {
+      message = '確認コードを入力してください';
+      return false;
+    }
     if ($me?.reauth_valid_until && Date.parse($me.reauth_valid_until) > Date.now()) return true;
     if (!$me?.has_password) {
       if (!$publicConfig.google_login_enabled) throw Error('Googleログインは現在利用できません');
@@ -51,7 +54,10 @@
     }
     const value = password;
     password = '';
-    const result = await request<ChallengeReply>('/v1/me/reauth', json('POST', { password: value }));
+    const result = await request<ChallengeReply>(
+      '/v1/me/reauth',
+      json('POST', { password: value }),
+    );
     challenge = result.challenge_id;
     message = '確認コードをメールに送信しました';
     return false;
@@ -67,7 +73,9 @@
       } catch (e) {
         if (e instanceof ApiError && e.status === 410) challenge = '';
         throw e;
-      } finally { code = ''; }
+      } finally {
+        code = '';
+      }
     });
   }
   async function update(path: string, body?: unknown) {
@@ -118,7 +126,11 @@
         me.set(
           await request<Me>(
             '/v1/me',
-            json('PATCH', { display_name: displayName, marketing_email: marketing, ...(!$me?.profile_required ? {gender} : {}) }),
+            json('PATCH', {
+              display_name: displayName,
+              marketing_email: marketing,
+              ...(!$me?.profile_required ? { gender } : {}),
+            }),
           ),
         );
         message = '保存しました';
@@ -128,7 +140,11 @@
     <label>表示名<input bind:value={displayName} /></label>
     <p>生年月日：{$me.birth_date ?? '未入力'}（変更不可）</p>
     {#if $me.profile_required}<a href="/account/profile">プロフィール入力</a>{/if}
-    <label>性別<select bind:value={gender} disabled={$me.profile_required}>{#each genders as g}<option value={g.value}>{g.label}</option>{/each}</select></label>
+    <label
+      >性別<select aria-label="性別" bind:value={gender} disabled={$me.profile_required}
+        >{#each genders as g (g.value)}<option value={g.value}>{g.label}</option>{/each}</select
+      ></label
+    >
     <h3>通知</h3>
     <label><input type="checkbox" bind:checked={marketing} />宣伝メールを受け取る</label>
     <button disabled={busy}>保存</button>
@@ -137,7 +153,9 @@
     <h2>端末・セッション</h2>
     {#each sessions as session (session.id)}
       <p>
-        {session.device_label} / {timeLabel(session.last_seen_at)} / {session.trusted ? '確認済み' : '未確認'}
+        {session.device_label} / {timeLabel(session.last_seen_at)} / {session.trusted
+          ? '確認済み'
+          : '未確認'}
       </p>
       {#if session.current}<p>現在の端末</p>{/if}
       <button
@@ -166,9 +184,22 @@
   <section>
     <h2>ログイン方法</h2>
     {#if challenge}
-      <label>確認コード<input inputmode="numeric" autocomplete="one-time-code" maxlength="6" bind:value={code} /></label>
+      <label
+        >確認コード<input
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          bind:value={code}
+        /></label
+      >
       <button disabled={busy || !validCode(code)} on:click={verify}>確認する</button>
-      <button disabled={busy} on:click={() => { challenge = ''; code = ''; }}>やり直す</button>
+      <button
+        disabled={busy}
+        on:click={() => {
+          challenge = '';
+          code = '';
+        }}>やり直す</button
+      >
     {/if}
     {#if $me.has_password}<label
         >再認証パスワード<input type="password" bind:value={password} /></label

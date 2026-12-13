@@ -83,7 +83,8 @@ export const drivenHandlers = [
           (s.platform !== 'all' && s.platform !== platform) ||
           Boolean(s.starts_at && Date.parse(s.starts_at) > Date.now()) ||
           Boolean(s.ends_at && Date.parse(s.ends_at) <= Date.now()),
-        items: [{ name: '30日王国' }],
+        items: s.kind === 'age_popular' ? [] : [{ name: '30日王国' }],
+        ...(s.kind === 'age_popular' ? { limit: s.params.limit ?? 10 } : {}),
       })),
     });
   }),

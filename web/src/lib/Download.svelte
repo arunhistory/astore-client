@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
   import { ApiError, issueDownload } from './api';
   import { errorMessage, request } from './session';
   import { downloadFile, downloadLabel } from './build';
@@ -37,7 +38,9 @@
       link.click();
       link.remove();
     } catch (e) {
-      error = errorMessage(e);
+      if (e instanceof ApiError && e.detail.code === 'profile_required')
+        await goto('/account/profile');
+      else error = errorMessage(e);
     } finally {
       busy = false;
     }

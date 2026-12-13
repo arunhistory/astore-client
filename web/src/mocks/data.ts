@@ -230,6 +230,9 @@ export function newUser(email: string, display_name: string): Me {
     email,
     display_name,
     email_verified: false,
+    birth_date: '1990-01-01',
+    gender: 'none',
+    profile_required: false,
     identities: [],
     has_password: true,
     marketing_email: false,
@@ -247,6 +250,13 @@ type State = {
   user: Me;
   passwordHash: string;
   logged: boolean;
+  deviceTrusted?: boolean;
+  challenge?: {
+    id: string;
+    purpose: 'new_device' | 'sensitive';
+    attempts: number;
+    expires: number;
+  };
   owned: boolean;
   acquiredAt: string | null;
   extraOwned?: Record<string, string>;
@@ -267,6 +277,9 @@ export async function readState(): Promise<State> {
   if (saved) {
     const state = JSON.parse(saved) as State;
     state.user.pending_email ??= null;
+    state.user.birth_date ??= state.user.profile_required ? null : '1990-01-01';
+    state.user.gender ??= state.user.profile_required ? null : 'none';
+    state.user.profile_required ??= false;
     return state;
   }
   const state: State = {
@@ -276,6 +289,7 @@ export async function readState(): Promise<State> {
     },
     passwordHash: await sha256('fixture-only-pass'),
     logged: false,
+    deviceTrusted: sessionStorage.getItem('wp18-new-device') !== 'true',
     owned: true,
     acquiredAt: now(),
     verifiedTokenUsed: false,
@@ -285,6 +299,11 @@ export async function readState(): Promise<State> {
     tickets: [],
     downloads: {},
   };
+  if (sessionStorage.getItem('wp18-profile-required') === 'true') {
+    state.user.birth_date = null;
+    state.user.gender = null;
+    state.user.profile_required = true;
+  }
   save(state);
   return state;
 }

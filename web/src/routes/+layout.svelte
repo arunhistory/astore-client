@@ -15,7 +15,8 @@
   });
   import { beforeNavigate, goto } from '$app/navigation';
   import { mobileRedirect } from '$lib/store-app';
-  import { notice } from '$lib/session';
+  import { page } from '$app/stores';
+  import { notice, me } from '$lib/session';
   import TopBar from '$lib/ui/TopBar.svelte';
   import BottomNav from '$lib/ui/BottomNav.svelte';
   import SideNav from '$lib/ui/SideNav.svelte';
@@ -45,6 +46,9 @@
   {#if data.device === 'pc'}<SideNav />{/if}
   <main>
     {#if $notice}<p role="status" class="info-banner">{$notice}</p>{/if}
+    {#if $me?.profile_required && $page.url.pathname !== '/account/profile'}
+      <p class="info-banner"><a href="/account/profile">プロフィールを入力してください</a></p>
+    {/if}
     <slot />
   </main>
 </div>

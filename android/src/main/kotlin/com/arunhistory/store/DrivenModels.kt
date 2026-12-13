@@ -33,6 +33,7 @@ data class HomeSection(
     val caption: String? = null,
     val items: List<JsonObject> = emptyList(),
     val more: HomeMore? = null,
+    val limit: Int = 10,
 )
 
 @Serializable
@@ -57,7 +58,7 @@ data class DrivenConfig(
 enum class AccessMode { NORMAL, MAINTENANCE, REQUIRED }
 
 object DrivenPolicy {
-    private val kinds = setOf("banner", "featured", "ranking", "new", "genre", "apps", "notice")
+    private val kinds = setOf("banner", "featured", "ranking", "new", "genre", "apps", "notice", "age_popular")
     val defaults =
         mapOf(
             "home.title" to "A Store",

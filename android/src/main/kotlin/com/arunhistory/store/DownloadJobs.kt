@@ -384,6 +384,13 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                             "consent_required" to true,
                         ),
                     )
+                } else if (ProfileRequired.matches(e.code) && !self) {
+                    Result.success(
+                        workDataOf(
+                            "message" to ProfileRequired.MESSAGE,
+                            "profile_required" to true,
+                        ),
+                    )
                 } else if (e.code == "not_current") {
                     outcome("配信版が変わりました。詳細を開き直してください")
                 } else {

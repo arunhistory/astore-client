@@ -105,6 +105,27 @@ class StoreApi(
 
     fun apps(query: Map<String, String> = emptyMap()): Page<AppSummary> = get("/v1/apps", query + ("os" to "android"))
 
+    // 個人向けの棚は公開ホームとは別に取得し、保存しない。
+    fun agePopular(limit: Int = 10): List<AppSummary> {
+        require(limit in 5..20)
+        val token = session.token() ?: return emptyList()
+        val request =
+            Request.Builder()
+                .url(url("/v1/me/age-popular", mapOf("platform" to "android", "limit" to limit.toString())))
+                .header("Authorization", "Bearer $token")
+                .build()
+        return client.newCall(request).execute().use { response ->
+            if (session.token() != token || response.code == 204) return@use emptyList()
+            if (response.code == 401) {
+                session.invalidate(token)
+                return@use emptyList()
+            }
+            if (response.code != 200) return@use emptyList()
+            json.decodeFromString<Items<AppSummary>>(response.body?.string().orEmpty())
+                .items.takeIf { it.size >= 3 }.orEmpty()
+        }
+    }
+
     fun homeMore(more: HomeMore): Page<AppSummary> {
         require(more.valid())
         return if (more.list == "featured") {

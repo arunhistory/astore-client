@@ -22,6 +22,7 @@ class MainActivity : ComponentActivity() {
     val state = StoreUiState()
     private var pendingInstall: (() -> Unit)? = null
     private var accountGeneration = 0
+    private var ageGeneration = 0
     private var activeTasks = 0
     private var searchGeneration = 0
     private var lastDriven = -60_000L
@@ -30,7 +31,7 @@ class MainActivity : ComponentActivity() {
     private var drivenFetching = false
     private var legalPrefetched = false
     private val legalFlow by lazy { LegalFlow(this, app.legal, app.api) }
-    private val consentJobs by lazy { ConsentJobsObserver(this, ::requestConsent) }
+    private val consentJobs by lazy { ConsentJobsObserver(this, ::requestConsent, ::requestProfile) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -91,8 +92,10 @@ class MainActivity : ComponentActivity() {
             } catch (e: ApiException) {
                 state.error = e.message ?: "通信に失敗しました"
                 if (e.code == "consent_required") requestConsent()
+                if (ProfileRequired.matches(e.code)) requestProfile()
                 if (e.status == 401) {
                     state.me = null
+                    clearAgePopular()
                     state.library = emptyList()
                     legalFlow.clearConsent()
                 }
@@ -117,10 +120,49 @@ class MainActivity : ComponentActivity() {
                     }
                 state.drivenHome = DrivenPolicy.home(home, state.drivenHome)
                 state.drivenConfig = config
+                refreshAgePopular()
             } finally {
                 drivenFetching = false
             }
         }
+    }
+
+    private fun clearAgePopular() {
+        ageGeneration++
+        state.agePopular = emptyMap()
+    }
+
+    private fun refreshAgePopular() {
+        val owner =
+            state.me?.id ?: run {
+                clearAgePopular()
+                return
+            }
+        val sections = state.drivenHome?.sections.orEmpty().filter { it.kind == "age_popular" }
+        if (sections.isEmpty()) {
+            clearAgePopular()
+            return
+        }
+        val generation = ++ageGeneration
+        lifecycleScope.launch {
+            val shelves =
+                withContext(Dispatchers.IO) {
+                    val byLimit =
+                        sections.map { it.limit }.distinct().associateWith { limit ->
+                            runCatching { app.api.agePopular(limit) }.getOrDefault(emptyList())
+                        }
+                    sections.associate { it.id to byLimit[it.limit].orEmpty() }
+                }
+            if (generation == ageGeneration && state.me?.id == owner) {
+                state.agePopular = shelves
+            }
+        }
+    }
+
+    private fun requestProfile() {
+        if (state.me == null) return
+        state.error = ProfileRequired.MESSAGE
+        openWeb(ProfileRequired.PATH)
     }
 
     fun refresh() {
@@ -177,8 +219,12 @@ class MainActivity : ComponentActivity() {
             )
         }) {
             if (generation != accountGeneration) return@task
-            if (state.me?.id != it.me?.id) legalFlow.clearConsent()
+            if (state.me?.id != it.me?.id) {
+                legalFlow.clearConsent()
+                clearAgePopular()
+            }
             state.me = it.me
+            refreshAgePopular()
             legalFlow.accountChanged()
             state.library = it.library
             state.selfUpdate = it.self
@@ -349,6 +395,7 @@ class MainActivity : ComponentActivity() {
             }
         }) {
             if (it != null) {
+                clearAgePopular()
                 state.me = it
                 state.screen = Screen.HOME
                 refreshAccount()
@@ -359,6 +406,7 @@ class MainActivity : ComponentActivity() {
     fun logout() {
         accountGeneration++
         state.me = null
+        clearAgePopular()
         legalFlow.clearConsent()
         state.detail = null
         pendingInstall = null

@@ -1,0 +1,76 @@
+name: ストアアプリ 1.1.0 一時発行
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/temp-store-android-110.yml'
+permissions:
+  contents: write
+concurrency:
+  group: temp-store-android-110
+  cancel-in-progress: true
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && github.event.head_commit.message == '一時発行: ストアアプリ1.1.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ad15568b680bfdcf83c8c9c82c4458b76a700ee5
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: 試験と署名済みAPKの生成
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION: 1.1.0
+          VERSION_CODE: '10100'
+        run: |
+          set -eu
+          umask 077
+          test -n "$ANDROID_KEYSTORE_B64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
+          export ASTORE_KEYSTORE="$RUNNER_TEMP/astore.jks"
+          trap 'rm -f "$ASTORE_KEYSTORE"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > "$ASTORE_KEYSTORE"
+          chmod 600 "$ASTORE_KEYSTORE"
+          unset ANDROID_KEYSTORE_B64
+          ./gradlew test ktlintCheck assembleRelease -PversionName="$VERSION" -PversionCode="$VERSION_CODE"
+          cp build/outputs/apk/release/*-release.apk "$RUNNER_TEMP/astore-store-v$VERSION.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$RUNNER_TEMP/astore-store-v$VERSION.apk"
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: 1.1.0
+        run: |
+          gh release create "v$VERSION" "$RUNNER_TEMP/astore-store-v$VERSION.apk" \
+            --target "ad15568b680bfdcf83c8c9c82c4458b76a700ee5" --title "A Store $VERSION" --notes "Android ストアアプリ"
+
+      - name: 発行用一時設定の削除
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          path='.github/workflows/temp-store-android-110.yml'
+          current=$(gh api "repos/$GITHUB_REPOSITORY/contents/$path?ref=main" --jq .sha)
+          expected=$(gh api "repos/$GITHUB_REPOSITORY/contents/$path?ref=$GITHUB_SHA" --jq .sha)
+          test -n "$current"
+          test "$current" = "$expected"
+          gh api --method DELETE "repos/$GITHUB_REPOSITORY/contents/$path" \
+            -f message='一時発行ワークフローを削除' -f sha="$current" -f branch=main --silent

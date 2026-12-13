@@ -55,6 +55,17 @@ object AuthPolicy {
             (age >= 18 || input.guardian_consent)
     }
 
+    fun signedInScreen(me: Me, signup: Boolean): Screen = when {
+        signup -> Screen.CODE
+        me.profile_required -> Screen.PROFILE
+        else -> Screen.HOME
+    }
+
+    fun loginScreen(result: LoginOutcome): Screen = when (result) {
+        is LoginOutcome.SignedIn -> signedInScreen(result.me, false)
+        is LoginOutcome.Challenge -> Screen.CODE
+    }
+
     fun signupIds(model: ConsentModel): List<String>? =
         if (model.kinds.toSet() == setOf("terms", "privacy") && model.canSubmit) {
             model.kinds.map { requireNotNull(model.views[it]).doc.document_id }

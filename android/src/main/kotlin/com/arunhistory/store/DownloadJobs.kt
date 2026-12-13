@@ -322,9 +322,12 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 if (!self && !sameSession()) return@withContext stopOutcome()
                 val jobSession =
                     object : Session {
-                        override fun token() = app.vault.token().takeIf { app.vault.identity() == owner }
+                        override fun snapshot(): SessionSnapshot =
+                            app.vault.snapshot().takeIf { it.identity == owner } ?: SessionSnapshot(null, null)
 
-                        override fun identity() = app.vault.identity().takeIf { it == owner }
+                        override fun token() = snapshot().token
+
+                        override fun identity() = snapshot().identity
 
                         override fun afterRotation() = app.vault.afterRotation().takeIf { app.vault.identity() == owner }
 

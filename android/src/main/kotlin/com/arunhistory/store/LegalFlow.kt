@@ -166,9 +166,12 @@ class LegalFlow(
                         kotlin.check(api.session.identity() == token)
                         val boundSession =
                             object : Session {
-                                override fun token() = api.session.token().takeIf { api.session.identity() == token }
+                                override fun snapshot(): SessionSnapshot =
+                                    api.session.snapshot().takeIf { it.identity == token } ?: SessionSnapshot(null, null)
 
-                                override fun identity() = api.session.identity().takeIf { it == token }
+                                override fun token() = snapshot().token
+
+                                override fun identity() = snapshot().identity
 
                                 override fun afterRotation() = api.session.afterRotation().takeIf { api.session.identity() == token }
 

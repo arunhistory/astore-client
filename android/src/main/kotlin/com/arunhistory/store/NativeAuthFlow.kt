@@ -57,6 +57,12 @@ class NativeAuthFlow(
             } catch (error: ApiException) {
                 if (id == generation) {
                     remaining = error.remainingAttempts
+                    if (state.screen == Screen.NEW_PASSWORD &&
+                        error.code in setOf("invalid_code", "challenge_expired")
+                    ) {
+                        state.screen = Screen.CODE
+                        code = ""
+                    }
                     state.error = error.message ?: "通信に失敗しました"
                 }
             } catch (_: Exception) {
@@ -115,7 +121,10 @@ class NativeAuthFlow(
                     clear()
                     activity.signedIn(it.me)
                 }
-                is LoginOutcome.Challenge -> showCode(CodePurpose.NEW_DEVICE, it.value)
+                is LoginOutcome.Challenge -> {
+                    check(AuthPolicy.loginScreen(it) == Screen.CODE)
+                    showCode(CodePurpose.NEW_DEVICE, it.value)
+                }
             }
         }
     }

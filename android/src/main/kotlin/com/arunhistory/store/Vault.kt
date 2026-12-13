@@ -71,7 +71,7 @@ class Vault(private val context: Context) : NativeSession {
             open(context.storeData.data.first()[tokenKey])
         }
 
-    override fun saveToken(value: String, at: Long) =
+    override fun saveToken(value: String, at: Long) = rotating {
         runBlocking {
             context.storeData.edit {
                 it[tokenKey] = seal(value)
@@ -82,13 +82,18 @@ class Vault(private val context: Context) : NativeSession {
             Unit
         }
 
+    }
+
     fun saveToken(value: String) = saveToken(value, System.currentTimeMillis())
 
-    override fun identity(): String? = runBlocking {
+    override fun snapshot(): SessionSnapshot = runBlocking {
         val prefs = context.storeData.data.first()
-        val token = open(prefs[tokenKey]) ?: return@runBlocking null
-        open(prefs[ownerKey]) ?: AuthPolicy.fingerprint(token)
+        val token = open(prefs[tokenKey])
+        val owner = token?.let { open(prefs[ownerKey]) ?: AuthPolicy.fingerprint(it) }
+        SessionSnapshot(token, owner)
     }
+
+    override fun identity(): String? = snapshot().identity
 
     override fun rotatedAt(): Long = runBlocking {
         open(context.storeData.data.first()[rotatedKey])?.toLongOrNull() ?: 0L
@@ -112,8 +117,8 @@ class Vault(private val context: Context) : NativeSession {
 
     override fun afterRotation(): String? = rotating { token() }
 
-    override fun invalidate(expected: String?) {
-        if (expected == null) return
+    override fun invalidate(expected: String?) = rotating {
+        if (expected == null) return@rotating
         var removed = false
         runBlocking {
             context.storeData.edit {
@@ -126,6 +131,7 @@ class Vault(private val context: Context) : NativeSession {
             }
         }
         if (removed) invalidations.value += 1
+        Unit
     }
 
     override fun deviceKey(): String = runBlocking {

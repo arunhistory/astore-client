@@ -99,6 +99,7 @@ fun StoreScreen(activity: MainActivity) {
                                     screen in listOf(Screen.LIBRARY, Screen.SETTINGS)
                             ),
                         onClick = {
+                            if (state.screen in NativeAuthFlow.screens) activity.authFlow.clear()
                             state.screen = screen
                             if (screen == Screen.SEARCH) activity.search(resetFeatured = false)
                             if (screen == Screen.LIBRARY) activity.refreshAccount()

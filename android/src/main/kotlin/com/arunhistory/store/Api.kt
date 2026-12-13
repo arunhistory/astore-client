@@ -20,6 +20,8 @@ class ApiException(
     val remainingAttempts: Int? = null,
 ) : Exception(message)
 
+data class SessionSnapshot(val token: String?, val identity: String?)
+
 interface Session {
     fun token(): String?
 
@@ -28,6 +30,8 @@ interface Session {
     fun identity(): String? = token()
 
     fun afterRotation(): String? = token()
+
+    fun snapshot(): SessionSnapshot = SessionSnapshot(token(), identity())
 }
 
 class StoreApi(
@@ -61,8 +65,9 @@ class StoreApi(
         retryTransient: Boolean = true,
     ): String {
         var retry = 0
-        var token = if (authenticated) session.token() else null
-        val owner = if (authenticated) session.identity() else null
+        val initial = if (authenticated) session.snapshot() else SessionSnapshot(null, null)
+        var token = initial.token
+        val owner = initial.identity
         var rotatedRetry = false
         while (true) {
             if (authenticated && session.identity() != owner) {
@@ -78,6 +83,9 @@ class StoreApi(
             client.newCall(req).execute().use { res ->
                 val text = res.body?.string().orEmpty()
                 if (res.isSuccessful) {
+                    if (authenticated && session.identity() != owner) {
+                        throw ApiException(401, "unauthenticated", "ログインし直してください")
+                    }
                     if (!authenticated && !allowAnySuccess && res.code != 200) {
                         throw ApiException(res.code, "", "通信に失敗しました")
                     }
@@ -105,8 +113,10 @@ class StoreApi(
             }
             if (rotated) {
                 rotatedRetry = true
-                val next = session.afterRotation()
-                if (next == null || session.identity() != owner) {
+                session.afterRotation()
+                val latest = session.snapshot()
+                val next = latest.token
+                if (next == null || latest.identity != owner) {
                     throw ApiException(401, "token_rotated", "ログインし直してください")
                 }
                 token = next

@@ -186,9 +186,9 @@ class MainActivity : ComponentActivity() {
         legalFlow.clearConsent()
         state.me = me
         state.library = emptyList()
-        when {
-            signup -> authFlow.openEmail(sent = true)
-            me.profile_required -> authFlow.openProfile()
+        when (AuthPolicy.signedInScreen(me, signup)) {
+            Screen.CODE -> authFlow.openEmail(sent = true)
+            Screen.PROFILE -> authFlow.openProfile()
             else -> state.screen = Screen.HOME
         }
         refreshAccount()

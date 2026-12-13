@@ -23,7 +23,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
-import java.security.MessageDigest
 import java.util.UUID
 
 object DownloadJobs {
@@ -35,9 +34,7 @@ object DownloadJobs {
     internal fun prefs(context: Context) = context.getSharedPreferences("download_controls", Context.MODE_PRIVATE)
 
     fun sessionFingerprint(context: Context): String? {
-        val token = (context.applicationContext as StoreApplication).vault.token() ?: return null
-        return MessageDigest.getInstance("SHA-256").digest(token.toByteArray())
-            .joinToString("") { "%02x".format(it) }
+        return (context.applicationContext as StoreApplication).vault.identity()
     }
 
     fun otherDownloads(
@@ -321,11 +318,15 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     return@withContext outcome("最新版です")
                 }
                 var reported = 0L
-                val token = app.vault.token()
+                val owner = app.vault.identity()
                 if (!self && !sameSession()) return@withContext stopOutcome()
                 val jobSession =
                     object : Session {
-                        override fun token() = token
+                        override fun token() = app.vault.token().takeIf { app.vault.identity() == owner }
+
+                        override fun identity() = app.vault.identity().takeIf { it == owner }
+
+                        override fun afterRotation() = app.vault.afterRotation().takeIf { app.vault.identity() == owner }
 
                         override fun invalidate(expected: String?) = app.vault.invalidate(expected)
                     }
@@ -384,6 +385,10 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                             "consent_required" to true,
                         ),
                     )
+                } else if (e.code == "email_unverified" && !self) {
+                    Result.success(workDataOf("message" to "メールアドレスを確認してください", "email_unverified" to true))
+                } else if (e.status == 401 && !self) {
+                    stopOutcome()
                 } else if (ProfileRequired.matches(e.code) && !self) {
                     Result.success(
                         workDataOf(

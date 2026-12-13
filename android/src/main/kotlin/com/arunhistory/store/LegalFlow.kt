@@ -106,7 +106,7 @@ class LegalFlow(
         activity.lifecycleScope.launch {
             val result =
                 withContext(Dispatchers.IO) {
-                    runCatching { api.session.token() to ConsentModel(kinds).refresh(store) }
+                    runCatching { api.session.identity() to ConsentModel(kinds).refresh(store) }
                 }
             if (generation != consentGeneration || state.me?.id != id) return@launch
             state.consentBusy = false
@@ -160,10 +160,14 @@ class LegalFlow(
             val result =
                 withContext(Dispatchers.IO) {
                     runCatching {
-                        kotlin.check(api.session.token() == token)
+                        kotlin.check(api.session.identity() == token)
                         val boundSession =
                             object : Session {
-                                override fun token() = token
+                                override fun token() = api.session.token().takeIf { api.session.identity() == token }
+
+                                override fun identity() = api.session.identity().takeIf { it == token }
+
+                                override fun afterRotation() = api.session.afterRotation().takeIf { api.session.identity() == token }
 
                                 override fun invalidate(expected: String?) = api.session.invalidate(expected)
                             }
@@ -182,7 +186,7 @@ class LegalFlow(
             state.consentBusy = false
             val failure = result.exceptionOrNull()
             if (failure != null) {
-                if (failure is ApiException && failure.status == 401) {
+                if (failure is ApiException && failure.status == 401 && failure.code != "token_rotated") {
                     state.me = null
                     state.library = emptyList()
                     clearConsent()

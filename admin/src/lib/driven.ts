@@ -1,4 +1,13 @@
-export const kinds = ['banner', 'featured', 'ranking', 'new', 'genre', 'apps', 'notice', 'age_popular'] as const;
+export const kinds = [
+  'banner',
+  'featured',
+  'ranking',
+  'new',
+  'genre',
+  'apps',
+  'notice',
+  'age_popular',
+] as const;
 export type Kind = (typeof kinds)[number];
 export interface Section {
   id: string;

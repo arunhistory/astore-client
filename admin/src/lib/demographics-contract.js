@@ -7,10 +7,19 @@ export function statsPath(filter, suffix, extra) {
   extra = extra || {};
   var values = { from: filter.from, to: filter.to };
   if (suffix !== '/top' && filter.app_id) values.app_id = filter.app_id;
-  Object.keys(extra).forEach(function (key) { values[key] = extra[key]; });
-  return '/admin/v1/stats/demographics' + suffix + '?' + Object.keys(values).map(function (key) {
-    return encodeURIComponent(key) + '=' + encodeURIComponent(values[key]);
-  }).join('&');
+  Object.keys(extra).forEach(function (key) {
+    values[key] = extra[key];
+  });
+  return (
+    '/admin/v1/stats/demographics' +
+    suffix +
+    '?' +
+    Object.keys(values)
+      .map(function (key) {
+        return encodeURIComponent(key) + '=' + encodeURIComponent(values[key]);
+      })
+      .join('&')
+  );
 }
 export function topPath(filter, cell) {
   return statsPath(filter, '/top', { age_band: cell.age_band, gender: cell.gender, limit: '20' });

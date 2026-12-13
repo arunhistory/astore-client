@@ -45,13 +45,16 @@
   <p>{ageLabel(user.age_band)}</p>
   <label>訂正後の生年月日<input type="date" bind:value={birthDate} /></label>
   <label>訂正理由<input bind:value={correctionReason} /></label>
-  <button disabled={busy || !birthDate || !validReason(correctionReason)}
+  <button
+    disabled={busy || !birthDate || !validReason(correctionReason)}
     on:click={async () => {
       if (!confirm('生年月日を訂正しますか？')) return;
-      const body = {birth_date:birthDate,reason:correctionReason};
-      birthDate = ''; correctionReason = '';
-      await run(root + '/birth-date',body);
-    }}>生年月日を訂正する</button>
+      const body = { birth_date: birthDate, reason: correctionReason };
+      birthDate = '';
+      correctionReason = '';
+      await run(root + '/birth-date', body);
+    }}>生年月日を訂正する</button
+  >
 </section>
 <section>
   <h2>制限・テスター</h2>

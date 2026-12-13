@@ -41,32 +41,33 @@
   {#if section.kind === 'age_popular'}
     <AgePopular title={section.title} limit={section.limit ?? 10} />
   {:else}
-  <section data-kind={section.kind}>
-    {#if section.title}<h2>{section.title}</h2>{/if}
-    {#if href}<a {href}>すべて見る</a>{/if}
-    {#if section.kind === 'banner'}
-      {#each (section.items as (AppSummary & { image_url?: string })[]).slice(0, 1) as app (app.slug)}
-        <a class="driven-banner" href={'/apps/' + app.slug}>
-          {#if app.image_url || app.icon_url}
-            <img src={app.image_url || app.icon_url || undefined} alt={app.name} />
-          {/if}
-          <strong>{app.name}</strong>
-          <span>{section.caption ?? ''}</span>
-        </a>
-      {/each}
-    {:else if section.kind === 'notice'}
-      {#each section.items as item ((item as Notice).id)}
-        {@const notice = item as Notice}
-        <InfoBanner kind="notice"><a href={'/notices/' + notice.id}>{notice.title}</a></InfoBanner>
-      {/each}
-    {:else}
-      <div class="card-strip">
-        {#each section.items as item ((item as AppSummary).slug)}
-          <AppCardV app={item as AppSummary} />
+    <section data-kind={section.kind}>
+      {#if section.title}<h2>{section.title}</h2>{/if}
+      {#if href}<a {href}>すべて見る</a>{/if}
+      {#if section.kind === 'banner'}
+        {#each (section.items as (AppSummary & { image_url?: string })[]).slice(0, 1) as app (app.slug)}
+          <a class="driven-banner" href={'/apps/' + app.slug}>
+            {#if app.image_url || app.icon_url}
+              <img src={app.image_url || app.icon_url || undefined} alt={app.name} />
+            {/if}
+            <strong>{app.name}</strong>
+            <span>{section.caption ?? ''}</span>
+          </a>
         {/each}
-      </div>
-    {/if}
-  </section>
+      {:else if section.kind === 'notice'}
+        {#each section.items as item ((item as Notice).id)}
+          {@const notice = item as Notice}
+          <InfoBanner kind="notice"><a href={'/notices/' + notice.id}>{notice.title}</a></InfoBanner
+          >
+        {/each}
+      {:else}
+        <div class="card-strip">
+          {#each section.items as item ((item as AppSummary).slug)}
+            <AppCardV app={item as AppSummary} />
+          {/each}
+        </div>
+      {/if}
+    </section>
   {/if}
 {/each}
 

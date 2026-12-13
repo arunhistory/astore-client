@@ -54,6 +54,9 @@ class LegalFlow(
             if (state.legalBack == Screen.CONSENT && state.me != null) {
                 state.consent = state.consent.update(kind, view)
             }
+            if (state.legalBack == Screen.SIGNUP) {
+                activity.authFlow.updateLegal(kind, view)
+            }
         }
     }
 

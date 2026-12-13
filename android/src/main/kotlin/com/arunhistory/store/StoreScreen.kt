@@ -76,6 +76,10 @@ fun StoreScreen(activity: MainActivity) {
                         }
                     },
                 )
+                if (state.screen == Screen.HOME && state.me?.email_verified == false) {
+                    Text("メールアドレスを確認してください", Modifier.padding(horizontal = 16.dp))
+                    TextButton(onClick = { activity.authFlow.openEmail() }) { Text("確認する") }
+                }
                 if (state.me?.consent_required?.any { it in LegalKinds.names } == true &&
                     state.screen != Screen.CONSENT
                 ) {
@@ -90,7 +94,7 @@ fun StoreScreen(activity: MainActivity) {
                     NavigationBarItem(
                         selected = state.screen == screen,
                         enabled =
-                            !state.consentBusy && (
+                            !state.consentBusy && !activity.authFlow.busy && (
                                 access != AccessMode.MAINTENANCE ||
                                     screen in listOf(Screen.LIBRARY, Screen.SETTINGS)
                             ),
@@ -150,6 +154,11 @@ fun StoreScreen(activity: MainActivity) {
                     Screen.LIBRARY -> LibraryScreen(activity)
                     Screen.DOWNLOADS -> DownloadsScreen(activity)
                     Screen.LOGIN -> LoginScreen(activity)
+                    Screen.CODE -> CodeScreen(activity)
+                    Screen.SIGNUP -> SignupScreen(activity)
+                    Screen.RESET -> ResetScreen(activity)
+                    Screen.NEW_PASSWORD -> NewPasswordScreen(activity)
+                    Screen.PROFILE -> ProfileScreen(activity)
                     Screen.SETTINGS -> SettingsScreen(activity)
                     Screen.PERMISSION -> PermissionScreen(activity)
                     Screen.LEGAL -> LegalScreen(activity)

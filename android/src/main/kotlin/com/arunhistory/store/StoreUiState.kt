@@ -4,7 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-enum class Screen { HOME, SEARCH, DETAIL, LIBRARY, DOWNLOADS, LOGIN, SETTINGS, PERMISSION, LEGAL, CONSENT }
+enum class Screen { HOME, SEARCH, DETAIL, LIBRARY, DOWNLOADS, LOGIN, SETTINGS, PERMISSION, LEGAL, CONSENT, CODE, SIGNUP, RESET, NEW_PASSWORD, PROFILE }
 
 class StoreUiState {
     var screen by mutableStateOf(Screen.HOME)

@@ -23,18 +23,31 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kotlinx.coroutines.delay
 
 @Composable
-private fun EmailField(value: String, change: (String) -> Unit) {
+private fun EmailField(
+    value: String,
+    change: (String) -> Unit,
+) {
     OutlinedTextField(
-        value, change, label = { Text("メールアドレス") }, singleLine = true,
+        value,
+        change,
+        label = { Text("メールアドレス") },
+        singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
         modifier = Modifier.fillMaxWidth(),
     )
 }
 
 @Composable
-private fun PasswordField(value: String, change: (String) -> Unit, label: String = "パスワード") {
+private fun PasswordField(
+    value: String,
+    change: (String) -> Unit,
+    label: String = "パスワード",
+) {
     OutlinedTextField(
-        value, change, label = { Text(label) }, singleLine = true,
+        value,
+        change,
+        label = { Text(label) },
+        singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         visualTransformation = PasswordVisualTransformation(),
         modifier = Modifier.fillMaxWidth(),
@@ -60,11 +73,13 @@ fun LoginScreen(activity: MainActivity) {
 fun CodeScreen(activity: MainActivity) {
     val flow = activity.authFlow
     Text("確認コード", style = MaterialTheme.typography.titleLarge)
-    Text(when (flow.purpose) {
-        CodePurpose.NEW_DEVICE -> "新しい端末からのログイン"
-        CodePurpose.VERIFY_EMAIL -> "メールアドレスの確認"
-        CodePurpose.RESET -> "パスワードの再設定"
-    })
+    Text(
+        when (flow.purpose) {
+            CodePurpose.NEW_DEVICE -> "新しい端末からのログイン"
+            CodePurpose.VERIFY_EMAIL -> "メールアドレスの確認"
+            CodePurpose.RESET -> "パスワードの再設定"
+        },
+    )
     if (flow.hint.isNotEmpty()) Text(flow.hint)
     OutlinedTextField(
         flow.code,
@@ -123,9 +138,10 @@ fun SignupScreen(activity: MainActivity) {
     }
     Button(
         onClick = flow::signup,
-        enabled = !flow.busy && AuthPolicy.profileValid(flow.profile) &&
-            AuthPolicy.password(flow.password) && flow.email.isNotBlank() &&
-            flow.name.isNotBlank() && AuthPolicy.signupIds(flow.consents) != null,
+        enabled =
+            !flow.busy && AuthPolicy.profileValid(flow.profile) &&
+                AuthPolicy.password(flow.password) && flow.email.isNotBlank() &&
+                flow.name.isNotBlank() && AuthPolicy.signupIds(flow.consents) != null,
     ) { Text("登録する") }
 }
 

@@ -18,7 +18,12 @@ import java.time.YearMonth
 import java.time.ZoneId
 
 @Composable
-private fun DateChoice(label: String, values: List<Int>, value: Int?, change: (Int) -> Unit) {
+private fun DateChoice(
+    label: String,
+    values: List<Int>,
+    value: Int?,
+    change: (Int) -> Unit,
+) {
     var expanded by remember { mutableStateOf(false) }
     Column {
         OutlinedButton(onClick = { expanded = true }) { Text(value?.let { "$it$label" } ?: label) }
@@ -34,13 +39,17 @@ private fun DateChoice(label: String, values: List<Int>, value: Int?, change: (I
 }
 
 @Composable
-fun ProfileFields(input: ProfileRequest, change: (ProfileRequest) -> Unit) {
+fun ProfileFields(
+    input: ProfileRequest,
+    change: (ProfileRequest) -> Unit,
+) {
     val parsed = runCatching { LocalDate.parse(input.birth_date) }.getOrNull()
     var year by remember { mutableStateOf(parsed?.year) }
     var month by remember { mutableStateOf(parsed?.monthValue) }
     var day by remember { mutableStateOf(parsed?.dayOfMonth) }
     val today = LocalDate.now(ZoneId.of("Asia/Tokyo"))
     val days = if (year != null && month != null) YearMonth.of(year!!, month!!).lengthOfMonth() else 31
+
     fun update() {
         if ((day ?: 0) > (if (year != null && month != null) YearMonth.of(year!!, month!!).lengthOfMonth() else 31)) day = null
         val birth = runCatching { LocalDate.of(year!!, month!!, day!!).toString() }.getOrDefault("")

@@ -45,7 +45,10 @@ class NativeAuthFlow(
 
     private val label get() = "${Build.MODEL} / Android ${Build.VERSION.RELEASE}".take(60)
 
-    private fun <T> run(action: () -> T, done: (T) -> Unit) {
+    private fun <T> run(
+        action: () -> T,
+        done: (T) -> Unit,
+    ) {
         if (busy) return
         val id = ++generation
         busy = true
@@ -91,17 +94,22 @@ class NativeAuthFlow(
 
     fun back() {
         if (busy) return
-        val target = when (state.screen) {
-            Screen.LOGIN, Screen.PROFILE -> Screen.HOME
-            Screen.CODE -> if (purpose == CodePurpose.VERIFY_EMAIL) Screen.HOME else Screen.LOGIN
-            else -> Screen.LOGIN
-        }
+        val target =
+            when (state.screen) {
+                Screen.LOGIN, Screen.PROFILE -> Screen.HOME
+                Screen.CODE -> if (purpose == CodePurpose.VERIFY_EMAIL) Screen.HOME else Screen.LOGIN
+                else -> Screen.LOGIN
+            }
         clear()
         state.screen = target
         state.error = ""
     }
 
-    private fun showCode(kind: CodePurpose, reply: NativeChallenge? = null, sent: Boolean = true) {
+    private fun showCode(
+        kind: CodePurpose,
+        reply: NativeChallenge? = null,
+        sent: Boolean = true,
+    ) {
         purpose = kind
         challenge = reply?.challenge_id.orEmpty()
         hint = reply?.email_hint.orEmpty()
@@ -145,18 +153,26 @@ class NativeAuthFlow(
         run({ ConsentModel(listOf("terms", "privacy")).refresh(legal) }) { consents = it }
     }
 
-    fun updateLegal(kind: String, view: LegalView?) {
+    fun updateLegal(
+        kind: String,
+        view: LegalView?,
+    ) {
         consents = consents.update(kind, view)
     }
 
-    fun checkLegal(kind: String, checked: Boolean) {
+    fun checkLegal(
+        kind: String,
+        checked: Boolean,
+    ) {
         consents = consents.check(kind, checked)
     }
 
     fun signup() {
         if (!AuthPolicy.profileValid(profile) || !AuthPolicy.password(password) ||
             email.isBlank() || name.isBlank() || name.codePointCount(0, name.length) > 40
-        ) return
+        ) {
+            return
+        }
         val ids = AuthPolicy.signupIds(consents) ?: return
         val e = email
         val p = password
@@ -168,10 +184,13 @@ class NativeAuthFlow(
             if (!fresh.online || fresh.kinds.map { fresh.views[it]?.doc?.document_id } != ids) {
                 fresh to null
             } else {
-                fresh to api.signup(SignupRequest(
-                    e, p, n, details.birth_date, details.gender, details.guardian_consent,
-                    ids, optIn, api.deviceKey(), label,
-                ))
+                fresh to
+                    api.signup(
+                        SignupRequest(
+                            e, p, n, details.birth_date, details.gender, details.guardian_consent,
+                            ids, optIn, api.deviceKey(), label,
+                        ),
+                    )
             }
         }) { (fresh, me) ->
             if (me == null) {
@@ -199,19 +218,24 @@ class NativeAuthFlow(
         if (!AuthPolicy.code(code)) return
         val value = code
         when (purpose) {
-            CodePurpose.NEW_DEVICE -> run({ api.verifyLogin(challenge, value) }) {
-                clear()
-                activity.signedIn(it)
-            }
-            CodePurpose.VERIFY_EMAIL -> run({ api.verifyEmail(value) }) {
-                clear()
-                activity.signedIn(it)
-            }
+            CodePurpose.NEW_DEVICE ->
+                run({ api.verifyLogin(challenge, value) }) {
+                    clear()
+                    activity.signedIn(it)
+                }
+            CodePurpose.VERIFY_EMAIL ->
+                run({ api.verifyEmail(value) }) {
+                    clear()
+                    activity.signedIn(it)
+                }
             CodePurpose.RESET -> state.screen = Screen.NEW_PASSWORD
         }
     }
 
-    fun resetPassword(value: String, confirmation: String) {
+    fun resetPassword(
+        value: String,
+        confirmation: String,
+    ) {
         if (!AuthPolicy.password(value) || value != confirmation || !AuthPolicy.code(code)) return
         run({ api.resetConfirm(challenge, code, value, label) }) {
             clear()
@@ -223,9 +247,10 @@ class NativeAuthFlow(
         if (sentAt != 0L && !AuthPolicy.resendReady(SystemClock.elapsedRealtime(), sentAt)) return
         when (purpose) {
             CodePurpose.NEW_DEVICE -> login()
-            CodePurpose.VERIFY_EMAIL -> run({ api.resendEmail() }) {
-                showCode(CodePurpose.VERIFY_EMAIL)
-            }
+            CodePurpose.VERIFY_EMAIL ->
+                run({ api.resendEmail() }) {
+                    showCode(CodePurpose.VERIFY_EMAIL)
+                }
             CodePurpose.RESET -> requestReset()
         }
     }

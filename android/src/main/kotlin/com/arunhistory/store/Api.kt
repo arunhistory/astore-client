@@ -106,7 +106,9 @@ class StoreApi(
                         session.invalidate(token)
                     }
                     throw ApiException(
-                        res.code, err?.code.orEmpty(), err?.message ?: "通信に失敗しました",
+                        res.code,
+                        err?.code.orEmpty(),
+                        err?.message ?: "通信に失敗しました",
                         err?.remaining_attempts,
                     )
                 }

@@ -21,21 +21,35 @@ class NativeAuthTest {
         var key: String? = null
 
         override fun token() = value
+
         override fun identity() = owner
+
         override fun deviceKey(): String = AuthPolicy.deviceKey(key).also { key = it }
+
         override fun rotatedAt() = rotated
-        override fun saveToken(value: String, at: Long) {
+
+        override fun saveToken(
+            value: String,
+            at: Long,
+        ) {
             this.value = value
             owner = AuthPolicy.fingerprint(value)
             rotated = at
         }
-        override fun replaceToken(expected: String, value: String, at: Long): Boolean {
+
+        override fun replaceToken(
+            expected: String,
+            value: String,
+            at: Long,
+        ): Boolean {
             if (this.value != expected) return false
             this.value = value
             rotated = at
             return true
         }
+
         override fun <T> rotating(action: () -> T) = action()
+
         override fun invalidate(expected: String?) {
             if (value == expected) {
                 value = null
@@ -63,11 +77,17 @@ class NativeAuthTest {
     @After
     fun close() = server.shutdown()
 
-    private fun response(code: Int, body: String) {
+    private fun response(
+        code: Int,
+        body: String,
+    ) {
         server.enqueue(MockResponse().setResponseCode(code).setBody(body))
     }
 
-    private fun grant(status: Int = 200, token: String = "new") {
+    private fun grant(
+        status: Int = 200,
+        token: String = "new",
+    ) {
         response(status, """{"token":"$token","expires_at":"date","me":$me}""")
     }
 
@@ -151,10 +171,13 @@ class NativeAuthTest {
     fun wp19a08() {
         grant(201)
         val ids = requireNotNull(AuthPolicy.signupIds(consentModel().check("terms", true).check("privacy", true)))
-        val result = auth.signup(SignupRequest(
-            "user@example.test", "fixture-password", "A", "2000-01-01", "none", false,
-            ids, false, vault.deviceKey(), "fixture",
-        ))
+        val result =
+            auth.signup(
+                SignupRequest(
+                    "user@example.test", "fixture-password", "A", "2000-01-01", "none", false,
+                    ids, false, vault.deviceKey(), "fixture",
+                ),
+            )
         assertEquals("new", vault.token())
         assertEquals(Screen.CODE, AuthPolicy.signedInScreen(result, true))
         val body = server.takeRequest().body.readUtf8()
@@ -187,12 +210,13 @@ class NativeAuthTest {
     @Test
     fun wp19a11() {
         vault.saveToken("old", now)
-        val rotating = object : Session by vault {
-            override fun afterRotation(): String? {
-                vault.replaceToken("old", "new", now)
-                return vault.token()
+        val rotating =
+            object : Session by vault {
+                override fun afterRotation(): String? {
+                    vault.replaceToken("old", "new", now)
+                    return vault.token()
+                }
             }
-        }
         val client = StoreApi(rotating, server.url("/"), sleep = {})
         response(401, """{"error":{"code":"token_rotated","message":"retry"}}""")
         response(401, """{"error":{"code":"token_rotated","message":"retry"}}""")

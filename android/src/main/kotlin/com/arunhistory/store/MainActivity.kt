@@ -183,7 +183,10 @@ class MainActivity : ComponentActivity() {
         if (state.me != null) authFlow.openEmail()
     }
 
-    fun signedIn(me: Me, signup: Boolean = false) {
+    fun signedIn(
+        me: Me,
+        signup: Boolean = false,
+    ) {
         accountGeneration++
         clearAgePopular()
         legalFlow.clearConsent()

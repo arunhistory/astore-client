@@ -15,6 +15,7 @@ import java.util.UUID
 class ConsentJobsObserver(
     private val activity: MainActivity,
     private val requestConsent: () -> Unit,
+    private val requestProfile: () -> Unit,
 ) {
     private val handled = mutableSetOf<UUID>()
     private val manager get() = WorkManager.getInstance(activity)
@@ -49,14 +50,20 @@ class ConsentJobsObserver(
                     val fingerprint = DownloadJobs.sessionFingerprint(activity)
                     jobs.filter {
                         it.state.isFinished &&
-                            it.outputData.getBoolean("consent_required", false) &&
+                            (it.outputData.getBoolean("consent_required", false) ||
+                                it.outputData.getBoolean("profile_required", false)) &&
                             DownloadJobs.belongsToSession(activity, it.id, fingerprint)
                     }
                 }.getOrDefault(emptyList())
             }
-        if (activity.state.me?.id == owner && blocked.any { it.id !in handled }) {
-            handled.addAll(blocked.map { it.id })
-            requestConsent()
+        val unseen = blocked.filter { it.id !in handled }
+        if (activity.state.me?.id == owner && unseen.isNotEmpty()) {
+            handled.addAll(unseen.map { it.id })
+            if (unseen.any { it.outputData.getBoolean("profile_required", false) }) {
+                requestProfile()
+            } else {
+                requestConsent()
+            }
         }
     }
 }

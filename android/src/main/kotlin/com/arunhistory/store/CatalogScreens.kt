@@ -94,6 +94,14 @@ fun HomeScreen(activity: MainActivity) {
         return
     }
     DrivenPolicy.sections(home).forEach { section ->
+        if (section.kind == "age_popular") {
+            val items = if (state.me == null) emptyList() else state.agePopular[section.id].orEmpty()
+            if (items.size >= 3) {
+                Text(section.title, style = MaterialTheme.typography.titleMedium)
+                AppStrip(activity, items)
+            }
+            return@forEach
+        }
         if (section.title.isNotEmpty()) Text(section.title, style = MaterialTheme.typography.titleMedium)
         when (section.kind) {
             "banner" ->

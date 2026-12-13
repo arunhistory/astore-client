@@ -10,6 +10,7 @@ class StoreUiState {
     var screen by mutableStateOf(Screen.HOME)
     var config by mutableStateOf<Config?>(null)
     var drivenHome by mutableStateOf<DrivenHome?>(null)
+    var agePopular by mutableStateOf<Map<String, List<AppSummary>>>(emptyMap())
     var drivenConfig by mutableStateOf(DrivenConfig())
 
     fun text(key: String): String = DrivenPolicy.text(drivenConfig, key).orEmpty()

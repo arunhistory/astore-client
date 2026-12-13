@@ -233,7 +233,7 @@ class NativeAuthFlow(
     fun openProfile() {
         if (state.me == null) return
         profile = ProfileRequest("", "", false)
-        state.screen = Screen.PROFILE
+        state.screen = ProfileRequired.destination
     }
 
     fun submitProfile() {

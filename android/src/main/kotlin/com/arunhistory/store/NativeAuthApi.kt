@@ -1,6 +1,7 @@
 package com.arunhistory.store
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -24,7 +25,10 @@ object AuthPolicy {
     const val RESEND_MS = 60_000L
 
     fun deviceKey(existing: String?): String =
-        existing ?: Base64.getUrlEncoder().withoutPadding()
+        existing?.also {
+            require(it.length == 43 && it.matches(Regex("[A-Za-z0-9_-]{43}")))
+            require(Base64.getUrlDecoder().decode(it).size == 32)
+        } ?: Base64.getUrlEncoder().withoutPadding()
             .encodeToString(ByteArray(32).also(SecureRandom()::nextBytes))
 
     fun fingerprint(token: String): String =
@@ -170,6 +174,8 @@ class NativeAuthApi(
     fun profile(input: ProfileRequest): Me = api.post("/v1/me/profile", input)
 
     fun deviceKey(): String = vault.deviceKey()
+
+    fun logout() = vault.rotating { api.logout() }
 
     fun refreshIfDue() = vault.rotating {
         val old = vault.token() ?: return@rotating

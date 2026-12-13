@@ -72,7 +72,10 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         StoreApplication.inForeground = true
-        task({ app.nativeAuth.refreshIfDue() }) {
+        task({
+            app.vault.deviceKey()
+            app.nativeAuth.refreshIfDue()
+        }) {
             if (packageManager.canRequestPackageInstalls()) {
                 pendingInstall?.invoke()
                 pendingInstall = null
@@ -245,7 +248,7 @@ class MainActivity : ComponentActivity() {
                     try {
                         app.api.get<Me>("/v1/me")
                     } catch (e: ApiException) {
-                        if (e.status != 401) throw e
+                        if (e.status != 401 || e.code == "token_rotated") throw e
                         null
                     }
                 }
@@ -418,7 +421,7 @@ class MainActivity : ComponentActivity() {
         legalFlow.clearConsent()
         state.detail = null
         pendingInstall = null
-        task({ runCatching { app.api.logout() }.getOrNull() }) {
+        task({ runCatching { app.nativeAuth.logout() }.getOrNull() }) {
             state.me = null
             state.library = emptyList()
             state.screen = Screen.HOME

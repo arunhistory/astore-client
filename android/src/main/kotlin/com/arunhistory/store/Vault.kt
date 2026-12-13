@@ -81,7 +81,6 @@ class Vault(private val context: Context) : NativeSession {
             }
             Unit
         }
-
     }
 
     fun saveToken(value: String) = saveToken(value, System.currentTimeMillis())

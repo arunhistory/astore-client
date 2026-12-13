@@ -109,10 +109,11 @@ class StoreApi(
     fun agePopular(limit: Int = 10): List<AppSummary> {
         require(limit in 5..20)
         val token = session.token() ?: return emptyList()
-        val request = Request.Builder()
-            .url(url("/v1/me/age-popular", mapOf("platform" to "android", "limit" to limit.toString())))
-            .header("Authorization", "Bearer $token")
-            .build()
+        val request =
+            Request.Builder()
+                .url(url("/v1/me/age-popular", mapOf("platform" to "android", "limit" to limit.toString())))
+                .header("Authorization", "Bearer $token")
+                .build()
         return client.newCall(request).execute().use { response ->
             if (session.token() != token || response.code == 204) return@use emptyList()
             if (response.code == 401) {

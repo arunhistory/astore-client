@@ -133,10 +133,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun refreshAgePopular() {
-        val owner = state.me?.id ?: run {
-            clearAgePopular()
-            return
-        }
+        val owner =
+            state.me?.id ?: run {
+                clearAgePopular()
+                return
+            }
         val sections = state.drivenHome?.sections.orEmpty().filter { it.kind == "age_popular" }
         if (sections.isEmpty()) {
             clearAgePopular()
@@ -144,12 +145,14 @@ class MainActivity : ComponentActivity() {
         }
         val generation = ++ageGeneration
         lifecycleScope.launch {
-            val shelves = withContext(Dispatchers.IO) {
-                val byLimit = sections.map { it.limit }.distinct().associateWith { limit ->
-                    runCatching { app.api.agePopular(limit) }.getOrDefault(emptyList())
+            val shelves =
+                withContext(Dispatchers.IO) {
+                    val byLimit =
+                        sections.map { it.limit }.distinct().associateWith { limit ->
+                            runCatching { app.api.agePopular(limit) }.getOrDefault(emptyList())
+                        }
+                    sections.associate { it.id to byLimit[it.limit].orEmpty() }
                 }
-                sections.associate { it.id to byLimit[it.limit].orEmpty() }
-            }
             if (generation == ageGeneration && state.me?.id == owner) {
                 state.agePopular = shelves
             }

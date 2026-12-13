@@ -50,8 +50,10 @@ class ConsentJobsObserver(
                     val fingerprint = DownloadJobs.sessionFingerprint(activity)
                     jobs.filter {
                         it.state.isFinished &&
-                            (it.outputData.getBoolean("consent_required", false) ||
-                                it.outputData.getBoolean("profile_required", false)) &&
+                            (
+                                it.outputData.getBoolean("consent_required", false) ||
+                                    it.outputData.getBoolean("profile_required", false)
+                            ) &&
                             DownloadJobs.belongsToSession(activity, it.id, fingerprint)
                     }
                 }.getOrDefault(emptyList())

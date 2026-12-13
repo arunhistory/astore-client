@@ -6,7 +6,7 @@ export const ages = [
 export const genders = [['male','男性'],['female','女性'],['other','その他'],['none','回答しない'],['unknown','不明']] as const;
 export const ageLabel = (band: string) => ages.find(([key]) => key === band)?.[1] ?? '不明';
 export { countLabel, topPath, seriesPath, statsPath } from './demographics-contract.js';
-export type Filter = { from:string; to:string; metric:'acquires'|'downloads'; app_id:string };
+export type Filter = { from:string; to:string; app_id:string };
 export type Cell = { age_band:string; gender:string; count:number|null };
 export type Cells = {cells:Cell[];total:number;masked:boolean};
 export type Top = {app_id:string;slug:string;name:string;count:number|null};

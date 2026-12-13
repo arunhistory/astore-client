@@ -15,5 +15,9 @@ test('WP18W13 傾向のセルから上位20件',async({page})=>{
   expect(query.get('age_band')).toBe('18_24');
   expect(query.get('gender')).toBe('male');
   expect(query.get('limit')).toBe('20');
+  expect(query.has('metric')).toBe(false);
+  expect(query.has('app_id')).toBe(false);
+  await expect(page.getByText('入手した人数',{exact:true})).toBeVisible();
+  await expect(page.getByLabel('指標')).toHaveCount(0);
   await expect(page.getByRole('heading',{name:'人気アプリ 上位20件'})).toBeVisible();
 });

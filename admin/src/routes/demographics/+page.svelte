@@ -5,7 +5,7 @@
   import type { PageData } from './$types';
   export let data: PageData;
   const now = new Date(Date.now()+9*3600000);
-  let filter:Filter = {from:new Date(now.getTime()-30*86400000).toISOString().slice(0,10),to:now.toISOString().slice(0,10),metric:'acquires',app_id:''};
+  let filter:Filter = {from:new Date(now.getTime()-30*86400000).toISOString().slice(0,10),to:now.toISOString().slice(0,10),app_id:''};
   let active = {...filter};
   let granularity:Granularity = 'day';
   let cells:Cells | null = null;
@@ -54,13 +54,13 @@
 <form on:submit|preventDefault={load}>
   <label>開始日<input type="date" bind:value={filter.from} required /></label>
   <label>終了日<input type="date" bind:value={filter.to} required /></label>
-  <label>指標<select bind:value={filter.metric}><option value="acquires">入手</option><option value="downloads">ダウンロード</option></select></label>
+  <p>入手した人数</p>
   <label>アプリ<select bind:value={filter.app_id}><option value="">全アプリ</option>{#each data.apps as app (app.id)}<option value={app.id}>{app.name}</option>{/each}</select></label>
   <button disabled={busy}>集計する</button>
 </form>
 {#if error}<p role="alert">{error}</p>{/if}
 {#if cells}
-  <p>合計：{cells.total}件 / — は非表示</p>
+  <p>合計：{cells.total}人 / — は5人未満</p>
   <div class="scroll"><table><thead><tr><th>年代</th>{#each genders as g}<th>{g[1]}</th>{/each}</tr></thead>
   <tbody>{#each ages as age}<tr><th>{age[1]}</th>{#each genders as g}
     {@const cell = cells.cells.find(c=>c.age_band===age[0] && c.gender===g[0])}
@@ -74,7 +74,7 @@
 </section>{/if}
 <section><h2>推移</h2>
   <label>集計単位<select bind:value={granularity} on:change={series}><option value="day">日</option><option value="week">週</option><option value="month">月</option></select></label>
-  <div class="scroll"><table><thead><tr><th>期間</th><th>件数</th><th>推移</th></tr></thead><tbody>
+  <div class="scroll"><table><thead><tr><th>期間</th><th>人数</th><th>推移</th></tr></thead><tbody>
     {#each points as point (point.period)}<tr><th>{point.period}</th><td>{countLabel(point.count)}</td><td>{#if point.count!==null}<meter min="0" max={seriesMax} value={point.count}>{point.count}</meter>{:else}—{/if}</td></tr>{/each}
   </tbody></table></div>
 </section>

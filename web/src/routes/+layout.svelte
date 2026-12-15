@@ -1,6 +1,7 @@
 <script lang="ts">
   import '../style.css';
   import { onMount } from 'svelte';
+  import { publicConfig } from '$lib/features';
   import { request } from '$lib/session';
   import { displayConfig, maintenance, type DisplayConfig } from '$lib/driven';
   onMount(() => {
@@ -34,13 +35,14 @@
   });
 </script>
 
+<svelte:head><title>{$publicConfig.store_name}</title></svelte:head>
 {#if maintenance($displayConfig) !== null}
   <div class="info-banner notice" role="status">{maintenance($displayConfig)}</div>
 {/if}
 {#if data.device === 'pc'}
   <TopBar genres={data.navGenres} />
 {:else}
-  <header class="mobile-guide-header"><a href="/get-app">A Store</a></header>
+  <header class="mobile-guide-header"><a href="/get-app">{$publicConfig.store_name}</a></header>
 {/if}
 <div class="shell">
   {#if data.device === 'pc'}<SideNav />{/if}

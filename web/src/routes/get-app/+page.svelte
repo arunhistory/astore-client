@@ -1,5 +1,6 @@
 <script lang="ts">
   import { displayConfig, text } from '$lib/driven';
+  import { publicConfig } from '$lib/features';
   import { onMount } from 'svelte';
   import { request, errorMessage } from '$lib/session';
   import { ApiError, json } from '$lib/api';
@@ -51,9 +52,11 @@
 </script>
 
 <section class="auth-card store-guide">
-  <img src="/brand/astore-logo.svg" alt="A Store" />
+  <img src="/brand/astore-logo.svg" alt={$publicConfig.store_name} />
   <h1>
-    {device === 'iphone' ? 'A Store' : text($displayConfig, 'get_app.headline', 'A Store アプリ')}
+    {device === 'iphone'
+      ? $publicConfig.store_name
+      : text($displayConfig, 'get_app.headline', $publicConfig.store_name + ' アプリ')}
   </h1>
   {#if device === 'iphone'}
     <p>iPhone には対応していません。パソコンからご利用ください</p>
@@ -64,7 +67,7 @@
     {#if build}<p>バージョン {build.version_name} / {sizeLabel(build.size_bytes)}</p>{/if}
     {#if device === 'android'}
       <button class="button primary lg" disabled={!build || busy} on:click={download}>
-        A Store アプリをダウンロード
+        {$publicConfig.store_name} アプリをダウンロード
       </button>
       {#if build}<p class="store-hash">SHA-256: <code>{build.sha256}</code></p>{/if}
     {:else}

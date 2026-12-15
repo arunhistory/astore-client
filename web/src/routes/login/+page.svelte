@@ -48,7 +48,7 @@
 </script>
 
 <section class="auth-card">
-  <img src="/brand/astore-logo.svg" alt="A Store" />
+  <img src="/brand/astore-logo.svg" alt={$publicConfig.store_name} />
   <h1>{text($displayConfig, 'login.lead', 'ログイン')}</h1>
   {#if error}<p role="alert" class="error">{error}</p>{/if}
   {#if $page.url.searchParams.get('error') === 'email_exists'}<p role="alert">

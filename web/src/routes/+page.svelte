@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { publicConfig } from '$lib/features';
   import { request } from '$lib/session';
   import {
     visibleSections,
@@ -30,7 +31,7 @@
   });
 </script>
 
-<h1>{text($displayConfig, 'home.title', 'A Store')}</h1>
+<h1>{text($displayConfig, 'home.title', $publicConfig.store_name)}</h1>
 {#if banner}
   <InfoBanner kind={banner.level === 'warn' ? 'notice' : 'info'}>
     <a href={banner.url}>{banner.text}</a>

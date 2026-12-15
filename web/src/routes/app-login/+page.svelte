@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { publicConfig } from '$lib/features';
   import { me, request, errorMessage } from '$lib/session';
   import { json } from '$lib/api';
   import { handoffURL } from '$lib/store-app';
@@ -31,11 +32,11 @@
 
 <svelte:head><meta name="referrer" content="no-referrer" /></svelte:head>
 <section class="auth-card">
-  <img src="/brand/astore-logo.svg" alt="A Store" />
-  <h1>A Store アプリへログイン</h1>
+  <img src="/brand/astore-logo.svg" alt={$publicConfig.store_name} />
+  <h1>{$publicConfig.store_name} アプリへログイン</h1>
   {#if error}<p role="alert">{error}</p>{/if}
   {#if data.state && data.challenge && $me}
-    <p>A Store アプリにこのアカウント（{$me.email}）でログインしますか？</p>
+    <p>{$publicConfig.store_name} アプリにこのアカウント（{$me.email}）でログインしますか？</p>
     <button disabled={busy} on:click={handoff}>ログイン</button>
     <button class="button outline" disabled={busy} on:click={cancel}>やめる</button>
   {:else}

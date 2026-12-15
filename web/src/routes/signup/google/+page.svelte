@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { publicConfig } from '$lib/features';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
@@ -77,7 +78,7 @@
 </script>
 
 <section class="auth-card">
-  <img src="/brand/astore-logo.svg" alt="A Store" />
+  <img src="/brand/astore-logo.svg" alt={$publicConfig.store_name} />
   <h1>Google で新規登録</h1>
   {#if error}<p role="alert" class="error">{error}</p>{/if}
   {#if expired}

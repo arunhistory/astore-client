@@ -80,7 +80,10 @@ class InstallReceiver : BroadcastReceiver() {
             try {
                 val app = context.applicationContext as StoreApplication
                 if (app.vault.setting("notifications", true)) {
-                    manager.notify(id, DownloadJobs.notification(context, text, "A Store"))
+                    manager.notify(
+                        id,
+                        DownloadJobs.notification(context, text, context.getString(R.string.app_name)),
+                    )
                 }
             } finally {
                 pending.finish()

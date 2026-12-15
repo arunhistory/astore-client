@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,7 +61,11 @@ fun StoreScreen(activity: MainActivity) {
                 TopAppBar(
                     title = {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Image(painterResource(R.drawable.astore_logo), "A Store", Modifier.size(40.dp))
+                            Image(
+                                painterResource(R.drawable.astore_logo),
+                                stringResource(R.string.app_name),
+                                Modifier.size(40.dp),
+                            )
                             Text(state.text("home.title"))
                         }
                     },

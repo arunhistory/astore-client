@@ -43,7 +43,7 @@ internal class DeviceAuth(
         signal = token
         try {
             BiometricPrompt.Builder(activity)
-                .setTitle("A Store 管理の本人確認")
+                .setTitle(activity.getString(R.string.app_name) + "の本人確認")
                 .setSubtitle("指紋などの強い生体認証または端末の画面ロック")
                 .setAllowedAuthenticators(authenticators)
                 .build()

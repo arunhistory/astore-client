@@ -133,7 +133,7 @@ test('WP4D-X-ARCH Windows x64 のみ配布、Android は案内', async ({ page }
   await download;
   await page.goto('/apps/wanwan-everyday');
   await expect(page.getByRole('button', { name: '入手する', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('img', { name: 'A Store アプリ入手用 QR コード' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'PenACE.oc アプリ入手用 QR コード' })).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Android にダウンロード', exact: true }),
   ).toHaveCount(0);

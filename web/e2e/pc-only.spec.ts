@@ -13,7 +13,7 @@ test.describe('Androidブラウザ', () => {
   test('WP4E-E01 Androidホームは案内', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveURL(/\/get-app$/);
-    await expect(page.getByRole('button', { name: 'A Store アプリをダウンロード' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'PenACE.oc アプリをダウンロード' })).toBeEnabled();
   });
   test('WP4E-E03 再設定は除外', async ({ page }) => {
     await page.goto('/reset');
@@ -27,7 +27,7 @@ test.describe('Androidブラウザ', () => {
   });
   test('WP4E-E05 W17ログインはアプリへの遷移を要求', async ({ page, context }) => {
     await login(page, appPath);
-    await expect(page.getByRole('heading', { name: 'A Store アプリへログイン' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'PenACE.oc アプリへログイン' })).toBeVisible();
     const session = await context.newCDPSession(page);
     await session.send('Page.enable');
     const navigation = new Promise<string>((resolve) => {
@@ -58,7 +58,7 @@ test('WP4E-E06 PC詳細にQR、Android直接配布なし', async ({ page }) => {
   await login(page, '/login?return_to=/apps/kingdom30');
   await expect(page.getByRole('button', { name: 'Windows をダウンロード' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Android にダウンロード' })).toHaveCount(0);
-  const image = page.getByRole('img', { name: 'A Store アプリ入手用 QR コード' });
+  const image = page.getByRole('img', { name: 'PenACE.oc アプリ入手用 QR コード' });
   await expect(image).toHaveAttribute('src', /^data:image\/png;base64,/);
 });
 
@@ -68,7 +68,7 @@ test('WP4E-E07 PC詳細のQRはOS別情報のAndroid行だけにある', async (
   const android = osInfo.locator('.os-info-row').filter({
     has: page.locator('summary').getByText('Android', { exact: true }),
   });
-  const qrName = 'A Store アプリ入手用 QR コード';
+  const qrName = 'PenACE.oc アプリ入手用 QR コード';
   const qr = android.getByRole('img', { name: qrName });
   await expect(qr).toBeVisible();
   await expect(qr).toHaveCSS('width', '96px');
@@ -77,7 +77,7 @@ test('WP4E-E07 PC詳細のQRはOS別情報のAndroid行だけにある', async (
   await expect(page.getByRole('img', { name: qrName })).toHaveCount(1);
   await expect(page.locator('.download-actions').getByRole('img', { name: qrName })).toHaveCount(0);
   await expect(page.locator('.download-actions')).not.toContainText(
-    'A Store アプリから入手できます',
+    'PenACE.oc アプリから入手できます',
   );
 });
 
@@ -88,14 +88,14 @@ test('WP4E-E08 iPhoneの案内は未対応の文だけ', async ({ browser }) => 
     await page.goto('/get-app');
     const guide = page.locator('.store-guide');
     await expect(
-      guide.getByRole('heading', { level: 1, name: 'A Store', exact: true }),
+      guide.getByRole('heading', { level: 1, name: 'PenACE.oc', exact: true }),
     ).toBeVisible();
     await expect(
       guide.getByText('iPhone には対応していません。パソコンからご利用ください'),
     ).toBeVisible();
     await expect(guide).not.toContainText(/Android|SHA-256/);
     await expect(guide.getByRole('button')).toHaveCount(0);
-    await expect(guide.getByRole('img', { name: 'A Store アプリ入手用 QR コード' })).toHaveCount(0);
+    await expect(guide.getByRole('img', { name: 'PenACE.oc アプリ入手用 QR コード' })).toHaveCount(0);
   } finally {
     await context.close();
   }

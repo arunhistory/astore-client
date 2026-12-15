@@ -40,7 +40,7 @@ jobs:
         env:
           # 接続先・鍵の名前は固定。鍵のパスワードは鍵束のパスワードと同じ（Secrets は鍵束の base64 とパスワードの2つだけ）
           ASTORE_ADMIN_HOST: astore-01.tail820382.ts.net
-          ASTORE_STORE_HOST: 153.115.12.103
+          ASTORE_STORE_HOST: penaceoc.com
           ASTORE_ADMIN_KEY_ALIAS: astore-admin
           EXPECTED_SHA256: cc25970478179ff9846dc5916be3ace79b1af416030e7a5f6ea4a7f787b962f4
           ASTORE_ADMIN_KEYSTORE_B64: ${{ secrets.ADMIN_ANDROID_KEYSTORE_B64 }}

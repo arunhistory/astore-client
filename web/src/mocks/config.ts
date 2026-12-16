@@ -7,7 +7,7 @@ export function mockConfig(): PublicConfig {
     typeof sessionStorage !== 'undefined' &&
     sessionStorage.getItem('astore-preview-ip-mode') === 'true';
   return {
-    store_name: 'A Store',
+    store_name: 'PenACE.oc',
     host: disabled ? '153.115.12.103' : 'store.example.test',
     signup_enabled: !disabled,
     google_login_enabled: !disabled,

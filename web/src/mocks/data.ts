@@ -14,7 +14,7 @@ export const now = () => new Date().toISOString();
 export const time = (ms: number) => new Date(Date.now() + ms).toISOString();
 export const productId = id(1);
 export const fileIds = { android: id(2), windows: id(3) };
-export const dummyText = 'A Store mock file only\n';
+export const dummyText = 'PenACE.oc mock file only\n';
 export const dummyFile = new TextEncoder().encode(dummyText);
 export async function sha256(value: string) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));

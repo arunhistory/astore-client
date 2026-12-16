@@ -87,7 +87,7 @@ fun PermissionScreen(activity: MainActivity) {
         listOf(
             "設定を開く",
             "この提供元のアプリを許可する",
-            "A Store に戻る",
+            "PenACE.oc に戻る",
         )
     val icons = listOf(Icons.Default.Settings, Icons.Default.Check, Icons.Default.Home)
     steps.forEachIndexed { i, step ->

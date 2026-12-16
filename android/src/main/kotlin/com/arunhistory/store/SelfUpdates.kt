@@ -57,7 +57,13 @@ class SelfUpdateWorker(context: Context, params: WorkerParameters) :
                     return@withContext Result.success()
                 }
                 if (!app.packageManager.canRequestPackageInstalls()) return@withContext Result.success()
-                DownloadJobs.enqueue(app, latest.file(), app.packageName, true, "A Store")
+                DownloadJobs.enqueue(
+                    app,
+                    latest.file(),
+                    app.packageName,
+                    true,
+                    app.getString(R.string.app_name),
+                )
                 Result.success()
             } catch (e: ApiException) {
                 if (e.status == 404) Result.success() else Result.retry()

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { publicConfig } from '../features';
   import QRCode from 'qrcode';
 
   export let compact = false;
@@ -22,11 +23,11 @@
 
 <div class="store-qr">
   <p>
-    {compact ? 'A Store アプリから入手できます' : 'Android 版は A Store アプリから入手できます'}
+    {compact ? '' : 'Android 版は '}{$publicConfig.store_name} アプリから入手できます
   </p>
   {#if image}<img
       src={image}
-      alt="A Store アプリ入手用 QR コード"
+      alt="{$publicConfig.store_name} アプリ入手用 QR コード"
       width={size}
       height={size}
     />{/if}

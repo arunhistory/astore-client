@@ -58,7 +58,7 @@
 </script>
 
 <section class="auth-card">
-  <img src="/brand/astore-logo.svg" alt="A Store" />
+  <img src="/brand/astore-logo.svg" alt={$publicConfig.store_name} />
   <h1>新規登録</h1>
   {#if error}<p role="alert" class="error">{error}</p>{/if}
   {#if !$publicConfig.signup_enabled}

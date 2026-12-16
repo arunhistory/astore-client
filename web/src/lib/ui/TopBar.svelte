@@ -2,6 +2,7 @@
   import { page } from '$app/stores';
   import { me } from '../session';
   import Icon from './Icon.svelte';
+  import StoreBrand from './StoreBrand.svelte';
   import SearchField from './SearchField.svelte';
   import ChipRow from './ChipRow.svelte';
   import Chip from './Chip.svelte';
@@ -18,7 +19,7 @@
 
 <header class="topbar">
   <div class="topbar-row">
-    <a href="/" class="brand"><img src="/brand/astore-logo.svg" alt="" />A Store</a>
+    <StoreBrand />
     <div class="topbar-search"><SearchField value={$page.url.searchParams.get('q') ?? ''} /></div>
     <div class="topbar-actions">
       <a href="/get-app">Android アプリ</a>

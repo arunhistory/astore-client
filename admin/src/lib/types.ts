@@ -101,14 +101,25 @@ export interface ChangelogEntry {
   released_at: Time;
 }
 
+export interface DataSafety {
+  collects: Array<'none' | 'account_token' | 'crash_reports' | 'game_services' | 'other'>;
+  collects_other: string;
+  network: boolean;
+  ads: boolean;
+  updated_at?: Time;
+}
+
 export interface AppDetail extends AppSummary {
+  data_safety?: DataSafety | null;
+  release_date_text?: string | null;
+  preregistration_band?: number;
   description_md: string; // Markdown。描画は許可タグのみ（見出し・段落・リスト・強調・リンク）
   media: Media[];
   builds: Build[]; // Platform ごとに 1 件（android, windows の順）
   products: Product[];
   changelog: ChangelogEntry[]; // 最新 10 件
   help_url: string | null; // アプリ別ヘルプ（/help/{slug}）があれば
-  status: 'published' | 'draft'; // draft はテスターにのみ返る
+  status: 'published' | 'draft' | 'coming_soon'; // draft はテスターにのみ返る
 }
 
 export type NoticeKind = 'new' | 'update' | 'sale' | 'incident' | 'maintenance' | 'important';
@@ -162,6 +173,7 @@ export interface AdminSession {
 }
 
 export interface Dashboard {
+  missing_data_safety?: Array<{ id: UUID; slug: string; name: string }>;
   today: { acquires: number; downloads: number; busy: number; signups: number };
   open_tickets: number;
   alerts: Array<{ level: 'warn' | 'critical'; kind: string; message: string; at: Time }>;
@@ -199,6 +211,8 @@ export interface ServerStatus {
 
 export type DevRegistration = 'none' | 'in_review' | 'registered';
 export interface AdminApp {
+  data_safety?: DataSafety | null;
+  release_date_text?: string | null;
   dev_registration?: DevRegistration;
   is_store?: boolean; // ストア自身。管理APIでのみ表示する読み取り専用値
   id: UUID;
@@ -208,7 +222,7 @@ export interface AdminApp {
   description_md: string;
   genre: string;
   age_rating: AgeRating;
-  status: 'draft' | 'published' | 'hidden';
+  status: 'draft' | 'published' | 'hidden' | 'coming_soon';
   icon_url: string | null;
   github_repo: string | null;
   auto_import: boolean;

@@ -33,6 +33,10 @@
     <a href="/admin/server">詳細</a>
   </article>
 </div>
+<h2>データセーフティ未入力の公開製品</h2>
+{#each data.result.missing_data_safety ?? [] as app (app.id)}
+  <p><a href={'/admin/apps/' + app.id}>{app.name}</a>：未入力</p>
+{:else}<p>未入力の製品なし</p>{/each}
 <h2>警告</h2>
 {#each data.result.alerts as alert, i (i)}<article>
     <p>{alert.level} / {timeLabel(alert.at)}</p>

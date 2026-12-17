@@ -18,6 +18,8 @@ class ApiException(
     val code: String,
     message: String,
     val remainingAttempts: Int? = null,
+    val priceJpy: Long? = null,
+    val birthDate: String? = null,
 ) : Exception(message)
 
 data class SessionSnapshot(val token: String?, val identity: String?)
@@ -86,6 +88,10 @@ class StoreApi(
             var rotated = false
             client.newCall(req).execute().use { res ->
                 val text = res.body?.string().orEmpty()
+                if (res.code == 202) {
+                    val error = runCatching { json.decodeFromString<ErrorBody>(text).error }.getOrNull()
+                    if (error != null) throw ApiException(res.code, error.code, error.message)
+                }
                 if (res.isSuccessful) {
                     if (authenticated && session.identity() != owner) {
                         throw ApiException(401, "unauthenticated", "ログインし直してください")
@@ -114,6 +120,8 @@ class StoreApi(
                         err?.code.orEmpty(),
                         err?.message ?: "通信に失敗しました",
                         err?.remaining_attempts,
+                        err?.price_jpy,
+                        err?.birth_date,
                     )
                 }
             }

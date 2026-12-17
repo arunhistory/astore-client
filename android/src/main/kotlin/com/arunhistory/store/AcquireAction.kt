@@ -14,6 +14,15 @@ import java.time.ZoneId
 
 @Composable
 fun AcquireAction(activity: MainActivity, entry: LibraryEntry) {
+    val paid = entry.detail.products.firstOrNull {
+        it.kind == "paid_app" && "android" in it.platforms && !it.owned
+    }
+    if (entry.state == AppState.ACQUIRE && paid != null &&
+        entry.detail.products.none { it.kind == "free" && "android" in it.platforms }
+    ) {
+        PaidAppAction(activity, entry, paid)
+        return
+    }
     val me = activity.state.me
     val decision = AgeConfirmationPolicy.decision(
         entry.detail.age_rating,

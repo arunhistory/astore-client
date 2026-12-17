@@ -66,6 +66,7 @@ data class Product(
     val platforms: List<String>,
     val price_jpy: Long? = null,
     val owned: Boolean = false,
+    val allow_bank_transfer: Boolean = false,
 )
 
 @Serializable
@@ -214,6 +215,8 @@ data class ErrorDetail(
     val retry_after: Long? = null,
     val fields: Map<String, String>? = null,
     val remaining_attempts: Int? = null,
+    val price_jpy: Long? = null,
+    val birth_date: String? = null,
 )
 
 @Serializable

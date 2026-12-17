@@ -253,11 +253,9 @@ fun DetailScreen(
     Text("Android")
     if (app.status == "coming_soon") {
         PreregistrationActions(activity, app)
-    } else Button(
-        onClick = { activity.primary(entry) },
-        enabled = entry.state !in listOf(AppState.HALTED, AppState.OTHER_SOURCE),
-        modifier = Modifier.fillMaxWidth(),
-    ) { Text(stateText(entry.state)) }
+    } else {
+        AcquireAction(activity, entry)
+    }
     Row(Modifier.horizontalScroll(rememberScrollState())) {
         app.media.filter { it.kind == "screenshot" && it.platform != "windows" }.forEach {
             AsyncImage(imageUrl(it.url), "スクリーンショット", Modifier.width(150.dp).height(267.dp))

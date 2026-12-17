@@ -36,6 +36,7 @@ fun LibraryScreen(activity: MainActivity) {
     Button(onClick = activity::updateAll, enabled = state.library.any { it.state == AppState.UPDATE }) {
         Text(state.text("library.update_all"))
     }
+    PreregistrationList(activity)
     if (state.library.isEmpty()) Text(state.text("library.empty"))
     state.library.sortedBy { it.state != AppState.UPDATE }.forEach { entry ->
         Card {

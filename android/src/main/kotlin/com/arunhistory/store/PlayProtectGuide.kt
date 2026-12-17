@@ -14,9 +14,10 @@ object PlayProtectGuide {
 
     fun afterAcknowledgement(suppress: Boolean): String = if (suppress) "suppressed" else "acknowledged"
 
-    fun installResult(status: Int): String = when (status) {
-        PackageInstaller.STATUS_SUCCESS -> "インストール完了"
-        PackageInstaller.STATUS_FAILURE_BLOCKED -> BLOCKED
-        else -> "インストールに失敗しました（$status）"
-    }
+    fun installResult(status: Int): String =
+        when (status) {
+            PackageInstaller.STATUS_SUCCESS -> "インストール完了"
+            PackageInstaller.STATUS_FAILURE_BLOCKED -> BLOCKED
+            else -> "インストールに失敗しました（$status）"
+        }
 }

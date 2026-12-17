@@ -1,8 +1,29 @@
 import { http, HttpResponse } from 'msw';
-import { apps, notices } from './data';
+import { apps, notices, readState, ownedAt } from './data';
 import { defaults } from '../lib/driven';
 
 export const drivenHandlers = [
+  http.get('/v1/me/age-popular', async ({ request }) => {
+    const state = await readState();
+    const q = new URL(request.url).searchParams;
+    if (!state.logged || state.user.profile_required)
+      return new HttpResponse(null, { status: 204 });
+    const platform = q.get('platform');
+    const limit = Number(q.get('limit') ?? 10);
+    const candidates =
+      platform === 'windows' && sessionStorage.getItem('wp18-shelf') === 'true'
+        ? apps.map((app) => ({
+            ...app,
+            platforms: [...new Set([...app.platforms, 'windows' as const])],
+          }))
+        : apps;
+    const items = candidates
+      .filter((app, i) => app.platforms.some((p) => p === platform) && !ownedAt(state, i))
+      .slice(0, limit);
+    return items.length < 3
+      ? new HttpResponse(null, { status: 204 })
+      : HttpResponse.json({ items });
+  }),
   http.get('/v1/app/config', () => HttpResponse.json(defaults)),
   http.get('/v1/app/home', ({ request }) => {
     const platform = new URL(request.url).searchParams.get('platform');
@@ -42,7 +63,15 @@ export const drivenHandlers = [
           more: { list: 'apps', sort: 'popular' },
         },
         { id: 'notice', kind: 'notice', title: 'お知らせ', items: notices, more: null },
-      ].filter((section) => section.items.length),
+        {
+          id: 'age-popular',
+          kind: 'age_popular',
+          title: 'あなたと同じ年代で人気',
+          items: [],
+          limit: 10,
+          more: null,
+        },
+      ].filter((section) => section.items.length || section.kind === 'age_popular'),
     });
   }),
 ];

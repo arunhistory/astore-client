@@ -6,11 +6,11 @@ import android.security.keystore.KeyProperties
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.security.KeyStore
 import java.util.Base64
-import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -18,10 +18,14 @@ import javax.crypto.spec.GCMParameterSpec
 
 private val Context.storeData by preferencesDataStore("store_settings")
 
-class Vault(private val context: Context) : Session {
+class Vault(private val context: Context) : NativeSession {
     private val tokenKey = stringPreferencesKey("session")
+    private val rotatedKey = stringPreferencesKey("token_rotated_at")
+    private val deviceKey = stringPreferencesKey("device_key")
+    private val ownerKey = stringPreferencesKey("session_owner")
+    private val rotationGuard = Any()
+    val invalidations = MutableStateFlow(0L)
     private val loginKey = stringPreferencesKey("login")
-    private val installKey = stringPreferencesKey("install_id")
     private val alias = "astore-token"
     private val lock = Any()
 
@@ -67,51 +71,88 @@ class Vault(private val context: Context) : Session {
             open(context.storeData.data.first()[tokenKey])
         }
 
-    fun saveToken(value: String) =
-        runBlocking {
-            context.storeData.edit { it[tokenKey] = seal(value) }
-            Unit
-        }
-
-    override fun invalidate(expected: String?) {
+    override fun saveToken(
+        value: String,
+        at: Long,
+    ) = rotating {
         runBlocking {
             context.storeData.edit {
-                if (open(it[tokenKey]) == expected) it.remove(tokenKey)
+                it[tokenKey] = seal(value)
+                it[rotatedKey] = seal(at.toString())
+                it[ownerKey] = seal(AuthPolicy.fingerprint(value))
+                it.remove(loginKey)
             }
+            Unit
         }
     }
 
-    fun begin(): LoginAttempt =
+    fun saveToken(value: String) = saveToken(value, System.currentTimeMillis())
+
+    override fun snapshot(): SessionSnapshot =
         runBlocking {
-            val attempt = Pkce.start()
-            context.storeData.edit { it[loginKey] = seal(attempt.state + ":" + attempt.verifier) }
-            attempt
+            val prefs = context.storeData.data.first()
+            val token = open(prefs[tokenKey])
+            val owner = token?.let { open(prefs[ownerKey]) ?: AuthPolicy.fingerprint(it) }
+            SessionSnapshot(token, owner)
         }
 
-    fun consume(url: String): Pair<Callback, LoginAttempt?> =
+    override fun identity(): String? = snapshot().identity
+
+    override fun rotatedAt(): Long =
         runBlocking {
-            var result: Pair<Callback, LoginAttempt?> = Callback.Invalid to null
+            open(context.storeData.data.first()[rotatedKey])?.toLongOrNull() ?: 0L
+        }
+
+    override fun replaceToken(
+        expected: String,
+        value: String,
+        at: Long,
+    ): Boolean =
+        runBlocking {
+            var replaced = false
             context.storeData.edit {
-                val value = open(it[loginKey])?.split(':') ?: return@edit
-                if (value.size != 2) return@edit
-                val attempt = LoginAttempt(value[0], value[1])
-                val callback = Pkce.callback(url, attempt)
-                if (callback != Callback.Invalid) {
-                    it.remove(loginKey)
-                    result = callback to attempt
+                if (open(it[tokenKey]) == expected) {
+                    val owner = open(it[ownerKey]) ?: AuthPolicy.fingerprint(expected)
+                    it[ownerKey] = seal(owner)
+                    it[tokenKey] = seal(value)
+                    it[rotatedKey] = seal(at.toString())
+                    replaced = true
                 }
             }
-            result
+            replaced
         }
 
-    fun installId(): String =
-        runBlocking {
-            var id = ""
-            context.storeData.edit {
-                id = it[installKey] ?: UUID.randomUUID().toString()
-                it[installKey] = id
+    override fun <T> rotating(action: () -> T): T = synchronized(rotationGuard) { action() }
+
+    override fun afterRotation(): String? = rotating { token() }
+
+    override fun invalidate(expected: String?) =
+        rotating {
+            if (expected == null) return@rotating
+            var removed = false
+            runBlocking {
+                context.storeData.edit {
+                    if (open(it[tokenKey]) == expected) {
+                        it.remove(tokenKey)
+                        it.remove(rotatedKey)
+                        it.remove(ownerKey)
+                        removed = true
+                    }
+                }
             }
-            id
+            if (removed) invalidations.value += 1
+            Unit
+        }
+
+    override fun deviceKey(): String =
+        runBlocking {
+            var result = ""
+            context.storeData.edit {
+                val stored = it[deviceKey]
+                result = AuthPolicy.deviceKey(stored?.let { value -> checkNotNull(open(value)) })
+                if (stored == null) it[deviceKey] = seal(result)
+            }
+            result
         }
 
     fun setting(

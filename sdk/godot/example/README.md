@@ -5,3 +5,5 @@ astore/app_slug をストアの登録済みslugに、astore/version_code をAndr
 application/config/version をWindowsの版名に合わせます。
 kingdom30.gd を起動時のNodeに追加します。通信に失敗してもゲームを続けます。
 Android の INTERNET 権限を有効にしてください。
+
+SDK の既定接続先は `https://penaceoc.com` です。

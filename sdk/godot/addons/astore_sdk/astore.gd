@@ -4,7 +4,7 @@ signal update_checked(result: Dictionary)
 
 const Policy = preload("res://addons/astore_sdk/policy.gd")
 const CONFIG_PATH: String = "user://astore_sdk.cfg"
-const DEFAULT_BASE: String = "https://153.115.12.103"
+const DEFAULT_BASE: String = "https://penaceoc.com"
 var _in_flight: bool = false
 var _dialog: ConfirmationDialog
 var _result_key: String

@@ -52,17 +52,6 @@ fun LibraryScreen(activity: MainActivity) {
 }
 
 @Composable
-fun LoginScreen(activity: MainActivity) {
-    Text(activity.state.text("login.lead"), style = MaterialTheme.typography.titleLarge)
-    Button(onClick = activity::login) { Text("ブラウザでログイン") }
-    if (activity.state.config?.signup_enabled == true) {
-        TextButton(onClick = { activity.openWeb("/signup") }) { Text("新規登録（ブラウザ）") }
-    } else {
-        Text("ただいま新規登録を受け付けていません")
-    }
-}
-
-@Composable
 fun SettingsScreen(activity: MainActivity) {
     val state = activity.state
     Text("設定", style = MaterialTheme.typography.titleLarge)
@@ -83,11 +72,11 @@ fun SettingsScreen(activity: MainActivity) {
         "guidelines" to "利用ガイドライン",
         "license" to "ライセンス規約",
     ).forEach {
-        TextButton(onClick = { activity.openWeb("/legal/" + it.first) }) { Text(it.second) }
+        TextButton(onClick = { activity.openLegal(it.first) }) { Text(it.second) }
     }
     Text("ストアアプリ ${BuildConfig.VERSION_NAME}")
     Text("All Rights Reserved")
-    TextButton(onClick = { activity.openWeb("/legal/license") }) { Text("ライセンス表示") }
+    TextButton(onClick = { activity.openLegal("license") }) { Text("ライセンス表示") }
     if (state.me != null) Button(onClick = activity::logout) { Text("ログアウト") }
 }
 
@@ -98,7 +87,7 @@ fun PermissionScreen(activity: MainActivity) {
         listOf(
             "設定を開く",
             "この提供元のアプリを許可する",
-            "A Store に戻る",
+            "PenACE.oc に戻る",
         )
     val icons = listOf(Icons.Default.Settings, Icons.Default.Check, Icons.Default.Home)
     steps.forEachIndexed { i, step ->

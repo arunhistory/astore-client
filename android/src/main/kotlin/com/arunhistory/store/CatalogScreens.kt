@@ -94,6 +94,14 @@ fun HomeScreen(activity: MainActivity) {
         return
     }
     DrivenPolicy.sections(home).forEach { section ->
+        if (section.kind == "age_popular") {
+            val items = if (state.me == null) emptyList() else state.agePopular[section.id].orEmpty()
+            if (items.size >= 3) {
+                Text(section.title, style = MaterialTheme.typography.titleMedium)
+                AppStrip(activity, items)
+            }
+            return@forEach
+        }
         if (section.title.isNotEmpty()) Text(section.title, style = MaterialTheme.typography.titleMedium)
         when (section.kind) {
             "banner" ->
@@ -254,12 +262,12 @@ fun DetailScreen(
         }
     }
     Text("このアプリについて", style = MaterialTheme.typography.titleMedium)
-    SafeMarkdown(app.description_md, activity::openWeb)
+    SafeMarkdown(app.description_md, activity::openPath)
     Text("新機能", style = MaterialTheme.typography.titleMedium)
     app.changelog.filter { it.platform == "android" }.forEach {
         Text(it.version_name)
         Text(displayDate(it.released_at))
-        SafeMarkdown(it.body, activity::openWeb)
+        SafeMarkdown(it.body, activity::openPath)
     }
     Text("OS 別の情報", style = MaterialTheme.typography.titleMedium)
     var expanded by remember(app.slug) { mutableStateOf(false) }
@@ -274,7 +282,7 @@ fun DetailScreen(
     }
     TextButton(onClick = { activity.openWeb(app.help_url?.takeIf { it.startsWith("/help/") } ?: "/help") }) { Text("ヘルプ") }
     TextButton(onClick = { activity.openWeb("/contact") }) { Text("不具合報告") }
-    TextButton(onClick = { activity.openWeb("/legal/license") }) { Text("ライセンス規約") }
+    TextButton(onClick = { activity.openLegal("license") }) { Text("ライセンス規約") }
 }
 
 private fun imageUrl(value: String): String? {

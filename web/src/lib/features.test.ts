@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { featureVisibility, type PublicConfig } from './features';
 const disabled: PublicConfig = {
-  store_name: 'A Store',
+  store_name: 'PenACE.oc',
   host: '153.115.12.103',
   signup_enabled: false,
   google_login_enabled: false,

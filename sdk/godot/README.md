@@ -4,7 +4,7 @@ Godot 4.2以上。GDScriptのみ。addons/astore_sdk をコピーし、プロジ
 AStore が自動読み込みされます。
 
 - astore/app_slug：登録済みslug
-- astore/base_url：既定 https://153.115.12.103
+- astore/base_url：既定 https://penaceoc.com
 - astore/version_code：Androidの版コード
 - application/config/version：Windowsの版名（3要素）
 

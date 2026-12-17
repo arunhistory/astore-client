@@ -10,7 +10,7 @@ AStore.showUpdateDialog(activity, update)
 
 起動時のコルーチンから呼びます。通信は非同期、10秒でタイムアウト、確認はslugごとに24時間に1回。
 error / skipped はゲームを停止しない。required はダイアログをキャンセルできない。
-ドメイン変更時は起動前に AStore.configure("https://新しいホスト/") を呼びます。
+既定の接続先は `https://penaceoc.com/` です。ドメイン変更時は起動前に AStore.configure("https://新しいホスト/") を呼びます。
 Androidのストアアプリを開けない場合は取得案内に移動します。
 
 試験：sdk/kotlin で `gradle testDebugUnitTest`（JUnit＋MockWebServer 6件）。

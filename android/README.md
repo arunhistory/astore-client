@@ -1,6 +1,6 @@
 # A Store Android アプリ
 
-WP9。設計書11・05a・09・12に従う。接続先は https://153.115.12.103。
+WP9。設計書11・05a・09・12に従う。接続先は https://penaceoc.com。
 Android SDK 35、JDK 17、Gradle 8.9。ローカルでは `./gradlew test`、`./gradlew ktlintCheck`、
 `./gradlew assembleDebug`。署名用の値はコミットしない。
 

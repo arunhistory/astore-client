@@ -124,6 +124,7 @@ data class Me(
     val consent_required: List<String> = emptyList(),
     val pending_email: String? = null,
     val created_at: String = "",
+    val profile_required: Boolean = false,
 )
 
 @Serializable
@@ -195,6 +196,7 @@ data class ErrorDetail(
     val message: String,
     val retry_after: Long? = null,
     val fields: Map<String, String>? = null,
+    val remaining_attempts: Int? = null,
 )
 
 @Serializable

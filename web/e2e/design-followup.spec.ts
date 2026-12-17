@@ -19,12 +19,20 @@ async function changeEmail(page: Page) {
   await page.getByLabel('再認証パスワード').fill('fixture-only-pass');
   await page.getByLabel('新メール').fill('changed@example.test');
   await page.getByRole('button', { name: 'メール変更', exact: true }).click();
+  await page.getByLabel('確認コード').fill('123456');
+  await page.getByRole('button', { name: '確認する', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('再認証しました');
+  await page.getByRole('button', { name: 'メール変更', exact: true }).click();
   await expect(page.getByText('確認待ち：changed@example.test')).toBeVisible();
 }
 
 test('Google登録成功', async ({ page }) => {
   await google(page);
   await expect(page.getByLabel('表示名')).toHaveValue('Google模擬利用者');
+  await page.getByLabel('生年').selectOption('1990');
+  await page.getByLabel('生月').selectOption('01');
+  await page.getByLabel('生日').selectOption('01');
+  await page.getByLabel('性別', { exact: true }).selectOption('none');
   await page.getByLabel('利用規約に同意', { exact: true }).check();
   await page.getByLabel('プライバシーポリシーに同意').check();
   await page.getByLabel('宣伝メールを受け取る').check();
@@ -48,6 +56,11 @@ test('Google登録期限切れ', async ({ page }) => {
 
 test('Google登録同意なし', async ({ page }) => {
   await google(page);
+  await page.getByLabel('生年').selectOption('1990');
+  await page.getByLabel('生月').selectOption('01');
+  await page.getByLabel('生日').selectOption('01');
+  await page.getByLabel('性別', { exact: true }).selectOption('none');
+
   await page.getByRole('button', { name: '登録する' }).click();
   await expect(page.getByRole('alert')).toContainText('規約への同意');
   await expect(page).toHaveURL(/\/signup\/google$/);
@@ -103,6 +116,10 @@ test('確認メール429はサーバー文言をそのまま表示', async ({ pa
   await page.getByLabel('メール', { exact: true }).fill('resend@example.test');
   await page.getByLabel('表示名').fill('再送確認');
   await page.getByLabel('パスワード', { exact: true }).fill('fixture-new-pass');
+  await page.getByLabel('生年').selectOption('1990');
+  await page.getByLabel('生月').selectOption('01');
+  await page.getByLabel('生日').selectOption('01');
+  await page.getByLabel('性別', { exact: true }).selectOption('none');
   await page.getByLabel('利用規約に同意', { exact: true }).check();
   await page.getByLabel('プライバシーポリシーに同意').check();
   await page.getByRole('button', { name: '登録する' }).click();

@@ -7,7 +7,7 @@ export function mockConfig(): PublicConfig {
     typeof sessionStorage !== 'undefined' &&
     sessionStorage.getItem('astore-preview-ip-mode') === 'true';
   return {
-    store_name: 'A Store',
+    store_name: 'PenACE.oc',
     host: disabled ? '153.115.12.103' : 'store.example.test',
     signup_enabled: !disabled,
     google_login_enabled: !disabled,
@@ -35,6 +35,9 @@ export function featureError(request: Request) {
   if (
     !config.mail_enabled &&
     [
+      '/v1/me/reauth',
+      '/v1/me/reauth/verify',
+      '/v1/auth/login/verify',
       '/v1/auth/verify-email',
       '/v1/auth/resend-verification',
       '/v1/auth/password-reset/request',

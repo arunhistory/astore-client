@@ -34,7 +34,7 @@ internal class AdminPanel(private val activity: Activity) : ScrollView(activity)
         body.removeAllViews()
         body.addView(
             TextView(activity).apply {
-                text = "A Store 管理"
+                text = activity.getString(R.string.app_name)
                 textSize = 24f
                 typeface = Typeface.DEFAULT_BOLD
                 setPadding(0, 0, 0, dp(16))

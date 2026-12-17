@@ -1,6 +1,7 @@
 <script lang="ts">
   import '../style.css';
   import { onMount } from 'svelte';
+  import { publicConfig } from '$lib/features';
   import { request } from '$lib/session';
   import { displayConfig, maintenance, type DisplayConfig } from '$lib/driven';
   onMount(() => {
@@ -15,7 +16,8 @@
   });
   import { beforeNavigate, goto } from '$app/navigation';
   import { mobileRedirect } from '$lib/store-app';
-  import { notice } from '$lib/session';
+  import { page } from '$app/stores';
+  import { notice, me } from '$lib/session';
   import TopBar from '$lib/ui/TopBar.svelte';
   import BottomNav from '$lib/ui/BottomNav.svelte';
   import SideNav from '$lib/ui/SideNav.svelte';
@@ -33,18 +35,22 @@
   });
 </script>
 
+<svelte:head><title>{$publicConfig.store_name}</title></svelte:head>
 {#if maintenance($displayConfig) !== null}
   <div class="info-banner notice" role="status">{maintenance($displayConfig)}</div>
 {/if}
 {#if data.device === 'pc'}
   <TopBar genres={data.navGenres} />
 {:else}
-  <header class="mobile-guide-header"><a href="/get-app">A Store</a></header>
+  <header class="mobile-guide-header"><a href="/get-app">{$publicConfig.store_name}</a></header>
 {/if}
 <div class="shell">
   {#if data.device === 'pc'}<SideNav />{/if}
   <main>
     {#if $notice}<p role="status" class="info-banner">{$notice}</p>{/if}
+    {#if $me?.profile_required && $page.url.pathname !== '/account/profile'}
+      <p class="info-banner"><a href="/account/profile">プロフィールを入力してください</a></p>
+    {/if}
     <slot />
   </main>
 </div>

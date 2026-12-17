@@ -48,7 +48,7 @@ class DrivenTest {
         val config = DrivenConfig(texts = mapOf("home.title" to "新", "other" to "x", "login.lead" to ""))
         assertEquals("新", DrivenPolicy.text(config, "home.title"))
         assertNull(DrivenPolicy.text(config, "other"))
-        assertEquals("A Store にログイン", DrivenPolicy.text(config, "login.lead"))
+        assertEquals("PenACE.oc にログイン", DrivenPolicy.text(config, "login.lead"))
     }
 
     @Test
@@ -94,6 +94,6 @@ class DrivenTest {
 
     @Test
     fun wp9_u40() {
-        assertEquals("タップして A Store を更新", DrivenPolicy.confirmationTitle(true))
+        assertEquals("タップして PenACE.oc を更新", DrivenPolicy.confirmationTitle(true))
     }
 }

@@ -1,4 +1,13 @@
-export const kinds = ['banner', 'featured', 'ranking', 'new', 'genre', 'apps', 'notice'] as const;
+export const kinds = [
+  'banner',
+  'featured',
+  'ranking',
+  'new',
+  'genre',
+  'apps',
+  'notice',
+  'age_popular',
+] as const;
 export type Kind = (typeof kinds)[number];
 export interface Section {
   id: string;
@@ -48,6 +57,8 @@ export function initialParams(kind: Kind): Section['params'] {
       return { genre: '', limit: 5 };
     case 'notice':
       return { limit: 1 };
+    case 'age_popular':
+      return { limit: 10 };
     default:
       return { limit: 5 };
   }

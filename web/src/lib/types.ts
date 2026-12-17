@@ -8,6 +8,7 @@ export interface ErrorBody {
     code: string; // §05 0 の表
     message: string; // 日本語。そのまま画面に出してよい
     retry_after: number | null; // 秒（429/503 のとき）
+    remaining_attempts?: number;
     fields?: Record<string, string>; // 400 の項目別理由（キー＝入力名）
   };
 }
@@ -17,7 +18,21 @@ export interface Page<T> {
   next_cursor: string | null;
 }
 
+export type Gender = 'male' | 'female' | 'other' | 'none';
+export interface ProfileInput {
+  birth_date: string;
+  gender: Gender | '';
+  guardian_consent: boolean;
+}
+export interface ChallengeReply {
+  challenge_id: string;
+  purpose: 'new_device' | 'sensitive';
+}
+
 export interface Me {
+  birth_date: string | null;
+  gender: Gender | null;
+  profile_required: boolean;
   id: UUID;
   email: string;
   email_verified: boolean;
@@ -34,7 +49,7 @@ export interface Me {
   created_at: Time;
 }
 
-export interface SignupReq {
+export interface SignupReq extends ProfileInput {
   email: string;
   password: string;
   display_name: string;
@@ -48,6 +63,7 @@ export interface SessionItem {
   last_seen_at: Time;
   country: string | null;
   current: boolean;
+  trusted: boolean;
 }
 
 export type AgeRating = 'all' | '12' | '15' | '18';

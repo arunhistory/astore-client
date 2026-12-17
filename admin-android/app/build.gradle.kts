@@ -6,7 +6,7 @@ plugins {
 val adminHost = providers.environmentVariable("ASTORE_ADMIN_HOST")
     .orElse("unconfigured.ts.net").get()
 val storeHost = providers.environmentVariable("ASTORE_STORE_HOST")
-    .orElse("153.115.12.103").get()
+    .orElse("penaceoc.com").get()
 val hostPattern = Regex("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+")
 require(adminHost.length <= 253 && adminHost.matches(hostPattern) && adminHost.endsWith(".ts.net"))
 require(storeHost.length <= 253 && storeHost.matches(hostPattern))
@@ -73,5 +73,14 @@ tasks.matching { it.name == "assembleRelease" || it.name == "packageRelease" }.c
 dependencies {
     implementation("androidx.browser:browser:1.8.0")
     testImplementation("junit:junit:4.13.2")
+    // A17 はWebViewで同じJSを実行する。JVM試験のみでその契約を直接検証する。
+    testImplementation("org.mozilla:rhino:1.7.15")
     testImplementation("org.bouncycastle:bcpkix-jdk18on:1.80")
+}
+
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    systemProperty(
+        "astore.demographics.contract",
+        rootProject.projectDir.resolve("../admin/src/lib/demographics-contract.js").canonicalPath,
+    )
 }

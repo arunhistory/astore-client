@@ -23,20 +23,18 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
-import java.security.MessageDigest
 import java.util.UUID
 
 object DownloadJobs {
     const val CHAIN = "store-downloads"
     const val CHANNEL = "downloads"
+    const val CONSENT_MESSAGE = "規約への同意が必要です"
     private val lock = Any()
 
     internal fun prefs(context: Context) = context.getSharedPreferences("download_controls", Context.MODE_PRIVATE)
 
     fun sessionFingerprint(context: Context): String? {
-        val token = (context.applicationContext as StoreApplication).vault.token() ?: return null
-        return MessageDigest.getInstance("SHA-256").digest(token.toByteArray())
-            .joinToString("") { "%02x".format(it) }
+        return (context.applicationContext as StoreApplication).vault.identity()
     }
 
     fun otherDownloads(
@@ -125,6 +123,16 @@ object DownloadJobs {
             prefs(context).edit().putString("command:$id", "cancel")
                 .remove("job:$id").commit()
         }
+    }
+
+    fun belongsToSession(
+        context: Context,
+        id: UUID,
+        fingerprint: String?,
+    ): Boolean {
+        val raw = prefs(context).getString("job:$id", null) ?: return false
+        val job = runCatching { Json.decodeFromString<JobSpec>(raw) }.getOrNull() ?: return false
+        return !job.self && fingerprint != null && job.session == fingerprint
     }
 
     fun displayName(
@@ -310,11 +318,18 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     return@withContext outcome("最新版です")
                 }
                 var reported = 0L
-                val token = app.vault.token()
+                val owner = app.vault.identity()
                 if (!self && !sameSession()) return@withContext stopOutcome()
                 val jobSession =
                     object : Session {
-                        override fun token() = token
+                        override fun snapshot(): SessionSnapshot =
+                            app.vault.snapshot().takeIf { it.identity == owner } ?: SessionSnapshot(null, null)
+
+                        override fun token() = snapshot().token
+
+                        override fun identity() = snapshot().identity
+
+                        override fun afterRotation() = app.vault.afterRotation().takeIf { app.vault.identity() == owner }
 
                         override fun invalidate(expected: String?) = app.vault.invalidate(expected)
                     }
@@ -354,11 +369,22 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 val guidePrefs = DownloadJobs.prefs(context)
                 if (!PlayProtectGuide.hasSeen(guidePrefs.getString(PlayProtectGuide.SEEN, null))) {
                     val firstRequest = guidePrefs.getLong(PlayProtectGuide.PENDING, 0L) == 0L
-                    check(guidePrefs.edit().putLong(PlayProtectGuide.PENDING, System.currentTimeMillis()).commit())
-                    if (firstRequest && !StoreApplication.inForeground && app.vault.setting("notifications", true)) {
+                    check(
+                        guidePrefs.edit()
+                            .putLong(PlayProtectGuide.PENDING, System.currentTimeMillis())
+                            .commit(),
+                    )
+                    if (firstRequest && !StoreApplication.inForeground &&
+                        app.vault.setting("notifications", true)
+                    ) {
                         runCatching {
                             context.getSystemService(NotificationManager::class.java).notify(
-                                203, DownloadJobs.notification(context, "インストール前の確認", "A Store を開いて案内を確認してください"),
+                                203,
+                                DownloadJobs.notification(
+                                    context,
+                                    "インストール前の確認",
+                                    "${context.getString(R.string.app_name)} を開いて案内を確認してください",
+                                ),
                             )
                         }
                     }
@@ -380,7 +406,25 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 if (e.message == "ファイルの確認に失敗しました") part.delete()
                 outcome(e.message ?: "失敗")
             } catch (e: ApiException) {
-                if (e.code == "not_current") {
+                if (e.code == "consent_required" && !self) {
+                    Result.success(
+                        workDataOf(
+                            "message" to DownloadJobs.CONSENT_MESSAGE,
+                            "consent_required" to true,
+                        ),
+                    )
+                } else if (e.code == "email_unverified" && !self) {
+                    Result.success(workDataOf("message" to "メールアドレスを確認してください", "email_unverified" to true))
+                } else if (e.status == 401 && !self) {
+                    stopOutcome()
+                } else if (ProfileRequired.matches(e.code) && !self) {
+                    Result.success(
+                        workDataOf(
+                            "message" to ProfileRequired.MESSAGE,
+                            "profile_required" to true,
+                        ),
+                    )
+                } else if (e.code == "not_current") {
                     outcome("配信版が変わりました。詳細を開き直してください")
                 } else {
                     outcome(e.message ?: "ダウンロードに失敗しました")

@@ -19,11 +19,13 @@ import java.util.concurrent.TimeUnit
 class StoreApplication : Application() {
     val vault by lazy { Vault(this) }
     val api by lazy { StoreApi(vault) }
+    val nativeAuth by lazy { NativeAuthApi(api, vault) }
     val driven by lazy { DrivenCache(this, api) }
+    val legal by lazy { LegalStore(this, api) }
 
     override fun onCreate() {
         super.onCreate()
-        DownloadJobs.notification(this, "A Store", "ダウンロード")
+        DownloadJobs.notification(this, getString(R.string.app_name), "ダウンロード")
         ProcessLifecycleOwner.get().lifecycle.addObserver(
             object : DefaultLifecycleObserver {
                 override fun onStart(owner: LifecycleOwner) {

@@ -38,12 +38,13 @@ jobs:
         run: gradle --no-daemon :app:testDebugUnitTest
       - name: 署名付きAPKの作成
         env:
-          ASTORE_ADMIN_HOST: ${{ secrets.ADMIN_HOST }}
-          ASTORE_STORE_HOST: ${{ secrets.STORE_HOST }}
+          # 接続先・鍵の名前は固定。鍵のパスワードは鍵束のパスワードと同じ（Secrets は鍵束の base64 とパスワードの2つだけ）
+          ASTORE_ADMIN_HOST: astore-01.tail820382.ts.net
+          ASTORE_STORE_HOST: penaceoc.com
+          ASTORE_ADMIN_KEY_ALIAS: astore-admin
+          EXPECTED_SHA256: cc25970478179ff9846dc5916be3ace79b1af416030e7a5f6ea4a7f787b962f4
           ASTORE_ADMIN_KEYSTORE_B64: ${{ secrets.ADMIN_ANDROID_KEYSTORE_B64 }}
           ASTORE_ADMIN_KEYSTORE_PASSWORD: ${{ secrets.ADMIN_ANDROID_KEYSTORE_PASSWORD }}
-          ASTORE_ADMIN_KEY_ALIAS: ${{ secrets.ADMIN_ANDROID_KEY_ALIAS }}
-          ASTORE_ADMIN_KEY_PASSWORD: ${{ secrets.ADMIN_ANDROID_KEY_PASSWORD }}
           ASTORE_ADMIN_VERSION: ${{ inputs.version }}
           ASTORE_ADMIN_VERSION_CODE: ${{ inputs.version_code }}
         shell: bash
@@ -54,8 +55,7 @@ jobs:
           test -n "$ASTORE_STORE_HOST"
           test -n "$ASTORE_ADMIN_KEYSTORE_B64"
           test -n "$ASTORE_ADMIN_KEYSTORE_PASSWORD"
-          test -n "$ASTORE_ADMIN_KEY_ALIAS"
-          test -n "$ASTORE_ADMIN_KEY_PASSWORD"
+          export ASTORE_ADMIN_KEY_PASSWORD="$ASTORE_ADMIN_KEYSTORE_PASSWORD"
           key=$(mktemp "$RUNNER_TEMP/admin-key.XXXXXXXX")
           trap 'rm -f -- "$key"' EXIT
           printf '%s' "$ASTORE_ADMIN_KEYSTORE_B64" | base64 --decode > "$key"
@@ -65,6 +65,8 @@ jobs:
           apk=app/build/outputs/apk/release/app-release.apk
           test -s "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+          # 1.0.0 と同じ正式な鍵でなければ止める
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk" | grep -q "SHA-256 digest: $EXPECTED_SHA256"
           # 公開repoのReleaseやartifactには管理APKを出さない。
           # 非公開の引き渡し経路が確定するまでは作成・署名確認だけ。
       - name: 署名成果物の削除

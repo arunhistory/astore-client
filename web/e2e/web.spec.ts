@@ -12,6 +12,10 @@ test('WP4-E01 登録→確認→入手→ダウンロード', async ({ page }) =
   await page.getByLabel('メール', { exact: true }).fill('signup@example.test');
   await page.getByLabel('表示名').fill('模擬登録');
   await page.getByLabel('パスワード', { exact: true }).fill('fixture-new-pass');
+  await page.getByLabel('生年').selectOption('1990');
+  await page.getByLabel('生月').selectOption('01');
+  await page.getByLabel('生日').selectOption('01');
+  await page.getByLabel('性別', { exact: true }).selectOption('none');
   await page.getByLabel('利用規約に同意', { exact: true }).check();
   await page.getByLabel('プライバシーポリシーに同意').check();
   await page.getByRole('button', { name: '登録する' }).click();
@@ -55,6 +59,10 @@ test('WP4-E05 アカウント削除予約', async ({ page }) => {
   await login(page, '/account');
   await page.getByLabel('再認証パスワード').fill('fixture-only-pass');
   await page.getByLabel('削除予約の内容を確認しました').check();
+  await page.getByRole('button', { name: '削除を予約する' }).click();
+  await page.getByLabel('確認コード').fill('123456');
+  await page.getByRole('button', { name: '確認する', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('再認証しました');
   await page.getByRole('button', { name: '削除を予約する' }).click();
   await expect(page.getByText('削除予約済み：', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: '削除予約を取り消す' }).click();
@@ -125,7 +133,7 @@ test('WP4D-X-ARCH Windows x64 のみ配布、Android は案内', async ({ page }
   await download;
   await page.goto('/apps/wanwan-everyday');
   await expect(page.getByRole('button', { name: '入手する', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('img', { name: 'A Store アプリ入手用 QR コード' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'PenACE.oc アプリ入手用 QR コード' })).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Android にダウンロード', exact: true }),
   ).toHaveCount(0);

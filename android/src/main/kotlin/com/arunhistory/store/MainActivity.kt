@@ -10,31 +10,37 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.browser.customtabs.CustomTabsIntent
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as StoreApplication
     val state = StoreUiState()
+    val authFlow by lazy { NativeAuthFlow(this, app.nativeAuth, app.legal) }
     private var pendingInstall: (() -> Unit)? = null
     private var accountGeneration = 0
+    private var ageGeneration = 0
     private var activeTasks = 0
     private var searchGeneration = 0
     private var lastDriven = -60_000L
     private var askedUpdateNotification = false
     private var drivenReady = false
     private var drivenFetching = false
-    private val guideListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == PlayProtectGuide.PENDING || key == PlayProtectGuide.SEEN) refreshPlayProtectGuide()
-    }
+    private val guideListener =
+        SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == PlayProtectGuide.PENDING || key == PlayProtectGuide.SEEN) {
+                refreshPlayProtectGuide()
+            }
+        }
+    private var legalPrefetched = false
+    private val legalFlow by lazy { LegalFlow(this, app.legal, app.api) }
+    private val consentJobs by lazy { ConsentJobsObserver(this, ::requestConsent, ::requestProfile, ::requestEmail) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,6 +52,14 @@ class MainActivity : ComponentActivity() {
             refresh()
         }
         handle(intent)
+        consentJobs.observe()
+        lifecycleScope.launch {
+            app.vault.invalidations.collect { count ->
+                if (count > 0 && withContext(Dispatchers.IO) { app.vault.token() == null }) {
+                    requireLogin()
+                }
+            }
+        }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
@@ -67,11 +81,16 @@ class MainActivity : ComponentActivity() {
         StoreApplication.inForeground = true
         DownloadJobs.prefs(this).registerOnSharedPreferenceChangeListener(guideListener)
         refreshPlayProtectGuide()
-        if (packageManager.canRequestPackageInstalls()) {
-            pendingInstall?.invoke()
-            pendingInstall = null
+        task({
+            app.vault.deviceKey()
+            app.nativeAuth.refreshIfDue()
+        }) {
+            if (packageManager.canRequestPackageInstalls()) {
+                pendingInstall?.invoke()
+                pendingInstall = null
+            }
+            refreshAccount()
         }
-        refreshAccount()
         if (drivenReady && android.os.SystemClock.elapsedRealtime() - lastDriven >= 60_000L) {
             refreshDriven()
         }
@@ -85,15 +104,21 @@ class MainActivity : ComponentActivity() {
 
     private fun refreshPlayProtectGuide() {
         val prefs = DownloadJobs.prefs(this)
-        state.playProtectGuide = PlayProtectGuide.shouldShow(
-            prefs.getLong(PlayProtectGuide.PENDING, 0L) != 0L, prefs.getString(PlayProtectGuide.SEEN, null),
-        )
+        state.playProtectGuide =
+            PlayProtectGuide.shouldShow(
+                prefs.getLong(PlayProtectGuide.PENDING, 0L) != 0L,
+                prefs.getString(PlayProtectGuide.SEEN, null),
+            )
     }
 
     fun acknowledgePlayProtectGuide(suppress: Boolean) {
         val prefs = DownloadJobs.prefs(this)
-        if (prefs.edit().putString(PlayProtectGuide.SEEN, PlayProtectGuide.afterAcknowledgement(suppress))
-                .remove(PlayProtectGuide.PENDING).commit()) {
+        val saved =
+            prefs.edit()
+                .putString(PlayProtectGuide.SEEN, PlayProtectGuide.afterAcknowledgement(suppress))
+                .remove(PlayProtectGuide.PENDING)
+                .commit()
+        if (saved) {
             state.playProtectGuide = false
             getSystemService(android.app.NotificationManager::class.java).cancel(203)
         } else {
@@ -114,9 +139,13 @@ class MainActivity : ComponentActivity() {
                 done(result)
             } catch (e: ApiException) {
                 state.error = e.message ?: "通信に失敗しました"
-                if (e.status == 401) {
-                    state.me = null
-                    state.library = emptyList()
+                if (e.code == "consent_required") requestConsent()
+                if (ProfileRequired.matches(e.code)) requestProfile()
+                if (e.code == "email_unverified") requestEmail()
+                if (e.status == 401 && e.code != "token_rotated" &&
+                    withContext(Dispatchers.IO) { app.vault.token() == null }
+                ) {
+                    requireLogin()
                 }
             } catch (e: Exception) {
                 state.error = "処理に失敗しました。通信と設定を確認してください。"
@@ -139,20 +168,96 @@ class MainActivity : ComponentActivity() {
                     }
                 state.drivenHome = DrivenPolicy.home(home, state.drivenHome)
                 state.drivenConfig = config
+                refreshAgePopular()
             } finally {
                 drivenFetching = false
             }
         }
     }
 
+    private fun clearAgePopular() {
+        ageGeneration++
+        state.agePopular = emptyMap()
+    }
+
+    private fun refreshAgePopular() {
+        val owner =
+            state.me?.id ?: run {
+                clearAgePopular()
+                return
+            }
+        val sections = state.drivenHome?.sections.orEmpty().filter { it.kind == "age_popular" }
+        if (sections.isEmpty()) {
+            clearAgePopular()
+            return
+        }
+        val generation = ++ageGeneration
+        lifecycleScope.launch {
+            val shelves =
+                withContext(Dispatchers.IO) {
+                    val byLimit =
+                        sections.map { it.limit }.distinct().associateWith { limit ->
+                            runCatching { app.api.agePopular(limit) }.getOrDefault(emptyList())
+                        }
+                    sections.associate { it.id to byLimit[it.limit].orEmpty() }
+                }
+            if (generation == ageGeneration && state.me?.id == owner) {
+                state.agePopular = shelves
+            }
+        }
+    }
+
+    private fun requestProfile() {
+        if (state.me == null) return
+        state.error = ProfileRequired.MESSAGE
+        authFlow.openProfile()
+    }
+
+    private fun requestEmail() {
+        if (state.me != null) authFlow.openEmail()
+    }
+
+    fun signedIn(
+        me: Me,
+        signup: Boolean = false,
+    ) {
+        accountGeneration++
+        clearAgePopular()
+        legalFlow.clearConsent()
+        state.me = me
+        state.library = emptyList()
+        when (AuthPolicy.signedInScreen(me, signup)) {
+            Screen.CODE -> authFlow.openEmail(sent = true)
+            Screen.PROFILE -> authFlow.openProfile()
+            else -> state.screen = Screen.HOME
+        }
+        refreshAccount()
+    }
+
+    fun requireLogin() {
+        accountGeneration++
+        clearAgePopular()
+        legalFlow.clearConsent()
+        state.me = null
+        state.library = emptyList()
+        state.detail = null
+        pendingInstall = null
+        authFlow.clear()
+        state.screen = Screen.LOGIN
+        state.error = "ログインし直してください"
+    }
+
     fun refresh() {
         refreshDriven()
-        task({
-            app.api.get<Config>("/v1/config") to
-                app.api.get<Items<Genre>>("/v1/genres").items
-        }) {
-            state.config = it.first
-            state.genres = it.second
+        task({ app.api.get<Config>("/v1/config") }) {
+            state.config = it
+            if (!legalPrefetched) {
+                legalPrefetched = true
+                lifecycleScope.launch(Dispatchers.IO) { app.legal.prefetchAll() }
+            }
+            task({ app.api.get<Items<Genre>>("/v1/genres").items }) { genres ->
+                state.genres = genres
+            }
         }
     }
 
@@ -170,6 +275,7 @@ class MainActivity : ComponentActivity() {
     }
 
     fun refreshAccount() {
+        if (state.screen == Screen.CONSENT && state.consentBusy) return
         val generation = ++accountGeneration
         task({
             val me =
@@ -179,7 +285,7 @@ class MainActivity : ComponentActivity() {
                     try {
                         app.api.get<Me>("/v1/me")
                     } catch (e: ApiException) {
-                        if (e.status != 401) throw e
+                        if (e.status != 401 || e.code == "token_rotated") throw e
                         null
                     }
                 }
@@ -195,7 +301,13 @@ class MainActivity : ComponentActivity() {
             )
         }) {
             if (generation != accountGeneration) return@task
+            if (state.me?.id != it.me?.id) {
+                legalFlow.clearConsent()
+                clearAgePopular()
+            }
             state.me = it.me
+            refreshAgePopular()
+            legalFlow.accountChanged()
             state.library = it.library
             state.selfUpdate = it.self
             if (it.self != null && Build.VERSION.SDK_INT >= 33 &&
@@ -208,6 +320,7 @@ class MainActivity : ComponentActivity() {
             }
             state.auto = it.auto
             state.notifications = it.notifications
+            consentJobs.check()
         }
     }
 
@@ -324,58 +437,28 @@ class MainActivity : ComponentActivity() {
         startActivity(Intent.createChooser(intent, "共有"))
     }
 
-    fun login() {
-        task({ app.vault.begin() }) {
-            val path = "/app-login?state=${it.state}&challenge=${it.challenge}"
-            openWeb(path)
-        }
-    }
-
     private fun handle(intent: Intent?) {
         if (intent?.getBooleanExtra("downloads", false) == true) {
             state.screen = Screen.DOWNLOADS
         }
         val uri = intent?.data ?: return
         intent.data = null
-        if (uri.scheme != "astore") return
-        if (uri.host == "app" && uri.pathSegments.size == 1 &&
+        if (uri.scheme == "astore" && uri.host == "app" && uri.pathSegments.size == 1 &&
             uri.query == null && uri.fragment == null
         ) {
             val slug = uri.pathSegments.single()
             if (slug.matches(Regex("[a-z0-9-]+"))) detail(slug)
-            return
-        }
-        if (uri.host != "login") return
-        task({
-            val (callback, attempt) = app.vault.consume(uri.toString())
-            if (callback is Callback.Code && attempt != null) {
-                val device =
-                    Device(
-                        app.vault.installId(),
-                        Build.MODEL,
-                        Build.MODEL,
-                        Build.VERSION.RELEASE,
-                    )
-                val token = app.api.exchange(TokenRequest(callback.code, attempt.verifier, device))
-                app.vault.saveToken(token.token)
-                token.me
-            } else {
-                null
-            }
-        }) {
-            if (it != null) {
-                state.me = it
-                state.screen = Screen.HOME
-                refreshAccount()
-            }
         }
     }
 
     fun logout() {
         accountGeneration++
+        state.me = null
+        clearAgePopular()
+        legalFlow.clearConsent()
         state.detail = null
         pendingInstall = null
-        task({ runCatching { app.api.logout() }.getOrNull() }) {
+        task({ runCatching { app.nativeAuth.logout() }.getOrNull() }) {
             state.me = null
             state.library = emptyList()
             state.screen = Screen.HOME
@@ -397,13 +480,65 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    fun openLegal(kind: String) = legalFlow.openLegal(kind)
+
+    fun openPath(path: String) = LegalRouter.open(path, ::openLegal, ::openWeb)
+
+    fun retryLegal() = legalFlow.retryLegal()
+
+    fun back() {
+        if (authFlow.busy) return
+        if (state.screen in NativeAuthFlow.screens) authFlow.back() else legalFlow.back()
+    }
+
+    fun openConsent() = legalFlow.openConsent()
+
+    fun retryConsent() = legalFlow.retryConsent()
+
+    fun checkConsent(
+        kind: String,
+        checked: Boolean,
+    ) = legalFlow.check(kind, checked)
+
+    fun submitConsent() {
+        if (!state.consent.canSubmit || state.consentBusy) return
+        accountGeneration++
+        legalFlow.submit()
+    }
+
+    private fun requestConsent() {
+        val id = state.me?.id ?: return
+        if (state.me?.consent_required?.any { it in LegalKinds.names } == true) {
+            openConsent()
+            return
+        }
+        val generation = ++accountGeneration
+        lifecycleScope.launch {
+            val me =
+                withContext(Dispatchers.IO) {
+                    runCatching { app.api.get<Me>("/v1/me") }.getOrNull()
+                }
+            if (generation != accountGeneration || state.me?.id != id || me?.id != id) {
+                return@launch
+            }
+            state.me = me
+            openConsent()
+        }
+    }
+
     fun openAnnouncement(value: String) {
         val base = java.net.URI(STORE_ORIGIN)
         val uri = runCatching { base.resolve(value) }.getOrNull() ?: return
         if (uri.scheme == base.scheme && uri.host == base.host &&
             uri.port == base.port && uri.userInfo == null
         ) {
-            CustomTabsIntent.Builder().build().launchUrl(this, Uri.parse(uri.toString()))
+            val path = uri.rawPath.ifEmpty { "/" }
+            if (!path.startsWith("//") && !path.contains('\\')) {
+                openPath(
+                    path + (uri.rawQuery?.let { "?$it" } ?: "") +
+                        (uri.rawFragment?.let { "#$it" } ?: ""),
+                )
+            }
         }
     }
 
@@ -428,35 +563,3 @@ private data class AccountData(
     val auto: Boolean,
     val notifications: Boolean,
 )
-
-enum class Screen { HOME, SEARCH, DETAIL, LIBRARY, DOWNLOADS, LOGIN, SETTINGS, PERMISSION }
-
-class StoreUiState {
-    var playProtectGuide by mutableStateOf(false)
-    var screen by mutableStateOf(Screen.HOME)
-    var config by mutableStateOf<Config?>(null)
-    var drivenHome by mutableStateOf<DrivenHome?>(null)
-    var drivenConfig by mutableStateOf(DrivenConfig())
-
-    fun text(key: String): String = DrivenPolicy.text(drivenConfig, key).orEmpty()
-
-    var featured by mutableStateOf(Featured(emptyList(), emptyList()))
-    var popular by mutableStateOf<List<AppSummary>>(emptyList())
-    var genres by mutableStateOf<List<Genre>>(emptyList())
-    var notice by mutableStateOf<Notice?>(null)
-    var results by mutableStateOf<List<AppSummary>>(emptyList())
-    var cursor by mutableStateOf<String?>(null)
-    var query by mutableStateOf("")
-    var genre by mutableStateOf("")
-    var free by mutableStateOf(false)
-    var sort by mutableStateOf("new")
-    var featuredOnly by mutableStateOf(false)
-    var detail by mutableStateOf<LibraryEntry?>(null)
-    var me by mutableStateOf<Me?>(null)
-    var library by mutableStateOf<List<LibraryEntry>>(emptyList())
-    var selfUpdate by mutableStateOf<StoreBuild?>(null)
-    var auto by mutableStateOf(true)
-    var notifications by mutableStateOf(true)
-    var busy by mutableStateOf(false)
-    var error by mutableStateOf("")
-}

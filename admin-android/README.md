@@ -7,7 +7,8 @@ JDK 17、Gradle 8.9、Android SDK 35で組み立てる。
 ## 管理接続
 
 - 運営者のTailscale端末に限定する。管理ホストはビルド時に
-  `ASTORE_ADMIN_HOST`、公開ホストは `ASTORE_STORE_HOST` で指定。
+  `ASTORE_ADMIN_HOST`、公開ホストは `ASTORE_STORE_HOST` で指定（既定 `penaceoc.com`）。
+  公開側の接続先は `https://penaceoc.com`。管理側は従来どおり Tailscale の 8443。
   管理ホスト未設定のビルドは接続できない。
 - TailscaleのVPN経路、tailnetのアドレス範囲、指定ホストの標準TLS検証・証明書名の一致、
   証明書なしの403を確認してから管理機能を開く。

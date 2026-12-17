@@ -23,12 +23,12 @@ it('WP4-X02 ダウンロード券以外のURLを拒否', () => {
     expect(() => validateDownloadURL(p)).toThrow();
   }
 });
-it('WP4-X03 再認証の後に削除予約する', async () => {
+it('WP4-X03 確認コードで再認証してから削除予約する', async () => {
   const send = vi.fn(async () => undefined) as unknown as typeof api;
-  await requestDeletion('fixture-only', send);
-  expect(send).toHaveBeenNthCalledWith(1, '/v1/auth/reauth', {
+  await requestDeletion('challenge-1', send, '123456');
+  expect(send).toHaveBeenNthCalledWith(1, '/v1/me/reauth/verify', {
     method: 'POST',
-    body: JSON.stringify({ password: 'fixture-only' }),
+    body: JSON.stringify({ challenge_id: 'challenge-1', code: '123456' }),
   });
   expect(send).toHaveBeenNthCalledWith(2, '/v1/me/delete', { method: 'POST' });
 });
@@ -36,7 +36,13 @@ it('WP4-X04 再認証に失敗したら削除要求を送らない', async () =>
   const send = vi.fn(async () => {
     throw Error('再認証失敗');
   });
-  await expect(requestDeletion('fixture-only', send as unknown as typeof api)).rejects.toThrow();
+  await expect(
+    requestDeletion('challenge-1', send as unknown as typeof api, '123456'),
+  ).rejects.toThrow();
+  expect(send).toHaveBeenCalledTimes(1);
+  await expect(
+    requestDeletion('challenge-1', send as unknown as typeof api, '12a456'),
+  ).rejects.toThrow();
   expect(send).toHaveBeenCalledTimes(1);
 });
 it('WP4-X05 管理APIへのパス逸脱を拒否', async () => {

@@ -365,6 +365,12 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 } else if (DownloadJobs.installBusy(context)) {
                     return@withContext Result.retry()
                 }
+                val signoffError = app.releaseTrust.verify(file, pkg, Packages.inspect(context, part))
+                if (signoffError != null) {
+                    part.delete()
+                    android.util.Log.w("PenACE", signoffError)
+                    return@withContext outcome("運営者の署名を確かめられませんでした")
+                }
                 // 最初のインストールは案内を確認してから。バックグラウンドから画面を強制起動しない。
                 val guidePrefs = DownloadJobs.prefs(context)
                 if (!PlayProtectGuide.hasSeen(guidePrefs.getString(PlayProtectGuide.SEEN, null))) {
@@ -450,6 +456,9 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         params.setSize(part.length())
         if (Build.VERSION.SDK_INT >= 31) {
             params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        }
+        if (Build.VERSION.SDK_INT >= 34) {
+            params.setRequestUpdateOwnership(true)
         }
         val sessionId = installer.createSession(params)
         try {

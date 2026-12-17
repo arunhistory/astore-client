@@ -266,7 +266,7 @@ fun DetailScreen(
     Text("このアプリについて", style = MaterialTheme.typography.titleMedium)
     SafeMarkdown(app.description_md, activity::openPath)
     Text("データセーフティ", style = MaterialTheme.typography.titleMedium)
-    if (app.data_safety == null) Text("準備中")
+    DataSafetyInfo(app.data_safety)
     Text("新機能", style = MaterialTheme.typography.titleMedium)
     app.changelog.filter { it.platform == "android" }.forEach {
         Text(it.version_name)

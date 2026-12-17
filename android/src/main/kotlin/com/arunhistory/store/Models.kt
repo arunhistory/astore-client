@@ -126,6 +126,7 @@ data class Me(
     val display_name: String,
     val identities: List<String> = emptyList(),
     val has_password: Boolean = false,
+    val birth_date: String? = null,
     val marketing_email: Boolean = false,
     val is_tester: Boolean = false,
     val status: String = "active",

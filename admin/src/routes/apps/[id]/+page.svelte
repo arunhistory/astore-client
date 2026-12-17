@@ -4,6 +4,7 @@
   import { ageLabel, osLabel } from '$lib/format';
   import { request, errorMessage } from '$lib/session';
   import AppMedia from '$lib/AppMedia.svelte';
+  import PaidProducts from '$lib/PaidProducts.svelte';
   import type { AdminApp, AdminAppInput, DataSafety, Platform } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
@@ -162,6 +163,7 @@
   <button disabled={busy || !validGenre(app.genre)}>保存</button>
 </form>
 <AppMedia bind:app />
+{#if !app.is_store}<PaidProducts appId={app.id} />{/if}
 <section>
   <h2>署名証明書</h2>
   {#each app.signing_certs as cert, i (cert.platform + ':' + cert.cert_sha256)}<p>

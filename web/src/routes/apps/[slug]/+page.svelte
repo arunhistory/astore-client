@@ -66,6 +66,20 @@
     }
   }
   let preregistered = false;
+  let registrationKey = '';
+  $: if (app && registrationKey !== `${$me?.id ?? ''}:${app.slug}`) {
+    registrationKey = `${$me?.id ?? ''}:${app.slug}`;
+    preregistered = false;
+    if ($me && app.status === 'coming_soon') void loadRegistration(registrationKey, app.slug);
+  }
+  async function loadRegistration(key: string, slug: string) {
+    try {
+      const data = await request<{ items: Array<{ app: { slug: string } }> }>('/v1/preregistrations');
+      if (registrationKey === key) preregistered = data.items.some((item) => item.app.slug === slug);
+    } catch (e) {
+      if (registrationKey === key) error = errorMessage(e);
+    }
+  }
   async function preregister() {
     if (!$me) {
       await goto('/login?return_to=' + encodeURIComponent('/apps/' + app.slug));

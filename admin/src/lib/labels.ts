@@ -3,6 +3,7 @@ import type { PlayProtectWarning } from './types';
 // 管理画面の表示専用。APIへ送る値は変更しない。
 const labels: Readonly<Record<string, string>> = {
   draft: '下書き',
+  coming_soon: '予告中',
   published: '公開',
   hidden: '非公開',
   imported: '取込済み',

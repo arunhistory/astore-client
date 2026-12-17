@@ -55,7 +55,11 @@ fun PreregistrationActions(activity: MainActivity, detail: AppDetail) {
             registered = "notify"
         }
     }) { Text(if (registered == "notify") "通知のみで登録済み" else "通知のみで事前登録") }
-    Button(onClick = { confirmation = true }) {
+    val age = activity.state.me?.birth_date?.let { birth ->
+        runCatching { java.time.Period.between(java.time.LocalDate.parse(birth),
+            java.time.LocalDate.now(java.time.ZoneId.of("Asia/Tokyo"))).years }.getOrNull()
+    }
+    if (detail.age_rating != "18" || (age != null && age >= 18)) Button(onClick = { confirmation = true }) {
         Text(if (registered == "download") "自動ダウンロードで登録済み" else "自動ダウンロードで事前登録")
     }
     if (registered != null) TextButton(onClick = {

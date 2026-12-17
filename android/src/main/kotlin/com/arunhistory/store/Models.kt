@@ -99,6 +99,9 @@ data class AppDetail(
     val help_url: String? = null,
     val android_package: String? = null,
     val status: String = "published",
+    val release_date_text: String? = null,
+    val preregistration_band: Int = 0,
+    val data_safety: kotlinx.serialization.json.JsonObject? = null,
 )
 
 @Serializable
@@ -155,6 +158,7 @@ data class Ticket(
     val sha256: String,
     val size_bytes: Long,
     val filename: String,
+    val ticket_id: String? = null,
 )
 
 @Serializable

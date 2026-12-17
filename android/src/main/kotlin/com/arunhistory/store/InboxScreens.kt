@@ -30,7 +30,17 @@ fun InboxScreen(activity: MainActivity) {
         val requested = if (reset) 0L else after
         activity.task({
             val page = app.api.inboxPage(requested, owner != null)
-            val requests = if (owner != null && reset) app.api.remoteInstalls() else null
+            val requests = if (owner != null && reset) {
+                try {
+                    app.api.remoteInstalls()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            } else {
+                null
+            }
             page to requests
         }) { (page, requests) ->
             if (activity.state.me?.id == owner && activity.state.screen == Screen.INBOX) {

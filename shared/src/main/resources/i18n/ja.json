@@ -1,1 +1,3 @@
-{}
+{
+  "purchase.price": "¥{amount}（税込）"
+}

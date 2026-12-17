@@ -1,0 +1,242 @@
+{
+ "note": "PenACE サービス v1 の試験用の値。鍵は試験専用（本番で使わない）。Claude が作成。手で書き換えない。",
+ "keys": [
+  {
+   "name": "K1",
+   "key_id": "243f8afd5b18d987",
+   "spki_b64url": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEuTypRagI7uhz0W_jZCk1t2s6BH3VjfXaB8iVckhLJ1DWsmJEA-BhuHGqQb6R_zPWWUYMSO-qejhwQYoe2_ptaQ",
+   "private_scalar_hex": "c3858e5a036843a7134f84ca0808261836146aa4d89cf239d2d34e7d04a71c66"
+  },
+  {
+   "name": "K2",
+   "key_id": "5f9b65258e66c20f",
+   "spki_b64url": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAESLNL_Tgoz2WjjBL2qbGTihp4hgCnBoRsAMZYdvVehk0vcXnBA1mcX-sSEtIE59rbpor_gaAPlVt2sAa4vsX59Q",
+   "private_scalar_hex": "6c4bcf89a2f11545a8b717ef3966b1bf80e4e5e351f8ad55000dc6c60157248d"
+  }
+ ],
+ "release": {
+  "statement": "PENACE-RELEASE-V1\napp=kingdom30\nplatform=android\npackage=jp.arun.kingdom30\nversion_code=16\nversion_name=3.0.1\nfile=universal:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f:52428800:fde9a3cd085bca333e048bd3d5c08509b383a4bd2c828523b72cdd1dce65033a\napproved_at=1797000000\nkey_id=243f8afd5b18d987\n",
+  "signature_b64url": "MEUCIHg0mHNbhqTByy1G_g5qP4kFl8RvZ5ite8qkNY3Lqd71AiEAorZtAKQFf-SDNkTwTsTaYlTsnnOXLFIP8l5lZWEuX-Q",
+  "valid_with": "K1",
+  "parsed": {
+   "app": "kingdom30",
+   "platform": "android",
+   "package": "jp.arun.kingdom30",
+   "version_code": 16,
+   "version_name": "3.0.1",
+   "files": [
+    {
+     "arch": "universal",
+     "sha256": "3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f",
+     "size": 52428800,
+     "signer_sha256": "fde9a3cd085bca333e048bd3d5c08509b383a4bd2c828523b72cdd1dce65033a"
+    }
+   ],
+   "approved_at": 1797000000,
+   "key_id": "243f8afd5b18d987"
+  }
+ },
+ "release_windows": {
+  "statement": "PENACE-RELEASE-V1\napp=the-move\nplatform=windows\npackage=-\nversion_code=2001000\nversion_name=2.1.0\nfile=x64:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1:320000000:-\napproved_at=1797000100\nkey_id=5f9b65258e66c20f\n",
+  "signature_b64url": "MEUCIQCJzCmE9LI1Fwzx23frkN9DtYE3EXaIMBF21wyxtP8wrAIgSGnfggFYbv-ZzI3AqofA2ZAgcMDZBLc64i7a_hyfdzQ",
+  "valid_with": "K2"
+ },
+ "release_invalid": [
+  {
+   "name": "version_code を書き換え",
+   "statement": "PENACE-RELEASE-V1\napp=kingdom30\nplatform=android\npackage=jp.arun.kingdom30\nversion_code=17\nversion_name=3.0.1\nfile=universal:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f:52428800:fde9a3cd085bca333e048bd3d5c08509b383a4bd2c828523b72cdd1dce65033a\napproved_at=1797000000\nkey_id=243f8afd5b18d987\n",
+   "signature_b64url": "MEUCIHg0mHNbhqTByy1G_g5qP4kFl8RvZ5ite8qkNY3Lqd71AiEAorZtAKQFf-SDNkTwTsTaYlTsnnOXLFIP8l5lZWEuX-Q",
+   "expect": "invalid"
+  },
+  {
+   "name": "sha256 を1文字変更",
+   "statement": "PENACE-RELEASE-V1\napp=kingdom30\nplatform=android\npackage=jp.arun.kingdom30\nversion_code=16\nversion_name=3.0.1\nfile=universal:3e3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f:52428800:fde9a3cd085bca333e048bd3d5c08509b383a4bd2c828523b72cdd1dce65033a\napproved_at=1797000000\nkey_id=243f8afd5b18d987\n",
+   "signature_b64url": "MEUCIHg0mHNbhqTByy1G_g5qP4kFl8RvZ5ite8qkNY3Lqd71AiEAorZtAKQFf-SDNkTwTsTaYlTsnnOXLFIP8l5lZWEuX-Q",
+   "expect": "invalid"
+  },
+  {
+   "name": "末尾の改行なし",
+   "statement": "PENACE-RELEASE-V1\napp=kingdom30\nplatform=android\npackage=jp.arun.kingdom30\nversion_code=16\nversion_name=3.0.1\nfile=universal:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f:52428800:fde9a3cd085bca333e048bd3d5c08509b383a4bd2c828523b72cdd1dce65033a\napproved_at=1797000000\nkey_id=243f8afd5b18d987",
+   "signature_b64url": "MEUCIHg0mHNbhqTByy1G_g5qP4kFl8RvZ5ite8qkNY3Lqd71AiEAorZtAKQFf-SDNkTwTsTaYlTsnnOXLFIP8l5lZWEuX-Q",
+   "expect": "invalid"
+  },
+  {
+   "name": "CRLF",
+   "statement": "PENACE-RELEASE-V1\r\napp=kingdom30\r\nplatform=android\r\npackage=jp.arun.kingdom30\r\nversion_code=16\r\nversion_name=3.0.1\r\nfile=universal:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f:52428800:fde9a3cd085bca333e048bd3d5c08509b383a4bd2c828523b72cdd1dce65033a\r\napproved_at=1797000000\r\nkey_id=243f8afd5b18d987\r\n",
+   "signature_b64url": "MEUCIHg0mHNbhqTByy1G_g5qP4kFl8RvZ5ite8qkNY3Lqd71AiEAorZtAKQFf-SDNkTwTsTaYlTsnnOXLFIP8l5lZWEuX-Q",
+   "expect": "invalid"
+  },
+  {
+   "name": "別の鍵の署名",
+   "statement": "PENACE-RELEASE-V1\napp=kingdom30\nplatform=android\npackage=jp.arun.kingdom30\nversion_code=16\nversion_name=3.0.1\nfile=universal:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f:52428800:fde9a3cd085bca333e048bd3d5c08509b383a4bd2c828523b72cdd1dce65033a\napproved_at=1797000000\nkey_id=243f8afd5b18d987\n",
+   "signature_b64url": "MEUCIQDGmYPul2VHr3SwpfG8eLfuf6i-OJD_Gd-QbDf_BsFcggIgVzjklqH1W1i2DN96sKVMP1XG7TCQM3n4jjD5Otp0Hes",
+   "expect": "invalid"
+  }
+ ],
+ "release_syntax_errors": [
+  {
+   "name": "1行目が違う",
+   "statement": "PENACE-RELEASE-V2\napp=kingdom30\nplatform=android\npackage=jp.arun.kingdom30\nversion_code=16\nversion_name=3.0.1\nfile=universal:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f:52428800:fde9a3cd085bca333e048bd3d5c08509b383a4bd2c828523b72cdd1dce65033a\napproved_at=1797000000\nkey_id=243f8afd5b18d987\n",
+   "error": "bad_header"
+  },
+  {
+   "name": "項目の順番が違う",
+   "statement": "PENACE-RELEASE-V1\nplatform=android\napp=kingdom30\npackage=jp.arun.kingdom30\nversion_code=16\nversion_name=3.0.1\nfile=universal:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f:52428800:fde9a3cd085bca333e048bd3d5c08509b383a4bd2c828523b72cdd1dce65033a\napproved_at=1797000000\nkey_id=243f8afd5b18d987\n",
+   "error": "bad_order"
+  },
+  {
+   "name": "version_name に改行に見える文字",
+   "statement": "PENACE-RELEASE-V1\napp=kingdom30\nplatform=android\npackage=jp.arun.kingdom30\nversion_code=16\nversion_name=3.0.1 beta\nfile=universal:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f:52428800:fde9a3cd085bca333e048bd3d5c08509b383a4bd2c828523b72cdd1dce65033a\napproved_at=1797000000\nkey_id=243f8afd5b18d987\n",
+   "error": "bad_value"
+  },
+  {
+   "name": "file が 0 行",
+   "statement": "PENACE-RELEASE-V1\napp=kingdom30\nplatform=android\npackage=jp.arun.kingdom30\nversion_code=16\nversion_name=3.0.1\napproved_at=1797000000\nkey_id=243f8afd5b18d987\n",
+   "error": "no_file"
+  },
+  {
+   "name": "sha256 が大文字",
+   "statement": "PENACE-RELEASE-V1\napp=kingdom30\nplatform=android\npackage=jp.arun.kingdom30\nversion_code=16\nversion_name=3.0.1\nfile=universal:3F3F3F3F3F3F3F3F3F3F3F3F3F3F3F3F3F3F3F3F3F3F3F3F3F3F3F3F3F3F3F3F:52428800:fde9a3cd085bca333e048bd3d5c08509b383a4bd2c828523b72cdd1dce65033a\napproved_at=1797000000\nkey_id=243f8afd5b18d987\n",
+   "error": "bad_value"
+  },
+  {
+   "name": "知らない項目",
+   "statement": "PENACE-RELEASE-V1\napp=kingdom30\nplatform=android\npackage=jp.arun.kingdom30\nversion_code=16\nversion_name=3.0.1\nfile=universal:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f:52428800:fde9a3cd085bca333e048bd3d5c08509b383a4bd2c828523b72cdd1dce65033a\nnote=x\napproved_at=1797000000\nkey_id=243f8afd5b18d987\n",
+   "error": "bad_order"
+  }
+ ],
+ "keyset_chain": {
+  "builtin": [
+   "243f8afd5b18d987"
+  ],
+  "items": [
+   {
+    "statement": "PENACE-KEYSET-V1\nseq=1\nkey=243f8afd5b18d987:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEuTypRagI7uhz0W_jZCk1t2s6BH3VjfXaB8iVckhLJ1DWsmJEA-BhuHGqQb6R_zPWWUYMSO-qejhwQYoe2_ptaQ\nkey=5f9b65258e66c20f:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAESLNL_Tgoz2WjjBL2qbGTihp4hgCnBoRsAMZYdvVehk0vcXnBA1mcX-sSEtIE59rbpor_gaAPlVt2sAa4vsX59Q\nissued_at=1797000200\nsigner=243f8afd5b18d987\n",
+    "signature_b64url": "MEUCIQDK4_HnpupWIacGoogTK6OlmUse5x8evPIRvE_QA5z4AAIgRwjFbiSGIBvptvQKftDr9RyWOawsz4iIoHUT02lhW_I"
+   },
+   {
+    "statement": "PENACE-KEYSET-V1\nseq=2\nkey=5f9b65258e66c20f:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAESLNL_Tgoz2WjjBL2qbGTihp4hgCnBoRsAMZYdvVehk0vcXnBA1mcX-sSEtIE59rbpor_gaAPlVt2sAa4vsX59Q\nissued_at=1797000300\nsigner=5f9b65258e66c20f\n",
+    "signature_b64url": "MEUCIEuHxbczmXoa_DViov2sWp63XbCX1BKK1-3O_aRwtTEHAiEA8CKKJNDHPC41_AysyHolisVogAt6FnfOCJKZEK4TPQU"
+   }
+  ],
+  "expect_after_1": [
+   "243f8afd5b18d987",
+   "5f9b65258e66c20f"
+  ],
+  "expect_after_2": [
+   "5f9b65258e66c20f"
+  ],
+  "note": "seq=2 は K2 が署名し K1 を外す。適用後は K1 で署名された release は信用しない"
+ },
+ "keyset_invalid": [
+  {
+   "name": "信用していない鍵が署名",
+   "builtin": [
+    "243f8afd5b18d987"
+   ],
+   "statement": "PENACE-KEYSET-V1\nseq=1\nkey=5f9b65258e66c20f:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAESLNL_Tgoz2WjjBL2qbGTihp4hgCnBoRsAMZYdvVehk0vcXnBA1mcX-sSEtIE59rbpor_gaAPlVt2sAa4vsX59Q\nissued_at=1797000200\nsigner=5f9b65258e66c20f\n",
+   "signature_b64url": "MEUCIQDxjqqnfmdpgfP3hUeZqowBVeWbltPdnUp-M-5Pyu7t9gIgZ4iDtmSpYKOdHYHQ7I3CNwN1sX06NB7scj7jWi9NIS0",
+   "expect": "reject"
+  },
+  {
+   "name": "seq が飛ぶ",
+   "builtin": [
+    "243f8afd5b18d987"
+   ],
+   "statement": "PENACE-KEYSET-V1\nseq=3\nkey=243f8afd5b18d987:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEuTypRagI7uhz0W_jZCk1t2s6BH3VjfXaB8iVckhLJ1DWsmJEA-BhuHGqQb6R_zPWWUYMSO-qejhwQYoe2_ptaQ\nkey=5f9b65258e66c20f:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAESLNL_Tgoz2WjjBL2qbGTihp4hgCnBoRsAMZYdvVehk0vcXnBA1mcX-sSEtIE59rbpor_gaAPlVt2sAa4vsX59Q\nissued_at=1797000200\nsigner=243f8afd5b18d987\n",
+   "signature_b64url": "MEUCIQCB-p9oAFJWiK38X3IkD6gLmcHMW8TX6SvlEWuQgLfekwIgH8jvLAFbLUoZ76MT62K_CLhbs2Mr7tSdrXuQw9m9YBM",
+   "expect": "reject"
+  },
+  {
+   "name": "key が 0 個",
+   "builtin": [
+    "243f8afd5b18d987"
+   ],
+   "statement": "PENACE-KEYSET-V1\nseq=1\nissued_at=1797000200\nsigner=243f8afd5b18d987\n",
+   "signature_b64url": "MEQCIAIvB-K77kXjUOLu4JSn5wqID96Eyrek1socF0DyzohTAiAvJol3gKa2ur7w9M8MSy8JY7_DguJi_tRzdlXSNhR1iQ",
+   "expect": "reject"
+  }
+ ],
+ "services_key": {
+  "kid": "svc-29950cc7ed1f",
+  "x_b64url": "W4IVQlBPZChMdmizuMvzyxJxPrABO8rUfy4VCoZeVWU",
+  "private_seed_hex": "a6ac95f5c84e999bd23421393a700adfbccb7669c1a4f09b0266ba04ae7af712"
+ },
+ "pairwise": {
+  "secret_hex": "0000000000000000000000000000000000000000000000000000000000000001",
+  "cases": [
+   {
+    "user_id": "7b0a4c2e-1f3d-4e5a-9b6c-8d7e6f5a4b3c",
+    "package": "jp.arun.kingdom30",
+    "sub": "OqNpIoTJFPUkgVYC20XtC8"
+   },
+   {
+    "user_id": "7b0a4c2e-1f3d-4e5a-9b6c-8d7e6f5a4b3c",
+    "package": "jp.arunhistory.themove",
+    "sub": "Ijkk7nlUVb_Vcj2gDCCiIB"
+   }
+  ]
+ },
+ "tokens": [
+  {
+   "name": "account",
+   "jws": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InN2Yy0yOTk1MGNjN2VkMWYifQ.eyJpc3MiOiJodHRwczovL3BlbmFjZW9jLmNvbSIsImF1ZCI6ImpwLmFydW4ua2luZ2RvbTMwIiwic3ViIjoiT3FOcElvVEpGUFVrZ1ZZQzIwWHRDOCIsInR5cCI6ImFjY291bnQiLCJzY29wZSI6ImlkIiwiaWF0IjoxNzk3MDAwMDAwLCJleHAiOjE3OTcwMDA2MDAsImp0aSI6IjBmMWUyZDNjNGI1YTY5Nzg4Nzk2YTViNGMzZDJlMWYwIn0.QCyNW7E3j7mu8MNojyzGic3WHrqlzCZ2pxakpkIeSPlmwS-hN17Idxlb5lmVXPtxZCthj_VMV2Fo5bDNERd-Aw",
+   "claims": {
+    "iss": "https://penaceoc.com",
+    "aud": "jp.arun.kingdom30",
+    "sub": "OqNpIoTJFPUkgVYC20XtC8",
+    "typ": "account",
+    "scope": "id",
+    "iat": 1797000000,
+    "exp": 1797000600,
+    "jti": "0f1e2d3c4b5a69788796a5b4c3d2e1f0"
+   },
+   "valid_at": 1797000300,
+   "expect": "ok"
+  },
+  {
+   "name": "account 期限切れ",
+   "jws": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InN2Yy0yOTk1MGNjN2VkMWYifQ.eyJpc3MiOiJodHRwczovL3BlbmFjZW9jLmNvbSIsImF1ZCI6ImpwLmFydW4ua2luZ2RvbTMwIiwic3ViIjoiT3FOcElvVEpGUFVrZ1ZZQzIwWHRDOCIsInR5cCI6ImFjY291bnQiLCJzY29wZSI6ImlkIiwiaWF0IjoxNzk3MDAwMDAwLCJleHAiOjE3OTcwMDA2MDAsImp0aSI6IjBmMWUyZDNjNGI1YTY5Nzg4Nzk2YTViNGMzZDJlMWYwIn0.QCyNW7E3j7mu8MNojyzGic3WHrqlzCZ2pxakpkIeSPlmwS-hN17Idxlb5lmVXPtxZCthj_VMV2Fo5bDNERd-Aw",
+   "claims": {
+    "iss": "https://penaceoc.com",
+    "aud": "jp.arun.kingdom30",
+    "sub": "OqNpIoTJFPUkgVYC20XtC8",
+    "typ": "account",
+    "scope": "id",
+    "iat": 1797000000,
+    "exp": 1797000600,
+    "jti": "0f1e2d3c4b5a69788796a5b4c3d2e1f0"
+   },
+   "valid_at": 1797000601,
+   "expect": "expired"
+  },
+  {
+   "name": "license",
+   "jws": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InN2Yy0yOTk1MGNjN2VkMWYifQ.eyJpc3MiOiJodHRwczovL3BlbmFjZW9jLmNvbSIsImF1ZCI6ImpwLmFydW4ua2luZ2RvbTMwIiwic3ViIjoiT3FOcElvVEpGUFVrZ1ZZQzIwWHRDOCIsInR5cCI6ImxpY2Vuc2UiLCJsaWMiOiJmcmVlIiwiaWF0IjoxNzk3MDAwMDAwLCJleHAiOjE3OTc2MDQ4MDB9.opGeAARijetEUNfqaIrqHqJMyf9iqlOEDUjxnxwTG8YW2OLvObU3rbP8QRC1vtg84oDH4y_WGdQsQHeI4KabDQ",
+   "claims": {
+    "iss": "https://penaceoc.com",
+    "aud": "jp.arun.kingdom30",
+    "sub": "OqNpIoTJFPUkgVYC20XtC8",
+    "typ": "license",
+    "lic": "free",
+    "iat": 1797000000,
+    "exp": 1797604800
+   },
+   "valid_at": 1797300000,
+   "expect": "ok"
+  },
+  {
+   "name": "license 別のアプリ宛て",
+   "jws": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InN2Yy0yOTk1MGNjN2VkMWYifQ.eyJpc3MiOiJodHRwczovL3BlbmFjZW9jLmNvbSIsImF1ZCI6ImpwLmFydW5oaXN0b3J5LnRoZW1vdmUiLCJzdWIiOiJPcU5wSW9USkZQVWtnVllDMjBYdEM4IiwidHlwIjoibGljZW5zZSIsImxpYyI6ImZyZWUiLCJpYXQiOjE3OTcwMDAwMDAsImV4cCI6MTc5NzYwNDgwMH0.T_7BGQi7tp_E6DDqvAPZ-x770UXBP0iMiJzz4V2vGE6d6LeBkR271TJm3RNqospXP6WI671fuSNW2lfQdKr7CQ",
+   "check_aud": "jp.arun.kingdom30",
+   "valid_at": 1797300000,
+   "expect": "wrong_audience"
+  },
+  {
+   "name": "中身を書き換え",
+   "jws": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InN2Yy0yOTk1MGNjN2VkMWYifQ.eyJpc3MiOiJodHRwczovL3BlbmFjZW9jLmNvbSIsImF1ZCI6ImpwLmFydW4ua2luZ2RvbTMwIiwic3ViIjoiT3FOcElvVEpGUFVrZ1ZZQzIwWHRDOCIsInR5cCI6ImFjY291bnQiLCJzY29wZSI6InByb2ZpbGUiLCJpYXQiOjE3OTcwMDAwMDAsImV4cCI6MTc5NzAwMDYwMCwianRpIjoiMGYxZTJkM2M0YjVhNjk3ODg3OTZhNWI0YzNkMmUxZjAifQ.QCyNW7E3j7mu8MNojyzGic3WHrqlzCZ2pxakpkIeSPlmwS-hN17Idxlb5lmVXPtxZCthj_VMV2Fo5bDNERd-Aw",
+   "valid_at": 1797000300,
+   "expect": "bad_signature"
+  }
+ ]
+}

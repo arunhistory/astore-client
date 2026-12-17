@@ -78,6 +78,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        InboxJobs.now(this)
         StoreApplication.inForeground = true
         DownloadJobs.prefs(this).registerOnSharedPreferenceChangeListener(guideListener)
         refreshPlayProtectGuide()

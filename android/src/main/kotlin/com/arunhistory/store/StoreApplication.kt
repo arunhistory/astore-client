@@ -40,6 +40,7 @@ class StoreApplication : Application() {
             },
         )
         SelfUpdates.periodic(this)
+        InboxJobs.periodic(this)
         val constraints =
             Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.UNMETERED)

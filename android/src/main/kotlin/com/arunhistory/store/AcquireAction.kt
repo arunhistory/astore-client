@@ -1,0 +1,55 @@
+package com.arunhistory.store
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import java.time.LocalDate
+import java.time.ZoneId
+
+@Composable
+fun AcquireAction(activity: MainActivity, entry: LibraryEntry) {
+    val me = activity.state.me
+    val decision = AgeConfirmationPolicy.decision(
+        entry.detail.age_rating,
+        me?.birth_date,
+        LocalDate.now(ZoneId.of("Asia/Tokyo")),
+    )
+    val acquiring = entry.state == AppState.ACQUIRE
+    val blocked = acquiring && me != null && decision == AgeConfirmation.BLOCKED
+    var confirm by remember(entry.detail.slug, me?.id) { mutableStateOf(false) }
+    Button(
+        onClick = {
+            if (acquiring && me != null &&
+                decision in listOf(AgeConfirmation.WARNING, AgeConfirmation.ADULT)
+            ) {
+                confirm = true
+            } else {
+                activity.primary(entry)
+            }
+        },
+        enabled = !blocked && !activity.state.busy &&
+            entry.state !in listOf(AppState.HALTED, AppState.OTHER_SOURCE),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(if (blocked) "18歳以上向けです" else stateText(entry.state))
+    }
+    if (confirm) {
+        AgeConfirmationDialog(
+            decision,
+            entry.detail.age_rating,
+            me?.birth_date,
+            "入手する",
+            onDismiss = { confirm = false },
+            onConfirm = { ack, adult ->
+                confirm = false
+                activity.primary(entry, ack, adult)
+            },
+        )
+    }
+}

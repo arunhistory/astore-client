@@ -223,7 +223,11 @@ data class ErrorBody(val error: ErrorDetail)
 data class DownloadRequest(val release_file_id: String)
 
 @Serializable
-data class AcquireRequest(val product_id: String)
+data class AcquireRequest(
+    val product_id: String,
+    val age_ack: Boolean = false,
+    val adult_attest: Boolean = false,
+)
 
 @Serializable
 data class Acquisition(val entitlement_id: String, val product_id: String, val acquired_at: String)

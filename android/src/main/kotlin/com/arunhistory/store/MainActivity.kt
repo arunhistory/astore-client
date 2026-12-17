@@ -367,7 +367,10 @@ class MainActivity : ComponentActivity() {
     }
 
     fun loadPreregistration(slug: String, done: (String?) -> Unit) {
-        task({ app.api.preregistrations().items.firstOrNull { it.app.slug == slug }?.android_action }, done)
+        val owner = state.me?.id ?: return
+        task({ app.api.preregistrations().items.firstOrNull { it.app.slug == slug }?.android_action }) {
+            if (state.me?.id == owner) done(it)
+        }
     }
 
     fun savePreregistration(slug: String, choice: PreregistrationChoice?, done: () -> Unit) {
@@ -375,10 +378,24 @@ class MainActivity : ComponentActivity() {
             requireLogin()
             return
         }
-        task({ app.api.preregistration(slug, choice) }) { done() }
+        val owner = state.me?.id ?: return
+        task({ app.api.preregistration(slug, choice) }) {
+            if (state.me?.id == owner) done()
+        }
     }
 
-    fun primary(entry: LibraryEntry) {
+    fun loadPreregistrations(done: (List<PreregistrationItem>) -> Unit) {
+        val owner = state.me?.id ?: return
+        task({ app.api.preregistrations().items }) {
+            if (state.me?.id == owner) done(it)
+        }
+    }
+
+    fun primary(
+        entry: LibraryEntry,
+        ageAck: Boolean = false,
+        adultAttest: Boolean = false,
+    ) {
         when (entry.state) {
             AppState.ACQUIRE -> {
                 if (state.me == null) {
@@ -389,7 +406,7 @@ class MainActivity : ComponentActivity() {
                     entry.detail.products.firstOrNull {
                         it.kind == "free" && "android" in it.platforms
                     } ?: return
-                task({ app.api.acquire(product.id) }) {
+                task({ app.api.acquire(product.id, ageAck, adultAttest) }) {
                     detail(entry.detail.slug)
                     refreshAccount()
                 }

@@ -79,7 +79,7 @@ class StoreApi(
                     if (token != null) header("Authorization", "Bearer $token")
                     header("X-Client", "android")
                     header("X-Store-Version-Code", BuildConfig.VERSION_CODE.toString())
-                    if (method != null) method(method, body?.toRequestBody(media))
+                    if (method != null) this.method(method, body?.toRequestBody(media))
                     else if (body != null) post(body.toRequestBody(media))
                 }.build()
             var wait: Long? = null
@@ -193,7 +193,11 @@ class StoreApi(
             item.builds.any { it.platform == "android" && it.status != "none" }
         }
 
-    fun acquire(id: String): Acquisition = post("/v1/acquire", AcquireRequest(id))
+    fun acquire(
+        id: String,
+        ageAck: Boolean = false,
+        adultAttest: Boolean = false,
+    ): Acquisition = post("/v1/acquire", AcquireRequest(id, ageAck, adultAttest))
 
     fun ticket(
         id: String,

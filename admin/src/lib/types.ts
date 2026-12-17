@@ -197,7 +197,9 @@ export interface ServerStatus {
   cert_expires_at: Time | null;
 }
 
+export type DevRegistration = 'none' | 'in_review' | 'registered';
 export interface AdminApp {
+  dev_registration?: DevRegistration;
   is_store?: boolean; // ストア自身。管理APIでのみ表示する読み取り専用値
   id: UUID;
   slug: string;
@@ -248,7 +250,15 @@ export interface ImportJob {
   finished_at: Time | null;
 }
 
+export interface PlayProtectWarning {
+  type: string;
+  target_sdk?: number;
+  recommended?: number;
+  permissions?: string[];
+}
 export interface AdminRelease {
+  target_sdk?: number | null;
+  play_protect_warnings?: PlayProtectWarning[];
   id: UUID;
   app_id: UUID;
   platform: Platform;

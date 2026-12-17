@@ -29,6 +29,9 @@ data class Featured(val featured: List<AppSummary>, val new_arrivals: List<AppSu
 data class Genre(val id: String, val name: String)
 
 @Serializable
+data class OperatorSignature(val statement: String, val signature: String, val key_id: String)
+
+@Serializable
 data class BuildFile(
     val release_file_id: String,
     val arch: String,
@@ -36,6 +39,8 @@ data class BuildFile(
     val sha256: String,
     val version_code: Long? = null,
     val signer_sha256: String? = null,
+    val signoff: OperatorSignature? = null,
+    val app_slug: String? = null,
 )
 
 @Serializable
@@ -48,6 +53,8 @@ data class Build(
     val permissions: List<String> = emptyList(),
     val updated_at: String? = null,
     val channel: String? = null,
+    val signoff: OperatorSignature? = null,
+    val min_supported_version_code: Long? = null,
 )
 
 @Serializable
@@ -159,6 +166,9 @@ data class StoreBuild(
     val sha256: String,
     val signer_sha256: String,
     val min_os: String? = null,
+    val signoff: OperatorSignature? = null,
+    val min_supported_version_code: Long? = null,
+    val app_slug: String? = null,
 ) {
     fun file() =
         BuildFile(
@@ -168,6 +178,8 @@ data class StoreBuild(
             sha256,
             version_code,
             signer_sha256,
+            signoff,
+            app_slug,
         )
 }
 

@@ -1,6 +1,5 @@
 package com.arunhistory.store
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
@@ -9,7 +8,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +64,7 @@ private fun PurchasePanel(
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var needsAttest by remember { mutableStateOf(false) }
+    var needsApproval by remember { mutableStateOf(false) }
     var attempt by remember { mutableStateOf(UUID.randomUUID().toString()) }
     var order by remember { mutableStateOf<PurchaseOrder?>(null) }
     val methods = (settings.methods + if (product.allow_bank_transfer) {
@@ -103,6 +102,11 @@ private fun PurchasePanel(
                         needsAttest = true
                         confirmation = null
                     }
+                    "approval_required" -> {
+                        needsApproval = true
+                        confirmation = null
+                        message = "家族の許可が必要です。"
+                    }
                     else -> message = e.message ?: "購入条件を確認してください"
                 }
             } catch (_: Exception) {
@@ -118,6 +122,7 @@ private fun PurchasePanel(
         if (activity.state.me?.id == me.id) {
             confirmation = PurchaseConfirmationState(reply.price_jpy)
             needsAttest = false
+            needsApproval = false
         }
     }
 
@@ -151,6 +156,17 @@ private fun PurchasePanel(
                 needsAttest = false
             }
         }) { Text("同意する") }
+    }
+    if (needsApproval) {
+        Button(enabled = !busy, onClick = {
+            launch {
+                // 許可が必要な場合、既存の注文APIは注文を作らず依頼だけ登録する。
+                // 購入確認券を送らないため、途中で許可されても課金は起きない。
+                withContext(Dispatchers.IO) {
+                    api.create(PurchaseOrderRequest(product.id, "", attempt, ageAck))
+                }
+            }
+        }) { Text("家族に許可を依頼する") }
     }
     if (confirmation == null && !needsAttest) {
         Button(
@@ -203,7 +219,7 @@ private fun PurchasePanel(
                 launch {
                     val result = withContext(Dispatchers.IO) {
                         val token = api.confirm(input)
-                        check(activity.state.me?.id == me.id)
+                        kotlin.check(activity.state.me?.id == me.id)
                         api.create(PurchaseOrderRequest(product.id, token.purchase_token, attempt, ageAck))
                     }
                     if (activity.state.me?.id == me.id) {

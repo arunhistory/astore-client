@@ -177,6 +177,7 @@ fun StoreScreen(activity: MainActivity) {
                     Screen.RESET -> ResetScreen(activity)
                     Screen.NEW_PASSWORD -> NewPasswordScreen(activity)
                     Screen.PROFILE -> ProfileScreen(activity)
+                    Screen.ORDERS -> OrderHistoryScreen(activity)
                     Screen.SETTINGS -> SettingsScreen(activity)
                     Screen.PERMISSION -> PermissionScreen(activity)
                     Screen.LEGAL -> LegalScreen(activity)

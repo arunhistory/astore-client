@@ -78,7 +78,10 @@ fun SettingsScreen(activity: MainActivity) {
     Text("ストアアプリ ${BuildConfig.VERSION_NAME}")
     Text("All Rights Reserved")
     TextButton(onClick = { activity.openLegal("license") }) { Text("ライセンス表示") }
-    if (state.me != null) Button(onClick = activity::logout) { Text("ログアウト") }
+    if (state.me != null) {
+        TextButton(onClick = { state.screen = Screen.ORDERS }) { Text("購入履歴") }
+        Button(onClick = activity::logout) { Text("ログアウト") }
+    }
 }
 
 @Composable

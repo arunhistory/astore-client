@@ -20,6 +20,8 @@ enum class Screen {
     RESET,
     NEW_PASSWORD,
     PROFILE,
+    INBOX,
+    DEVICES,
 }
 
 class StoreUiState {

@@ -63,6 +63,7 @@ class StoreApi(
         authenticated: Boolean = true,
         allowAnySuccess: Boolean = false,
         retryTransient: Boolean = true,
+        method: String? = null,
     ): String {
         var retry = 0
         val initial = if (authenticated) session.snapshot() else SessionSnapshot(null, null)
@@ -76,7 +77,10 @@ class StoreApi(
             val req =
                 Request.Builder().url(url(path, query)).apply {
                     if (token != null) header("Authorization", "Bearer $token")
-                    if (body != null) post(body.toRequestBody(media))
+                    header("X-Client", "android")
+                    header("X-Store-Version-Code", BuildConfig.VERSION_CODE.toString())
+                    if (method != null) method(method, body?.toRequestBody(media))
+                    else if (body != null) post(body.toRequestBody(media))
                 }.build()
             var wait: Long? = null
             var rotated = false
@@ -200,6 +204,18 @@ class StoreApi(
         } else {
             post("/v1/downloads", DownloadRequest(id))
         }
+
+    fun completeDownload(ticketId: String) {
+        call("/v1/downloads/complete", body = json.encodeToString(CompleteDownload(ticketId)))
+    }
+
+    fun preregistration(slug: String, input: PreregistrationChoice?) {
+        require(slug.matches(Regex("[a-z0-9-]+")))
+        call("/v1/preregistrations/$slug", body = input?.let { json.encodeToString(it) },
+            method = if (input == null) "DELETE" else "PUT")
+    }
+
+    fun preregistrations(): Items<PreregistrationItem> = get("/v1/preregistrations")
 
     fun downloadUrl(value: String): HttpUrl {
         val url = origin.resolve(value) ?: error("券のURLが不正です")

@@ -366,6 +366,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    fun loadPreregistration(slug: String, done: (String?) -> Unit) {
+        task({ app.api.preregistrations().items.firstOrNull { it.app.slug == slug }?.android_action }, done)
+    }
+
+    fun savePreregistration(slug: String, choice: PreregistrationChoice?, done: () -> Unit) {
+        if (state.me == null) {
+            requireLogin()
+            return
+        }
+        task({ app.api.preregistration(slug, choice) }) { done() }
+    }
+
     fun primary(entry: LibraryEntry) {
         when (entry.state) {
             AppState.ACQUIRE -> {

@@ -251,7 +251,9 @@ fun DetailScreen(
         Text(build?.version_name ?: "—")
     }
     Text("Android")
-    Button(
+    if (app.status == "coming_soon") {
+        PreregistrationActions(activity, app)
+    } else Button(
         onClick = { activity.primary(entry) },
         enabled = entry.state !in listOf(AppState.HALTED, AppState.OTHER_SOURCE),
         modifier = Modifier.fillMaxWidth(),
@@ -263,6 +265,8 @@ fun DetailScreen(
     }
     Text("このアプリについて", style = MaterialTheme.typography.titleMedium)
     SafeMarkdown(app.description_md, activity::openPath)
+    Text("データセーフティ", style = MaterialTheme.typography.titleMedium)
+    if (app.data_safety == null) Text("準備中")
     Text("新機能", style = MaterialTheme.typography.titleMedium)
     app.changelog.filter { it.platform == "android" }.forEach {
         Text(it.version_name)

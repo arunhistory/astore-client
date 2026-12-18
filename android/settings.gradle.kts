@@ -13,3 +13,5 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "astore-android"
+
+includeBuild("../shared")

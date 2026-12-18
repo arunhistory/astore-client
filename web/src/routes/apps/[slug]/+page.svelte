@@ -5,25 +5,27 @@
   import ScreenshotStrip from '$lib/ui/ScreenshotStrip.svelte';
   import StatusPill from '$lib/ui/StatusPill.svelte';
   import Icon from '$lib/ui/Icon.svelte';
-  import { ageLabel, sizeLabel, osLabel, dateLabel, priceLabel } from '$lib/format';
-  import { goto } from '$app/navigation';
+  import { ageLabel, sizeLabel, osLabel, dateLabel } from '$lib/format';
+  import { openProduct } from '$lib/platform';
+  import { displayConfig } from '$lib/driven';
+  import Launcher from '$lib/ui/Launcher.svelte';
+  import ProductLists from '$lib/ui/ProductLists.svelte';
+  import Reviews from '$lib/ui/Reviews.svelte';
   import { downloadFile, minOS } from '$lib/build';
   import { detectOS } from '$lib/model';
-  import { ApiError, json } from '$lib/api';
   import { me, request, errorMessage } from '$lib/session';
   import Markdown from '$lib/Markdown.svelte';
-  import Download from '$lib/Download.svelte';
   import StoreQR from '$lib/ui/StoreQR.svelte';
-  import type { AppDetail, Build, ChangelogEntry, Page, Product } from '$lib/types';
+  import type { AppDetail, ChangelogEntry, Page } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
-  let detailOverride: { source: AppDetail; value: AppDetail } | null = null;
   let historyOverride: {
     source: AppDetail;
     items: ChangelogEntry[];
     cursor: string | null;
   } | null = null;
-  $: app = detailOverride?.source === data.app ? detailOverride.value : data.app;
+  $: app = data.app;
+  $: links = openProduct(app.slug);
   $: history = historyOverride?.source === data.app ? historyOverride.items : app.changelog;
   $: cursor = historyOverride?.source === data.app ? historyOverride.cursor : undefined;
   $: genreName = data.genres.find((genre) => genre.id === app.genre)?.name ?? '不明なジャンル';
@@ -36,35 +38,8 @@
     );
   $: primary = builds.find((build) => downloadFile(build)) ?? builds[0];
   let loadingHistory = false;
-  let busy = false;
   let error = '';
   const preferred = detectOS(navigator.userAgent);
-  async function reload(platform: Build['platform']) {
-    const source = data.app;
-    const value = await request<AppDetail>('/v1/apps/' + app.slug);
-    if (source !== data.app) return undefined;
-    detailOverride = { source, value };
-    return value.builds.find((b) => b.platform === platform);
-  }
-  async function acquire(product: Product) {
-    if (!$me) {
-      await goto('/login?return_to=' + encodeURIComponent('/apps/' + app.slug));
-      return;
-    }
-    if (busy) return;
-    busy = true;
-    error = '';
-    try {
-      await request('/v1/acquire', json('POST', { product_id: product.id }));
-      await reload(product.platforms[0]);
-    } catch (e) {
-      if (e instanceof ApiError && e.detail.code === 'profile_required') {
-        await goto('/account/profile?return_to=' + encodeURIComponent('/apps/' + app.slug));
-      } else error = errorMessage(e);
-    } finally {
-      busy = false;
-    }
-  }
   async function more() {
     if (loadingHistory) return;
     loadingHistory = true;
@@ -123,42 +98,41 @@
   {#if preferred !== 'unknown' && !app.builds.some((b) => b.platform === preferred && downloadFile(b))}
     <p>この端末（{osLabel(preferred)}）向けの版はありません</p>
   {/if}
-  <div class="download-actions">
-    {#each app.products as product (product.id)}
-      {#if (!$me || !product.owned) && builds.some((build) => build.platform === 'windows' && product.platforms.includes(build.platform) && downloadFile(build))}
-        <div>
-          {#if app.products.length > 1}<p>{product.name}</p>{/if}
-          {#if !$me || product.kind === 'free'}
-            <button class="button primary lg" disabled={busy} on:click={() => acquire(product)}>
-              入手する
-            </button>
-          {:else}
-            <button disabled>{priceLabel(product.price_jpy)} で購入（後日対応）</button>
-          {/if}
-        </div>
+  {#if app.status === 'coming_soon'}
+    <p>発売予定：{app.release_date_text ?? '未定'}</p>
+    {#if app.preregistration_band}<p>{app.preregistration_band}人以上が事前登録</p>{/if}
+  {/if}
+  {#if links}
+    <div class="download-actions">
+      {#if builds.some((b) => b.platform === 'android') || app.platforms?.includes('android')}
+        <a class="button primary" href={links.android}>Android アプリで開く</a>
       {/if}
-    {/each}
-    {#each builds as build (build.platform)}
-      {#if build.status === 'halted'}
-        <div>
-          <OsBadge platform={build.platform} />
-          <button disabled> 現在配信を停止しています </button>
-        </div>
-      {:else if build.platform === 'windows' && downloadFile(build) && $me && app.products.some((product) => product.owned && product.platforms.includes(build.platform))}
-        <div>
-          <OsBadge platform={build.platform} />
-          <Download
-            {build}
-            secondary={build.platform !== primary?.platform}
-            reload={() => reload(build.platform)}
-          />
-        </div>
+      {#if builds.some((b) => b.platform === 'windows') || app.platforms?.includes('windows')}
+        <a class="button outline" href={links.windows} rel="external">ランチャーで開く</a>
+        <Launcher />
       {/if}
-    {/each}
-  </div>
+    </div>
+    {#key [$me?.id ?? '', app.slug, app.status].join(':')}
+      {#if app.status !== 'draft'}
+        <ProductLists slug={app.slug} upcoming={app.status === 'coming_soon'} />
+      {/if}
+      {#if app.status === 'published' && $displayConfig.reviews?.enabled !== false}
+        <Reviews slug={app.slug} />
+      {/if}
+    {/key}
+  {/if}
   <ScreenshotStrip media={app.media} name={app.name} />
   <h2>このアプリについて</h2>
   <Markdown body={app.description_md} />
+  <h2>データセーフティ</h2>
+  {#if app.data_safety}
+    <p>収集する情報：{app.data_safety.collects.map((x) => ({
+      none: 'なし', account_token: 'アカウントトークン', crash_reports: 'クラッシュレポート',
+      game_services: 'ゲームサービス', other: 'その他'
+    }[x])).join('、')}</p>
+    {#if app.data_safety.collects_other}<p>{app.data_safety.collects_other}</p>{/if}
+    <p>通信：{app.data_safety.network ? 'あり' : 'なし'}／広告：{app.data_safety.ads ? 'あり' : 'なし'}</p>
+  {:else}<p>準備中</p>{/if}
   <h2>新機能</h2>
   {#each history as entry (entry.platform + ':' + entry.version_name)}
     <article>
@@ -194,7 +168,9 @@
           <p>SHA-256: <code>{downloadFile(build)?.sha256 ?? '—'}</code></p>
         </details>
         {#if build.platform === 'android' && build.status !== 'halted' && downloadFile(build)}
-          <StoreQR compact />
+          {#if links}
+            {#key links.android}<StoreQR compact path={links.android} />{/key}
+          {/if}
         {/if}
       </div>
     {/each}

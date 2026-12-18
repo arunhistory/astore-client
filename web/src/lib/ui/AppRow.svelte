@@ -20,6 +20,6 @@
     >
   </a>
   <a class="button outline sm" href={'/apps/' + app.slug}>
-    {owned ? 'ダウンロード' : '入手'}
+    {owned ? '入手済み・詳細を見る' : '詳細を見る'}
   </a>
 </article>

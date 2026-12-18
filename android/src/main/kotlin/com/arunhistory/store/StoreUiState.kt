@@ -20,9 +20,12 @@ enum class Screen {
     RESET,
     NEW_PASSWORD,
     PROFILE,
+    INBOX,
+    DEVICES,
 }
 
 class StoreUiState {
+    var playProtectGuide by mutableStateOf(false)
     var screen by mutableStateOf(Screen.HOME)
     var config by mutableStateOf<Config?>(null)
     var drivenHome by mutableStateOf<DrivenHome?>(null)

@@ -22,6 +22,7 @@ class StoreApplication : Application() {
     val nativeAuth by lazy { NativeAuthApi(api, vault) }
     val driven by lazy { DrivenCache(this, api) }
     val legal by lazy { LegalStore(this, api) }
+    val releaseTrust by lazy { ReleaseTrust(this, api) }
 
     override fun onCreate() {
         super.onCreate()
@@ -39,18 +40,22 @@ class StoreApplication : Application() {
             },
         )
         SelfUpdates.periodic(this)
+        InboxJobs.periodic(this)
         val constraints =
             Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.UNMETERED)
                 .setRequiresCharging(true)
+                .setRequiresDeviceIdle(true)
+                .setRequiresBatteryNotLow(true)
                 .build()
         val work =
             PeriodicWorkRequestBuilder<UpdateWorker>(12, TimeUnit.HOURS)
                 .setConstraints(constraints)
                 .build()
+        WorkManager.getInstance(this).cancelUniqueWork("store-updates")
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "store-updates",
-            ExistingPeriodicWorkPolicy.KEEP,
+            "penace-auto-update",
+            ExistingPeriodicWorkPolicy.UPDATE,
             work,
         )
     }
@@ -86,7 +91,7 @@ fun enqueueUpdate(
     if (entry.state == AppState.UPDATE || entry.state == AppState.INSTALL) {
         DownloadJobs.enqueue(
             context,
-            file,
+            file.copy(signoff = entry.build?.signoff, app_slug = entry.detail.slug),
             pkg,
             name = entry.detail.name,
             automatic = automatic,
@@ -99,9 +104,12 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         withContext(Dispatchers.IO) {
             val app = applicationContext as StoreApplication
             try {
+                app.releaseTrust.refresh(0)
                 if (app.packageManager.canRequestPackageInstalls()) {
                     if (app.vault.token() != null && app.vault.setting("auto_update", true)) {
-                        loadLibrary(app, app.api).filter { it.state == AppState.UPDATE }.forEach {
+                        loadLibrary(app, app.api).filter { it.state == AppState.UPDATE }
+                            .sortedBy { it.build?.files?.firstOrNull()?.size_bytes ?: Long.MAX_VALUE }
+                            .take(5).forEach {
                             enqueueUpdate(app, it, automatic = true)
                         }
                     }

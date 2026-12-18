@@ -251,11 +251,11 @@ fun DetailScreen(
         Text(build?.version_name ?: "—")
     }
     Text("Android")
-    Button(
-        onClick = { activity.primary(entry) },
-        enabled = entry.state !in listOf(AppState.HALTED, AppState.OTHER_SOURCE),
-        modifier = Modifier.fillMaxWidth(),
-    ) { Text(stateText(entry.state)) }
+    if (app.status == "coming_soon") {
+        PreregistrationActions(activity, app)
+    } else {
+        AcquireAction(activity, entry)
+    }
     Row(Modifier.horizontalScroll(rememberScrollState())) {
         app.media.filter { it.kind == "screenshot" && it.platform != "windows" }.forEach {
             AsyncImage(imageUrl(it.url), "スクリーンショット", Modifier.width(150.dp).height(267.dp))
@@ -263,6 +263,8 @@ fun DetailScreen(
     }
     Text("このアプリについて", style = MaterialTheme.typography.titleMedium)
     SafeMarkdown(app.description_md, activity::openPath)
+    Text("データセーフティ", style = MaterialTheme.typography.titleMedium)
+    DataSafetyInfo(app.data_safety)
     Text("新機能", style = MaterialTheme.typography.titleMedium)
     app.changelog.filter { it.platform == "android" }.forEach {
         Text(it.version_name)

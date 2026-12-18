@@ -1,0 +1,9 @@
+{
+  "test_only": true,
+  "keys": [
+    {
+      "key_id": "243f8afd5b18d987",
+      "spki_b64url": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEuTypRagI7uhz0W_jZCk1t2s6BH3VjfXaB8iVckhLJ1DWsmJEA-BhuHGqQb6R_zPWWUYMSO-qejhwQYoe2_ptaQ"
+    }
+  ]
+}

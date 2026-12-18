@@ -2,6 +2,7 @@
   export let name: string;
   export let size = 24;
   const paths: Record<string, string> = {
+    apps: 'M4 20V10H8V20Z M10 20V4H14V20Z M16 20V13H20V20Z',
     home: 'M3 10 12 3l9 7v10h-7v-6h-4v6H3Z',
     search: 'M21 21l-6-6 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z',
     library: 'M4 4h4v16H4z M10 4h4v16h-4z M16 5l4-1 4 15-4 1z',

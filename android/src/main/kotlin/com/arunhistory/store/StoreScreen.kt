@@ -21,6 +21,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -38,6 +39,17 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun StoreScreen(activity: MainActivity) {
     val state = activity.state
+    if (state.playProtectGuide) {
+        ModalBottomSheet(onDismissRequest = { state.playProtectGuide = false }) {
+            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(PlayProtectGuide.MESSAGE)
+                Button(onClick = { activity.acknowledgePlayProtectGuide(false) }) { Text("わかった") }
+                TextButton(onClick = { activity.acknowledgePlayProtectGuide(true) }) {
+                    Text("次から表示しない")
+                }
+            }
+        }
+    }
     val access = DrivenPolicy.access(state.drivenConfig, BuildConfig.VERSION_CODE.toLong())
     val main = listOf(Screen.HOME, Screen.SEARCH, Screen.LIBRARY, Screen.SETTINGS)
     val labels = listOf("ホーム", "さがす", "ライブラリ", "設定")
@@ -53,6 +65,9 @@ fun StoreScreen(activity: MainActivity) {
             }
         }
         return
+    }
+    if (access != AccessMode.MAINTENANCE) {
+        state.me?.let { key(it.id) { PendingPreferences(activity, it) } }
     }
     BackHandler(state.screen !in main) { activity.back() }
     Scaffold(
@@ -74,7 +89,7 @@ fun StoreScreen(activity: MainActivity) {
                             TextButton(onClick = activity::back) { Text("戻る") }
                         }
                         if (access != AccessMode.MAINTENANCE) {
-                            TextButton(onClick = { activity.openWeb("/notices") }) { Text("お知らせ") }
+                            TextButton(onClick = { state.screen = Screen.INBOX }) { Text("お知らせ") }
                         }
                         if (state.me == null && access != AccessMode.MAINTENANCE) {
                             TextButton(onClick = { state.screen = Screen.LOGIN }) { Text("ログイン") }
@@ -169,6 +184,8 @@ fun StoreScreen(activity: MainActivity) {
                     Screen.PERMISSION -> PermissionScreen(activity)
                     Screen.LEGAL -> LegalScreen(activity)
                     Screen.CONSENT -> ConsentScreen(activity)
+                    Screen.INBOX -> InboxScreen(activity)
+                    Screen.DEVICES -> DeviceListScreen(activity)
                 }
             }
         }

@@ -2,6 +2,7 @@ package com.arunhistory.store
 
 import android.Manifest
 import android.content.Intent
+import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -31,6 +32,12 @@ class MainActivity : ComponentActivity() {
     private var askedUpdateNotification = false
     private var drivenReady = false
     private var drivenFetching = false
+    private val guideListener =
+        SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == PlayProtectGuide.PENDING || key == PlayProtectGuide.SEEN) {
+                refreshPlayProtectGuide()
+            }
+        }
     private var legalPrefetched = false
     private val legalFlow by lazy { LegalFlow(this, app.legal, app.api) }
     private val consentJobs by lazy { ConsentJobsObserver(this, ::requestConsent, ::requestProfile, ::requestEmail) }
@@ -71,7 +78,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        InboxJobs.now(this)
         StoreApplication.inForeground = true
+        DownloadJobs.prefs(this).registerOnSharedPreferenceChangeListener(guideListener)
+        refreshPlayProtectGuide()
         task({
             app.vault.deviceKey()
             app.nativeAuth.refreshIfDue()
@@ -89,7 +99,32 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        DownloadJobs.prefs(this).unregisterOnSharedPreferenceChangeListener(guideListener)
         super.onPause()
+    }
+
+    private fun refreshPlayProtectGuide() {
+        val prefs = DownloadJobs.prefs(this)
+        state.playProtectGuide =
+            PlayProtectGuide.shouldShow(
+                prefs.getLong(PlayProtectGuide.PENDING, 0L) != 0L,
+                prefs.getString(PlayProtectGuide.SEEN, null),
+            )
+    }
+
+    fun acknowledgePlayProtectGuide(suppress: Boolean) {
+        val prefs = DownloadJobs.prefs(this)
+        val saved =
+            prefs.edit()
+                .putString(PlayProtectGuide.SEEN, PlayProtectGuide.afterAcknowledgement(suppress))
+                .remove(PlayProtectGuide.PENDING)
+                .commit()
+        if (saved) {
+            state.playProtectGuide = false
+            getSystemService(android.app.NotificationManager::class.java).cancel(203)
+        } else {
+            state.error = "確認を保存できませんでした。もう一度お試しください。"
+        }
     }
 
     fun <T> task(
@@ -332,7 +367,36 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    fun primary(entry: LibraryEntry) {
+    fun loadPreregistration(slug: String, done: (String?) -> Unit) {
+        val owner = state.me?.id ?: return
+        task({ app.api.preregistrations().items.firstOrNull { it.app.slug == slug }?.android_action }) {
+            if (state.me?.id == owner) done(it)
+        }
+    }
+
+    fun savePreregistration(slug: String, choice: PreregistrationChoice?, done: () -> Unit) {
+        if (state.me == null) {
+            requireLogin()
+            return
+        }
+        val owner = state.me?.id ?: return
+        task({ app.api.preregistration(slug, choice) }) {
+            if (state.me?.id == owner) done()
+        }
+    }
+
+    fun loadPreregistrations(done: (List<PreregistrationItem>) -> Unit) {
+        val owner = state.me?.id ?: return
+        task({ app.api.preregistrations().items }) {
+            if (state.me?.id == owner) done(it)
+        }
+    }
+
+    fun primary(
+        entry: LibraryEntry,
+        ageAck: Boolean = false,
+        adultAttest: Boolean = false,
+    ) {
         when (entry.state) {
             AppState.ACQUIRE -> {
                 if (state.me == null) {
@@ -343,7 +407,7 @@ class MainActivity : ComponentActivity() {
                     entry.detail.products.firstOrNull {
                         it.kind == "free" && "android" in it.platforms
                     } ?: return
-                task({ app.api.acquire(product.id) }) {
+                task({ app.api.acquire(product.id, ageAck, adultAttest) }) {
                     detail(entry.detail.slug)
                     refreshAccount()
                 }

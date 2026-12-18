@@ -5,7 +5,7 @@
   import Chip from './ui/Chip.svelte';
   import ChipRow from './ui/ChipRow.svelte';
   import { osLabel, timeLabel, sizeLabel } from './format';
-  import { label } from './labels';
+  import { label, playProtectWarningLabel } from './labels';
   import { actionNames, releaseActions, rolloutLabel } from './model';
   import type { AdminRelease, ReleaseAction, Platform, RollbackCandidate } from './types';
   export let releases: AdminRelease[] = [];
@@ -81,6 +81,10 @@
       </p>
     {/if}
     <h3>検査結果</h3>
+    {#if selected.target_sdk != null}<p>対象 Android API：{selected.target_sdk}</p>{/if}
+    {#each selected.play_protect_warnings ?? [] as warning}
+      <p role="status">{playProtectWarningLabel(warning)}</p>
+    {/each}
     {#each selected.files as file (file.id)}
       <p class="release-files">
         {file.filename} / {sizeLabel(file.size_bytes)} / {label(file.status)}
@@ -119,6 +123,9 @@
       <li>
         {release.version_name} · {osLabel(release.platform)}
         <StatusPill status={release.state} />
+        {#each release.play_protect_warnings ?? [] as warning}
+          <p>{playProtectWarningLabel(warning)}</p>
+        {/each}
       </li>
     {/each}
   </ul>

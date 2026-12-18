@@ -4,13 +4,14 @@
   import QRCode from 'qrcode';
 
   export let compact = false;
+  export let path = '/get-app';
   $: size = compact ? 96 : 160;
 
   let image = '';
   let error = false;
   onMount(async () => {
     try {
-      image = await QRCode.toDataURL(new URL('/get-app', location.origin).href, {
+      image = await QRCode.toDataURL(new URL(path, location.origin).href, {
         width: size,
         margin: 4,
         errorCorrectionLevel: 'M',
@@ -32,5 +33,5 @@
       height={size}
     />{/if}
   {#if error}<p>QRコードを表示できませんでした。</p>{/if}
-  <p><a href="/get-app">{compact ? '入手方法' : 'Android アプリの入手方法'}</a></p>
+  <p><a href={path}>{compact ? '入手方法' : 'Android アプリの入手方法'}</a></p>
 </div>

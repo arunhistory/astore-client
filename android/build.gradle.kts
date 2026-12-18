@@ -12,8 +12,8 @@ android {
         applicationId = "com.arunhistory.store"
         minSdk = 26
         targetSdk = 35
-        versionName = providers.gradleProperty("versionName").orElse("1.0.0").get()
-        versionCode = providers.gradleProperty("versionCode").orElse("1").get().toInt()
+        versionName = providers.gradleProperty("versionName").orElse("1.2.0").get()
+        versionCode = providers.gradleProperty("versionCode").orElse("10200").get().toInt()
     }
     buildFeatures {
         compose = true
@@ -43,6 +43,7 @@ android {
     }
 }
 dependencies {
+    implementation("com.arunhistory.penace:shared:1.0.0")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
@@ -54,6 +55,7 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.google.zxing:core:3.5.3")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("io.coil-kt:coil-compose:2.7.0")
     testImplementation("junit:junit:4.13.2")
@@ -62,4 +64,16 @@ dependencies {
 
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     systemProperty("astore.android.source", projectDir.resolve("src/main").canonicalPath)
+}
+
+val verifyProductionSignoffKeys by tasks.registering {
+    inputs.file("src/main/assets/penace/signoff-keys.json")
+    doLast {
+        val value = groovy.json.JsonSlurper().parse(file("src/main/assets/penace/signoff-keys.json")) as Map<*, *>
+        check(value["test_only"] == false) { "本番の運営者公開鍵が必要です" }
+        check((value["keys"] as? List<*>)?.isNotEmpty() == true)
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(verifyProductionSignoffKeys)
 }

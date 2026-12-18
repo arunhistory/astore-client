@@ -26,7 +26,8 @@ export interface ProfileInput {
 }
 export interface ChallengeReply {
   challenge_id: string;
-  purpose: 'new_device' | 'sensitive';
+  purpose: 'new_device' | 'sensitive' | 'totp';
+  method?: 'email' | 'totp';
 }
 
 export interface Me {
@@ -130,7 +131,18 @@ export interface ChangelogEntry {
   released_at: Time;
 }
 
+export interface DataSafety {
+  collects: Array<'none' | 'account_token' | 'crash_reports' | 'game_services' | 'other'>;
+  collects_other: string;
+  network: boolean;
+  ads: boolean;
+  updated_at?: Time;
+}
+
 export interface AppDetail extends AppSummary {
+  data_safety?: DataSafety | null;
+  release_date_text?: string | null;
+  preregistration_band?: number;
   android_package: string | null;
   description_md: string; // Markdown。描画は許可タグのみ（見出し・段落・リスト・強調・リンク）
   media: Media[];
@@ -138,7 +150,7 @@ export interface AppDetail extends AppSummary {
   products: Product[];
   changelog: ChangelogEntry[]; // 最新 10 件
   help_url: string | null; // アプリ別ヘルプ（/help/{slug}）があれば
-  status: 'published' | 'draft'; // draft はテスターにのみ返る
+  status: 'published' | 'draft' | 'coming_soon'; // draft はテスターにのみ返る
 }
 
 export type NoticeKind = 'new' | 'update' | 'sale' | 'incident' | 'maintenance' | 'important';

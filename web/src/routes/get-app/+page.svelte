@@ -10,7 +10,11 @@
   import StoreQR from '$lib/ui/StoreQR.svelte';
   import type { DownloadTicket } from '$lib/types';
 
+  import { page } from '$app/stores';
+  import Launcher from '$lib/ui/Launcher.svelte';
+  import { openProduct } from '$lib/platform';
   const device = browserDevice(navigator.userAgent);
+  $: product = openProduct($page.url.searchParams.get('app') ?? '');
   let build: StoreAppBuild | null = null;
   let error = '';
   let busy = false;
@@ -66,12 +70,16 @@
     {#if loading}<p role="status">配信情報を確認中</p>{/if}
     {#if build}<p>バージョン {build.version_name} / {sizeLabel(build.size_bytes)}</p>{/if}
     {#if device === 'android'}
+      {#if product}
+        <a class="button primary" href={product.intent} rel="external">アプリで開く</a>
+      {/if}
       <button class="button primary lg" disabled={!build || busy} on:click={download}>
         {$publicConfig.store_name} アプリをダウンロード
       </button>
       {#if build}<p class="store-hash">SHA-256: <code>{build.sha256}</code></p>{/if}
     {:else}
       <StoreQR />
+      <Launcher />
     {/if}
     <h2>入れ方</h2>
     <ol>

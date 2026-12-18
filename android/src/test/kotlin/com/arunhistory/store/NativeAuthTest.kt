@@ -259,4 +259,105 @@ class NativeAuthTest {
         assertTrue(sources.none { it.readText().contains("/app-login") })
         assertFalse(root.resolve("AndroidManifest.xml").readText().contains("android:host=\"login\""))
     }
+
+    @Test
+    fun factorRequiredOnTrustedDeviceAndBackupSentSeparately() {
+        response(200, """{"challenge_id":"id","purpose":"totp"}""")
+        val result = auth.login("user@example.test", "fixture-password", "fixture")
+        assertEquals(Screen.CODE, AuthPolicy.loginScreen(result))
+        assertEquals("totp", (result as LoginOutcome.Challenge).value.purpose)
+        assertNull(vault.token())
+        server.takeRequest()
+        grant()
+        auth.verifyFactor("id", "01234567")
+        val check = server.takeRequest()
+        assertEquals("/v1/app/auth/login/totp", check.path)
+        val body = check.body.readUtf8()
+        assertTrue(body.contains("\"recovery_code\":\"01234567\""))
+        assertFalse(body.contains("\"code\":"))
+        assertTrue(body.contains(vault.deviceKey()))
+        assertEquals("new", vault.token())
+    }
+
+    @Test
+    fun secondFactorCannotReplaceResetEmailCode() {
+        grant()
+        auth.resetConfirm("id", "123456", "new-fixture-password", "fixture", "001234")
+        val body = server.takeRequest().body.readUtf8()
+        assertTrue(body.contains("\"code\":\"123456\""))
+        assertTrue(body.contains("\"totp_code\":\"001234\""))
+        assertFalse(body.contains("recovery_code"))
+        assertTrue(runCatching { auth.verifyFactor("id", "1234567") }.isFailure)
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun signupTransmitsExplicitFalse() {
+        grant(201)
+        auth.signup(
+            SignupRequest(
+                "user@example.test", "fixture-password", "A", "2000-01-01", "none", false,
+                listOf("terms", "privacy"), false, vault.deviceKey(), "fixture",
+                "fixture-question", "fixture-answer", false, false,
+            ),
+        )
+        val body = server.takeRequest().body.readUtf8()
+        assertTrue(body.contains("\"promo_inbox\":false"))
+        assertTrue(body.contains("\"crash_reports\":false"))
+        assertTrue(body.contains("\"secret_question\""))
+        assertTrue(body.contains("\"secret_answer\""))
+    }
+
+    @Test
+    fun firstPreferencesPatchIsExplicitAndSingle() {
+        val initial = NotificationSettings(false, false, false, false, false)
+        assertTrue(initial.needsChoice)
+        assertTrue(runCatching { initial.changes(null, false, false) }.isFailure)
+        val consented = initial.copy(promo_inbox_asked = true, crash_reports_asked = true)
+        assertFalse(consented.needsChoice)
+        assertTrue(consented.changes(false, false, false).isEmpty())
+        vault.saveToken("old", now)
+        response(204, "")
+        val account = AccountApi(api, requireNotNull(vault.identity()))
+        account.settings(initial.changes(false, true, false))
+        val patch = server.takeRequest()
+        assertEquals("PATCH", patch.method)
+        assertEquals("/v1/me/settings", patch.path)
+        assertEquals("""{"promo_inbox":false,"crash_reports":true}""", patch.body.readUtf8())
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun staleSessionCannotSaveOrVerify() {
+        vault.saveToken("old", now)
+        val account = AccountApi(api, requireNotNull(vault.identity()))
+        vault.saveToken("next", now)
+        assertTrue(runCatching { account.disable("123456") }.isFailure)
+        assertTrue(runCatching { account.saveAddress(null) }.isFailure)
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun mistakenCurrentPasswordDoesNotEndSession() {
+        vault.saveToken("old", now)
+        response(401, """{"error":{"code":"invalid_credentials","message":"retry"}}""")
+        val account = AccountApi(api, requireNotNull(vault.identity()))
+        assertTrue(runCatching { account.start("wrong") }.isFailure)
+        assertEquals("old", vault.token())
+    }
+
+    @Test
+    fun enrollmentChecksUriBeforeAcceptingTenCodes() {
+        vault.saveToken("old", now)
+        val account = AccountApi(api, requireNotNull(vault.identity()))
+        val secret = "A".repeat(32)
+        val uri = "otpauth://totp/PenACE.oc:test?secret=$secret&issuer=PenACE.oc&digits=6&period=30&algorithm=SHA1"
+        response(200, """{"secret_b32":"$secret","otpauth_uri":"$uri"}""")
+        account.setup()
+        val codes = (0..9).joinToString(",") { "\"0000-000$it\"" }
+        response(200, """{"recovery_codes":[$codes]}""")
+        assertEquals(10, account.issue("123456", false).size)
+        assertEquals("/v1/me/2fa/setup", server.takeRequest().path)
+        assertEquals("/v1/me/2fa/enable", server.takeRequest().path)
+    }
 }

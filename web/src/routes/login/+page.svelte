@@ -7,10 +7,13 @@
   import { ApiError, json } from '$lib/api';
   import { safeReturn } from '$lib/model';
   import { request, me, errorMessage, notice } from '$lib/session';
-  import { validCode, challengeMessage, profilePath } from '$lib/profile';
+  import { challengeMessage } from '$lib/profile';
+  import { factorDigits } from '$lib/platform';
   import type { Me, ChallengeReply } from '$lib/types';
   let challenge = $page.url.searchParams.get('challenge_id') ?? '';
   let code = '';
+  let method: 'email' | 'totp' | undefined;
+  $: digits = factorDigits(code, method !== 'email');
   let email = '';
   let password = '';
   let busy = false;
@@ -21,21 +24,22 @@
     busy = true;
     error = '';
     try {
-      if (challenge && !validCode(code)) return;
+      if (challenge && !digits) return;
       const result = challenge
         ? await request<Me>(
             '/v1/auth/login/verify',
-            json('POST', { challenge_id: challenge, code }),
+            json('POST', { challenge_id: challenge, code: digits }),
           )
         : await request<Me | ChallengeReply>('/v1/auth/login', json('POST', { email, password }));
       if ('challenge_id' in result) {
         challenge = result.challenge_id;
+        method = result.purpose === 'totp' ? 'totp' : (result.method ?? 'email');
         code = '';
         return;
       }
       me.set(result);
       notice.set('');
-      await goto(profilePath(result, returnTo));
+      await goto(returnTo);
     } catch (e) {
       error = challengeMessage(e, errorMessage(e));
       if (e instanceof ApiError && e.status === 410) challenge = '';
@@ -68,12 +72,18 @@
   {/if}
   <form on:submit|preventDefault={submit}>
     {#if challenge}
-      <p>メールに届いた確認コードを入力してください。</p>
+      {#if method === 'email'}
+        <p>メールに届いた6桁の確認コードを入力してください。</p>
+      {:else if method === 'totp'}
+        <p>認証アプリの6桁か、予備コードの8桁を入力してください。</p>
+      {:else}
+        <p>メールまたは認証アプリの6桁、もしくは予備コードの8桁を入力してください。</p>
+      {/if}
       <label
         >確認コード<input
           inputmode="numeric"
           autocomplete="one-time-code"
-          maxlength="6"
+          maxlength={method === 'email' ? 6 : 9}
           bind:value={code}
           required
         /></label
@@ -82,7 +92,7 @@
       <label>メール<input type="email" bind:value={email} required /></label>
       <label>パスワード<input type="password" bind:value={password} required /></label>
     {/if}
-    <button type="submit" disabled={busy || (!!challenge && !validCode(code))}
+    <button type="submit" disabled={busy || (!!challenge && !digits)}
       >{challenge ? '確認する' : 'ログイン'}</button
     >
     {#if challenge}<button
@@ -96,7 +106,7 @@
   </form>
 
   <p>
-    {#if $publicConfig.signup_enabled}<a href="/signup">新規登録</a>{/if}
+    アカウントはアプリで作れます。<a href="/get-app">アプリを入手</a>
     {#if $publicConfig.mail_enabled}<a href="/reset">パスワード再設定</a>{/if}
   </p>
 </section>

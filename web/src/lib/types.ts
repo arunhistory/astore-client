@@ -26,7 +26,8 @@ export interface ProfileInput {
 }
 export interface ChallengeReply {
   challenge_id: string;
-  purpose: 'new_device' | 'sensitive';
+  purpose: 'new_device' | 'sensitive' | 'totp';
+  method?: 'email' | 'totp';
 }
 
 export interface Me {

@@ -32,6 +32,6 @@
   <h1>メールアドレス変更の確認</h1>
   {#if error}<p role="alert">{error}</p>{/if}
   {#if message}<p role="status">{message}</p>{/if}
-  <a href="/account">アカウント設定へ</a>
+  {#if message && !error}<p>確認が終わったらアプリに戻ってください。</p>{/if}
   <a href="/login">ログイン</a>
 </section>

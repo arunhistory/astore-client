@@ -64,9 +64,15 @@ class StoreApi(
         allowAnySuccess: Boolean = false,
         retryTransient: Boolean = true,
         method: String? = null,
+        expectedIdentity: String? = null,
     ): String {
         var retry = 0
         val initial = if (authenticated) session.snapshot() else SessionSnapshot(null, null)
+        if (expectedIdentity != null &&
+            (initial.identity != expectedIdentity || initial.token == null)
+        ) {
+            throw ApiException(401, "unauthenticated", "ログインし直してください")
+        }
         var token = initial.token
         val owner = initial.identity
         var rotatedRetry = false
@@ -106,7 +112,9 @@ class StoreApi(
                             ?: err?.retry_after ?: 5L
                     wait = StorePolicy.retryMillis(seconds, random())
                 } else {
-                    if (res.code == 401 && authenticated && err?.code != "token_rotated") {
+                    if (res.code == 401 && authenticated &&
+                        err?.code != "token_rotated" && err?.code != "invalid_credentials"
+                    ) {
                         session.invalidate(token)
                     }
                     throw ApiException(

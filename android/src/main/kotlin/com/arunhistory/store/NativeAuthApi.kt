@@ -58,6 +58,33 @@ object AuthPolicy {
 
     fun code(value: String): Boolean = value.matches(Regex("[0-9]{6}"))
 
+    fun factor(value: String): Boolean = code(value) || value.matches(Regex("[0-9]{8}"))
+
+    fun factorFields(
+        value: String,
+        reset: Boolean,
+    ): Map<String, String> {
+        if (reset && value.isEmpty()) return emptyMap()
+        require(factor(value))
+        val key =
+            when {
+                value.length == 8 -> "recovery_code"
+                reset -> "totp_code"
+                else -> "code"
+            }
+        return mapOf(key to value)
+    }
+
+    fun questionValid(
+        question: String,
+        answer: String,
+    ): Boolean {
+        val text = java.text.Normalizer.normalize(answer, java.text.Normalizer.Form.NFKC)
+        val normalized = text.filterNot { it.isWhitespace() }
+        return question.isNotBlank() && question.codePointCount(0, question.length) in 5..60 &&
+            normalized.codePointCount(0, normalized.length) in 4..60
+    }
+
     fun password(value: String): Boolean = value.codePointCount(0, value.length) in 10..128
 
     fun age(
@@ -115,7 +142,12 @@ object AuthPolicy {
 data class ProfileRequest(val birth_date: String, val gender: String, val guardian_consent: Boolean)
 
 @Serializable
-data class NativeChallenge(val challenge_id: String, val purpose: String = "", val email_hint: String? = null)
+data class NativeChallenge(
+    val challenge_id: String,
+    val purpose: String = "",
+    val email_hint: String? = null,
+    val method: String? = null,
+)
 
 @Serializable
 data class NativeGrant(val token: String, val expires_at: String)
@@ -135,6 +167,12 @@ data class SignupRequest(
     val marketing_email: Boolean,
     val device_key: String,
     val device_label: String,
+    val secret_question: String? = null,
+    val secret_answer: String? = null,
+    val promo_inbox: Boolean? = null,
+    val crash_reports: Boolean? = null,
+    val model: String? = null,
+    val os_version: String? = null,
 )
 
 sealed interface LoginOutcome {
@@ -175,6 +213,7 @@ class NativeAuthApi(
         email: String,
         password: String,
         label: String,
+        device: Map<String, String> = emptyMap(),
     ): LoginOutcome =
         loginResult(
             publicCall(
@@ -185,10 +224,23 @@ class NativeAuthApi(
                         "password" to password,
                         "device_key" to vault.deviceKey(),
                         "device_label" to label,
-                    ),
+                    ) + device.filterKeys { it == "model" || it == "os_version" },
                 ),
             ),
         )
+
+    fun verifyFactor(
+        id: String,
+        value: String,
+    ): Me {
+        val fields = mapOf("challenge_id" to id, "device_key" to vault.deviceKey())
+        return save(
+            publicCall(
+                "/v1/app/auth/login/totp",
+                payload(fields + AuthPolicy.factorFields(value, reset = false)),
+            ),
+        )
+    }
 
     fun verifyLogin(
         id: String,
@@ -238,6 +290,8 @@ class NativeAuthApi(
         code: String,
         password: String,
         label: String,
+        factor: String = "",
+        device: Map<String, String> = emptyMap(),
     ): Me {
         require(AuthPolicy.code(code) && AuthPolicy.password(password))
         return save(
@@ -250,7 +304,8 @@ class NativeAuthApi(
                         "new_password" to password,
                         "device_key" to vault.deviceKey(),
                         "device_label" to label,
-                    ),
+                    ) + AuthPolicy.factorFields(factor, reset = true) +
+                        device.filterKeys { it == "model" || it == "os_version" },
                 ),
             ),
         )

@@ -51,7 +51,7 @@ private fun PurchasePanel(
     close: () -> Unit,
 ) {
     val app = activity.application as StoreApplication
-    val api = remember(app) { PurchaseApi(app.api) }
+    val api = remember(app, me.id) { PurchaseApi(app.api) }
     val scope = rememberCoroutineScope()
     val decision = AgeConfirmationPolicy.decision(
         entry.detail.age_rating, me.birth_date, LocalDate.now(ZoneId.of("Asia/Tokyo")),
@@ -65,6 +65,9 @@ private fun PurchasePanel(
     var message by remember { mutableStateOf("") }
     var needsAttest by remember { mutableStateOf(false) }
     var needsApproval by remember { mutableStateOf(false) }
+    var approvalSent by remember { mutableStateOf(false) }
+    var setup by remember { mutableStateOf<AccountPage?>(null) }
+    var openSetup by remember { mutableStateOf(false) }
     var attempt by remember { mutableStateOf(UUID.randomUUID().toString()) }
     var order by remember { mutableStateOf<PurchaseOrder?>(null) }
     val methods = (settings.methods + if (product.allow_bank_transfer) {
@@ -90,13 +93,28 @@ private fun PurchasePanel(
         if (busy) return
         busy = true
         message = ""
-        scope.launch {
+        scope.launch attemptPurchase@{
             try {
                 action()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
+                if (activity.state.me?.id != me.id) return@attemptPurchase
                 when (e.code) {
+                    "two_factor_required", "secret_question_required", "billing_required" -> {
+                        setup =
+                            when (e.code) {
+                                "two_factor_required" -> AccountPage.ENABLE
+                                "secret_question_required" -> AccountPage.QUESTION
+                                else -> AccountPage.BILLING
+                            }
+                        needsAttest = false
+                        needsApproval = false
+                        confirmation = null
+                        credential = ""
+                        codeSent = false
+                        message = activity.getString(R.string.purchase_setup_needed)
+                    }
                     "price_changed" -> priceChanged(e.priceJpy)
                     "age_attest_required" -> {
                         needsAttest = true
@@ -120,6 +138,7 @@ private fun PurchasePanel(
     fun check() = launch {
         val reply = withContext(Dispatchers.IO) { api.precheck(product.id, ageAck) }
         if (activity.state.me?.id == me.id) {
+            setup = null
             confirmation = PurchaseConfirmationState(reply.price_jpy)
             needsAttest = false
             needsApproval = false
@@ -142,6 +161,19 @@ private fun PurchasePanel(
             Text("年齢区分（${entry.detail.age_rating}歳以上）を確認しました")
         }
     }
+    val destination = setup
+    if (destination != null) {
+        Button(enabled = !busy, onClick = { openSetup = true }) {
+            Text(activity.getString(destination.title))
+        }
+        if (openSetup) {
+            AccountDialog(activity, me, destination) {
+                openSetup = false
+                setup = null
+                message = activity.getString(R.string.purchase_recheck)
+            }
+        }
+    }
     if (needsAttest) {
         Text("登録した生年月日：${me.birth_date.orEmpty()}")
         Text("偽りがあった場合、アカウントを停止することがあります。")
@@ -157,13 +189,19 @@ private fun PurchasePanel(
             }
         }) { Text("同意する") }
     }
-    if (needsApproval) {
+    if (needsApproval && !approvalSent) {
         Button(enabled = !busy, onClick = {
             launch {
                 // 許可が必要な場合、既存の注文APIは注文を作らず依頼だけ登録する。
                 // 購入確認券を送らないため、途中で許可されても課金は起きない。
-                withContext(Dispatchers.IO) {
-                    api.create(PurchaseOrderRequest(product.id, "", attempt, ageAck))
+                try {
+                    withContext(Dispatchers.IO) {
+                        api.create(PurchaseOrderRequest(product.id, "", attempt, ageAck))
+                    }
+                } catch (e: ApiException) {
+                    if (e.status != 202 || e.code != "approval_required") throw e
+                    approvalSent = true
+                    message = activity.getString(R.string.purchase_requested)
                 }
             }
         }) { Text("家族に許可を依頼する") }

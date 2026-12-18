@@ -5,25 +5,27 @@
   import ScreenshotStrip from '$lib/ui/ScreenshotStrip.svelte';
   import StatusPill from '$lib/ui/StatusPill.svelte';
   import Icon from '$lib/ui/Icon.svelte';
-  import { ageLabel, sizeLabel, osLabel, dateLabel, priceLabel } from '$lib/format';
-  import { goto } from '$app/navigation';
+  import { ageLabel, sizeLabel, osLabel, dateLabel } from '$lib/format';
+  import { openProduct } from '$lib/platform';
+  import { displayConfig } from '$lib/driven';
+  import Launcher from '$lib/ui/Launcher.svelte';
+  import ProductLists from '$lib/ui/ProductLists.svelte';
+  import Reviews from '$lib/ui/Reviews.svelte';
   import { downloadFile, minOS } from '$lib/build';
   import { detectOS } from '$lib/model';
-  import { ApiError, json } from '$lib/api';
   import { me, request, errorMessage } from '$lib/session';
   import Markdown from '$lib/Markdown.svelte';
-  import Download from '$lib/Download.svelte';
   import StoreQR from '$lib/ui/StoreQR.svelte';
-  import type { AppDetail, Build, ChangelogEntry, Page, Product } from '$lib/types';
+  import type { AppDetail, ChangelogEntry, Page } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
-  let detailOverride: { source: AppDetail; value: AppDetail } | null = null;
   let historyOverride: {
     source: AppDetail;
     items: ChangelogEntry[];
     cursor: string | null;
   } | null = null;
-  $: app = detailOverride?.source === data.app ? detailOverride.value : data.app;
+  $: app = data.app;
+  $: links = openProduct(app.slug);
   $: history = historyOverride?.source === data.app ? historyOverride.items : app.changelog;
   $: cursor = historyOverride?.source === data.app ? historyOverride.cursor : undefined;
   $: genreName = data.genres.find((genre) => genre.id === app.genre)?.name ?? '不明なジャンル';
@@ -36,68 +38,8 @@
     );
   $: primary = builds.find((build) => downloadFile(build)) ?? builds[0];
   let loadingHistory = false;
-  let busy = false;
   let error = '';
   const preferred = detectOS(navigator.userAgent);
-  async function reload(platform: Build['platform']) {
-    const source = data.app;
-    const value = await request<AppDetail>('/v1/apps/' + app.slug);
-    if (source !== data.app) return undefined;
-    detailOverride = { source, value };
-    return value.builds.find((b) => b.platform === platform);
-  }
-  async function acquire(product: Product) {
-    if (!$me) {
-      await goto('/login?return_to=' + encodeURIComponent('/apps/' + app.slug));
-      return;
-    }
-    if (busy) return;
-    busy = true;
-    error = '';
-    try {
-      await request('/v1/acquire', json('POST', { product_id: product.id }));
-      await reload(product.platforms[0]);
-    } catch (e) {
-      if (e instanceof ApiError && e.detail.code === 'profile_required') {
-        await goto('/account/profile?return_to=' + encodeURIComponent('/apps/' + app.slug));
-      } else error = errorMessage(e);
-    } finally {
-      busy = false;
-    }
-  }
-  let preregistered = false;
-  let registrationKey = '';
-  $: if (app && registrationKey !== `${$me?.id ?? ''}:${app.slug}`) {
-    registrationKey = `${$me?.id ?? ''}:${app.slug}`;
-    preregistered = false;
-    if ($me && app.status === 'coming_soon') void loadRegistration(registrationKey, app.slug);
-  }
-  async function loadRegistration(key: string, slug: string) {
-    try {
-      const data = await request<{ items: Array<{ app: { slug: string } }> }>('/v1/preregistrations');
-      if (registrationKey === key) preregistered = data.items.some((item) => item.app.slug === slug);
-    } catch (e) {
-      if (registrationKey === key) error = errorMessage(e);
-    }
-  }
-  async function preregister() {
-    if (!$me) {
-      await goto('/login?return_to=' + encodeURIComponent('/apps/' + app.slug));
-      return;
-    }
-    if (busy) return;
-    busy = true;
-    error = '';
-    try {
-      await request('/v1/preregistrations/' + app.slug,
-        preregistered ? { method: 'DELETE' } : json('PUT', { android_action: 'notify' }));
-      preregistered = !preregistered;
-    } catch (e) {
-      error = errorMessage(e);
-    } finally {
-      busy = false;
-    }
-  }
   async function more() {
     if (loadingHistory) return;
     loadingHistory = true;
@@ -159,44 +101,25 @@
   {#if app.status === 'coming_soon'}
     <p>発売予定：{app.release_date_text ?? '未定'}</p>
     {#if app.preregistration_band}<p>{app.preregistration_band}人以上が事前登録</p>{/if}
-    <button class="button primary" disabled={busy} on:click={preregister}>
-      {preregistered ? '事前登録を解除' : '発売通知を事前登録'}
-    </button>
-    <a href="/me/lists">事前登録一覧</a>
-  {:else}
-  <div class="download-actions">
-    {#each app.products as product (product.id)}
-      {#if (!$me || !product.owned) && builds.some((build) => build.platform === 'windows' && product.platforms.includes(build.platform) && downloadFile(build))}
-        <div>
-          {#if app.products.length > 1}<p>{product.name}</p>{/if}
-          {#if !$me || product.kind === 'free'}
-            <button class="button primary lg" disabled={busy} on:click={() => acquire(product)}>
-              入手する
-            </button>
-          {:else}
-            <button disabled>{priceLabel(product.price_jpy)} で購入（後日対応）</button>
-          {/if}
-        </div>
+  {/if}
+  {#if links}
+    <div class="download-actions">
+      {#if builds.some((b) => b.platform === 'android') || app.platforms?.includes('android')}
+        <a class="button primary" href={links.android}>Android アプリで開く</a>
       {/if}
-    {/each}
-    {#each builds as build (build.platform)}
-      {#if build.status === 'halted'}
-        <div>
-          <OsBadge platform={build.platform} />
-          <button disabled> 現在配信を停止しています </button>
-        </div>
-      {:else if build.platform === 'windows' && downloadFile(build) && $me && app.products.some((product) => product.owned && product.platforms.includes(build.platform))}
-        <div>
-          <OsBadge platform={build.platform} />
-          <Download
-            {build}
-            secondary={build.platform !== primary?.platform}
-            reload={() => reload(build.platform)}
-          />
-        </div>
+      {#if builds.some((b) => b.platform === 'windows') || app.platforms?.includes('windows')}
+        <a class="button outline" href={links.windows} rel="external">ランチャーで開く</a>
+        <Launcher />
       {/if}
-    {/each}
-  </div>
+    </div>
+    {#key [$me?.id ?? '', app.slug, app.status].join(':')}
+      {#if app.status !== 'draft'}
+        <ProductLists slug={app.slug} upcoming={app.status === 'coming_soon'} />
+      {/if}
+      {#if app.status === 'published' && $displayConfig.reviews?.enabled !== false}
+        <Reviews slug={app.slug} />
+      {/if}
+    {/key}
   {/if}
   <ScreenshotStrip media={app.media} name={app.name} />
   <h2>このアプリについて</h2>
@@ -245,7 +168,9 @@
           <p>SHA-256: <code>{downloadFile(build)?.sha256 ?? '—'}</code></p>
         </details>
         {#if build.platform === 'android' && build.status !== 'halted' && downloadFile(build)}
-          <StoreQR compact />
+          {#if links}
+            {#key links.android}<StoreQR compact path={links.android} />{/key}
+          {/if}
         {/if}
       </div>
     {/each}

@@ -19,6 +19,15 @@ class PurchasePriceTest {
     }
 
     @Test
+    fun pageMethodIsPresentWithDefaultSerializer() {
+        val standard = PurchaseOrderRequest("product", "fixture", "order", false)
+        val approval = standard.copy(purchase_token = "")
+        for (input in listOf(standard, approval)) {
+            assertTrue(Json.encodeToString(input).contains("\"pay_with\":\"page\""))
+        }
+    }
+
+    @Test
     fun changedPriceRequiresNewConfirmation() {
         val state = PurchaseConfirmationState(1200).changed(1300)
         assertEquals(1300L, state.price)

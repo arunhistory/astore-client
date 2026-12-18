@@ -25,11 +25,27 @@ fun InboxScreen(activity: MainActivity) {
     var after by remember(owner) { mutableStateOf(0L) }
     var more by remember(owner) { mutableStateOf(false) }
     var revision by remember(owner) { mutableStateOf(0) }
+    var remote by remember(owner) { mutableStateOf(emptyList<RemoteInstallRequest>()) }
     fun load(reset: Boolean) {
         val requested = if (reset) 0L else after
-        activity.task({ app.api.inboxPage(requested, owner != null) }) { page ->
+        activity.task({
+            val page = app.api.inboxPage(requested, owner != null)
+            val requests = if (owner != null && reset) {
+                try {
+                    app.api.remoteInstalls()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            } else {
+                null
+            }
+            page to requests
+        }) { (page, requests) ->
             if (activity.state.me?.id == owner && activity.state.screen == Screen.INBOX) {
                 items = (if (reset) page.items else items + page.items).distinctBy { it.id }
+                if (requests != null) remote = requests
                 after = page.last_id
                 more = page.items.size == 100 && page.last_id > requested
             }
@@ -37,6 +53,19 @@ fun InboxScreen(activity: MainActivity) {
     }
     LaunchedEffect(owner) { load(true) }
     Text("受信箱")
+    remote.forEach { request ->
+        Card {
+            Column(Modifier.padding(12.dp)) {
+                Text(request.app_name)
+                Text(when (request.status) {
+                    "requested" -> "受け取り待ち"
+                    "downloading" -> "ダウンロード中"
+                    "waiting_user" -> "確認待ち"
+                    else -> "状態を確認中"
+                })
+            }
+        }
+    }
     TextButton(onClick = { load(true) }, enabled = !activity.state.busy) { Text("更新") }
     if (items.isEmpty() && !activity.state.busy) Text("お知らせはありません")
     items.sortedByDescending { it.id }.forEach { item ->

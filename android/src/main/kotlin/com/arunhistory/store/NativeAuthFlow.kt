@@ -10,7 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class CodePurpose { NEW_DEVICE, VERIFY_EMAIL, RESET }
+enum class CodePurpose { NEW_DEVICE, TOTP, VERIFY_EMAIL, RESET }
 
 class NativeAuthFlow(
     private val activity: MainActivity,
@@ -29,6 +29,15 @@ class NativeAuthFlow(
     var password by mutableStateOf("")
     var name by mutableStateOf("")
     var profile by mutableStateOf(ProfileRequest("", "", false))
+    var question by mutableStateOf("")
+    var answer by mutableStateOf("")
+    var promo by mutableStateOf<Boolean?>(null)
+    var crash by mutableStateOf<Boolean?>(null)
+    var resetFactor by mutableStateOf("")
+    val recoveryReady
+        get() = AuthPolicy.questionValid(question, answer) && promo != null && crash != null
+    val validCode
+        get() = if (purpose == CodePurpose.TOTP) AuthPolicy.factor(code) else AuthPolicy.code(code)
     var marketing by mutableStateOf(false)
     var consents by mutableStateOf(ConsentModel(listOf("terms", "privacy")))
         private set
@@ -42,6 +51,9 @@ class NativeAuthFlow(
     var sentAt by mutableStateOf(0L)
         private set
     private var challenge = ""
+
+    private val device
+        get() = mapOf("model" to Build.MODEL.take(60), "os_version" to Build.VERSION.RELEASE.take(40))
 
     private val label get() = "${Build.MODEL} / Android ${Build.VERSION.RELEASE}".take(60)
 
@@ -60,6 +72,8 @@ class NativeAuthFlow(
             } catch (error: ApiException) {
                 if (id == generation) {
                     remaining = error.remainingAttempts
+                    if (purpose == CodePurpose.TOTP) code = ""
+                    if (state.screen == Screen.NEW_PASSWORD) resetFactor = ""
                     if (state.screen == Screen.NEW_PASSWORD &&
                         error.code in setOf("invalid_code", "challenge_expired")
                     ) {
@@ -83,6 +97,11 @@ class NativeAuthFlow(
         password = ""
         name = ""
         profile = ProfileRequest("", "", false)
+        question = ""
+        answer = ""
+        promo = null
+        crash = null
+        resetFactor = ""
         marketing = false
         consents = ConsentModel(listOf("terms", "privacy"))
         code = ""
@@ -123,7 +142,7 @@ class NativeAuthFlow(
         if (email.isBlank() || password.isEmpty()) return
         val e = email
         val p = password
-        run({ api.login(e, p, label) }) {
+        run({ api.login(e, p, label, device) }) {
             when (it) {
                 is LoginOutcome.SignedIn -> {
                     clear()
@@ -131,7 +150,12 @@ class NativeAuthFlow(
                 }
                 is LoginOutcome.Challenge -> {
                     check(AuthPolicy.loginScreen(it) == Screen.CODE)
-                    showCode(CodePurpose.NEW_DEVICE, it.value)
+                    if (it.value.purpose == "totp" || it.value.method == "totp") {
+                        password = ""
+                        showCode(CodePurpose.TOTP, it.value, sent = false)
+                    } else {
+                        showCode(CodePurpose.NEW_DEVICE, it.value)
+                    }
                 }
             }
         }
@@ -178,7 +202,12 @@ class NativeAuthFlow(
         val p = password
         val n = name
         val details = profile
+        if (!recoveryReady) return
         val optIn = marketing
+        val secretQuestion = question
+        val secretAnswer = answer
+        val inbox = promo ?: return
+        val reports = crash ?: return
         run({
             val fresh = ConsentModel(listOf("terms", "privacy")).refresh(legal)
             if (!fresh.online || fresh.kinds.map { fresh.views[it]?.doc?.document_id } != ids) {
@@ -189,6 +218,12 @@ class NativeAuthFlow(
                         SignupRequest(
                             e, p, n, details.birth_date, details.gender, details.guardian_consent,
                             ids, optIn, api.deviceKey(), label,
+                            secret_question = secretQuestion,
+                            secret_answer = secretAnswer,
+                            promo_inbox = inbox,
+                            crash_reports = reports,
+                            model = device["model"],
+                            os_version = device["os_version"],
                         ),
                     )
             }
@@ -215,9 +250,14 @@ class NativeAuthFlow(
     }
 
     fun confirmCode() {
-        if (!AuthPolicy.code(code)) return
+        if (!validCode) return
         val value = code
         when (purpose) {
+            CodePurpose.TOTP ->
+                run({ api.verifyFactor(challenge, value) }) {
+                    clear()
+                    activity.signedIn(it)
+                }
             CodePurpose.NEW_DEVICE ->
                 run({ api.verifyLogin(challenge, value) }) {
                     clear()
@@ -237,7 +277,9 @@ class NativeAuthFlow(
         confirmation: String,
     ) {
         if (!AuthPolicy.password(value) || value != confirmation || !AuthPolicy.code(code)) return
-        run({ api.resetConfirm(challenge, code, value, label) }) {
+        val second = resetFactor
+        if (second.isNotEmpty() && !AuthPolicy.factor(second)) return
+        run({ api.resetConfirm(challenge, code, value, label, second, device) }) {
             clear()
             activity.signedIn(it)
         }
@@ -246,6 +288,7 @@ class NativeAuthFlow(
     fun resend() {
         if (sentAt != 0L && !AuthPolicy.resendReady(SystemClock.elapsedRealtime(), sentAt)) return
         when (purpose) {
+            CodePurpose.TOTP -> return
             CodePurpose.NEW_DEVICE -> login()
             CodePurpose.VERIFY_EMAIL ->
                 run({ api.resendEmail() }) {

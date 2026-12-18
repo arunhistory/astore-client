@@ -1,6 +1,22 @@
 <script lang="ts">
   import { page } from '$app/stores';
-  import { me } from '../session';
+  import { me, notice, request, errorMessage } from '../session';
+  import { json } from '../api';
+  let leaving = false;
+  async function logout() {
+    if (leaving) return;
+    leaving = true;
+    try {
+      await request('/v1/auth/logout', json('POST'));
+      me.set(null);
+      notice.set('');
+      location.replace('/');
+    } catch (e) {
+      notice.set(errorMessage(e));
+    } finally {
+      leaving = false;
+    }
+  }
   import Icon from './Icon.svelte';
   import StoreBrand from './StoreBrand.svelte';
   import SearchField from './SearchField.svelte';
@@ -25,9 +41,10 @@
       <a href="/get-app">Android アプリ</a>
       <a class="icon-link" href="/notices" aria-label="お知らせ"><Icon name="bell" /></a>
       {#if $me}
-        <a class="account-avatar" href="/account" aria-label="アカウント">
+        <a class="account-avatar" href="/me/lists" aria-label="ほしいものと事前登録">
           {Array.from($me.display_name)[0] ?? 'A'}
         </a>
+        <button type="button" disabled={leaving} on:click={logout}>ログアウト</button>
       {:else}
         <a class="button outline sm" href="/login">ログイン</a>
       {/if}

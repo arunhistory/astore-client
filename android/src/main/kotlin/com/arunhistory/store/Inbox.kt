@@ -93,3 +93,25 @@ fun StoreApi.logoutDevice(id: String) {
     require(id.matches(Regex("[0-9a-fA-F-]{36}")))
     call("/v1/me/devices/$id/logout", body = "{}", retryTransient = false)
 }
+
+@Serializable
+data class RemoteInstallRequest(
+    val id: String,
+    val device_id: String,
+    val device_name: String,
+    val app_slug: String,
+    val app_name: String,
+    val status: String,
+    val source: String,
+    val created_at: String,
+    val updated_at: String,
+    val error: String? = null,
+)
+
+@Serializable
+data class RemoteInstallPage(val items: List<RemoteInstallRequest>)
+
+fun StoreApi.remoteInstalls(): List<RemoteInstallRequest> =
+    json.decodeFromString<RemoteInstallPage>(
+        call("/v1/remote-installs", retryTransient = false),
+    ).items

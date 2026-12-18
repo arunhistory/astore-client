@@ -21,7 +21,9 @@ fun OrderHistoryScreen(activity: MainActivity) {
         Text("購入履歴にはログインが必要です")
         return
     }
-    val api = remember(activity) { PurchaseApi((activity.application as StoreApplication).api) }
+    val api = remember(activity, owner) {
+        PurchaseApi((activity.application as StoreApplication).api)
+    }
     var items by remember(owner) { mutableStateOf<List<PurchaseOrder>>(emptyList()) }
     var selected by remember(owner) { mutableStateOf<PurchaseOrder?>(null) }
     var refresh by remember(owner) { mutableStateOf(0) }

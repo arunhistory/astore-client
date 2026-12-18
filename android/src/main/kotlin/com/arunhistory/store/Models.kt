@@ -137,6 +137,10 @@ data class Me(
     val pending_email: String? = null,
     val created_at: String = "",
     val profile_required: Boolean = false,
+    val settings: NotificationSettings? = null,
+    val two_factor: Boolean = false,
+    val google_linked: Boolean = false,
+    val recovery_remaining: Int = 0,
 )
 
 @Serializable

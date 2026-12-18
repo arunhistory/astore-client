@@ -33,6 +33,8 @@ export interface DisplayConfig {
   min_store_version_code: number;
   latest_store_version_code: number;
   texts: Record<string, string>;
+  windows_launcher?: { published: boolean; store_url: string };
+  reviews?: { enabled: boolean };
 }
 export const defaults: DisplayConfig = {
   version: '',

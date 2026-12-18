@@ -59,6 +59,25 @@ class InboxWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             val signedIn = snapshot.token != null
             val owner = if (signedIn) app.api.get<Me>("/v1/me").id else null
             if (app.vault.identity() != snapshot.identity) return@withContext Result.success()
+            if (signedIn) {
+                try {
+                    // 一覧は端末本人向けだけ。受取設定・アカウントを再確認する。
+                    val requests = app.api.remoteInstalls()
+                    if (app.vault.identity() != snapshot.identity) return@withContext Result.success()
+                    val device = app.api.accountDevices().singleOrNull { it.current }
+                    if (app.vault.identity() != snapshot.identity) return@withContext Result.success()
+                    InboxJobs.periodic(app, device?.remote_install_enabled == true)
+                    // 受取・署名・本人確認との接続が揃うまでインストールは開始しない。
+                    require(requests.size <= 100)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // 依頼一覧の一時障害で既存の受信箱を止めない。
+                }
+            } else {
+                InboxJobs.periodic(app, false)
+            }
+            if (app.vault.identity() != snapshot.identity) return@withContext Result.success()
             val local = InboxLocal(app, owner)
             local.prune()
             val manager = app.getSystemService(NotificationManager::class.java)

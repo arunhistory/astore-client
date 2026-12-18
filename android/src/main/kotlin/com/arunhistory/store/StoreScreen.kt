@@ -66,6 +66,9 @@ fun StoreScreen(activity: MainActivity) {
         }
         return
     }
+    if (access != AccessMode.MAINTENANCE) {
+        state.me?.let { key(it.id) { PendingPreferences(activity, it) } }
+    }
     BackHandler(state.screen !in main) { activity.back() }
     Scaffold(
         topBar = {

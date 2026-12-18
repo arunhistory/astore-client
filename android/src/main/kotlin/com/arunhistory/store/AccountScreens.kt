@@ -65,7 +65,7 @@ fun SettingsScreen(activity: MainActivity) {
         Switch(state.notifications, { activity.setting("notifications", it) })
     }
     if (state.me != null) TextButton(onClick = { state.screen = Screen.DEVICES }) { Text("端末一覧") }
-    TextButton(onClick = { activity.openWeb("/account") }) { Text("アカウント設定（Web）") }
+    state.me?.let { AccountButton(activity, it) }
     TextButton(onClick = { activity.openWeb("/help") }) { Text("ヘルプ") }
     TextButton(onClick = { activity.openWeb("/contact") }) { Text("問い合わせ") }
     listOf(

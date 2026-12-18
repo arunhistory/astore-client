@@ -1,5 +1,7 @@
 package com.arunhistory.store
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -40,6 +42,8 @@ data class PurchaseOrderRequest(
     val purchase_token: String,
     val idempotency_key: String,
     val age_ack: Boolean,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val pay_with: String = "page",
 )
 
@@ -61,44 +65,58 @@ data class PurchaseOrder(
 data class AgeAttestation(val birth_date: String)
 
 class PurchaseApi(private val api: StoreApi) {
-    fun precheck(product: String, ageAck: Boolean): PurchasePrecheck =
-        api.get("/v1/purchase/precheck", mapOf(
-            "product_id" to product, "age_ack" to ageAck.toString(),
-        ))
+    private val identity = api.session.identity()
 
-    fun email(product: String, price: Long) {
+    private fun call(
+        path: String,
+        query: Map<String, String> = emptyMap(),
+        body: String? = null,
+    ) = api.call(
+        path,
+        query = query,
+        body = body,
+        expectedIdentity = requireNotNull(identity),
+        retryTransient = false,
+    )
+
+    fun precheck(
+        product: String,
+        ageAck: Boolean,
+    ): PurchasePrecheck {
+        val query = mapOf("product_id" to product, "age_ack" to ageAck.toString())
+        return api.json.decodeFromString(call("/v1/purchase/precheck", query))
+    }
+
+    fun email(
+        product: String,
+        price: Long,
+    ) {
         require(price in 1..9_999_999)
-        api.call(
+        call(
             "/v1/purchase/email-code",
             body = api.json.encodeToString(PurchaseEmailRequest(product, price)),
-            retryTransient = false,
         )
     }
 
     fun confirm(input: PurchaseConfirmRequest): PurchaseToken {
         require(input.expected_price_jpy in 1..9_999_999)
-        return api.json.decodeFromString(api.call(
-            "/v1/purchase/confirm",
-            body = api.json.encodeToString(input),
-            retryTransient = false,
-        ))
+        val raw = call("/v1/purchase/confirm", body = api.json.encodeToString(input))
+        return api.json.decodeFromString(raw)
     }
 
-    fun create(input: PurchaseOrderRequest): PurchaseOrder =
-        api.json.decodeFromString(api.call(
-            "/v1/orders",
-            body = api.json.encodeToString(input),
-            retryTransient = false,
-        ))
+    fun create(input: PurchaseOrderRequest): PurchaseOrder {
+        val raw = call("/v1/orders", body = api.json.encodeToString(input))
+        return api.json.decodeFromString(raw)
+    }
 
     fun order(id: String): PurchaseOrder {
         require(id.matches(Regex("[0-9a-f-]{36}")))
-        return api.json.decodeFromString(api.call("/v1/orders/$id", retryTransient = false))
+        return api.json.decodeFromString(call("/v1/orders/$id"))
     }
 
     fun attest(birth: String) {
-        api.call("/v1/me/age-attest", body = api.json.encodeToString(AgeAttestation(birth)))
+        call("/v1/me/age-attest", body = api.json.encodeToString(AgeAttestation(birth)))
     }
 
-    fun history(): Page<PurchaseOrder> = api.get("/v1/me/orders")
+    fun history(): Page<PurchaseOrder> = api.json.decodeFromString(call("/v1/me/orders"))
 }

@@ -3,6 +3,21 @@ import { apps, genres, ownedAt, detail, legal, notices, faq, readState } from '.
 import { guard, error, paged } from './http';
 
 export const catalogHandlers = [
+  http.get('/v1/ranking', ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    const items = apps
+      .filter((app) => !query.get('genre') || app.genre === query.get('genre'))
+      .filter((app) => !query.get('os') || app.platforms.some((p) => p === query.get('os')))
+      .map((app, i) => ({ rank: i + 1, app, value: apps.length - i }));
+    return guard(request) ?? HttpResponse.json({ items });
+  }),
+  http.get('/v1/apps/:slug/reviews', ({ request }) => {
+    return guard(request) ?? HttpResponse.json({
+      summary: { count: 0, average: null, histogram: [0, 0, 0, 0, 0] },
+      items: [],
+      next_cursor: null,
+    });
+  }),
   http.get(
     '/mock-image.svg',
     () =>

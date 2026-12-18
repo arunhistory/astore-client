@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { page } from '$app/stores';
+  import Launcher from '$lib/ui/Launcher.svelte';
   import { publicConfig } from '$lib/features';
   import { request } from '$lib/session';
   import {
@@ -10,7 +12,6 @@
     moreHref,
     type Home,
   } from '$lib/driven';
-  import AgePopular from '$lib/AgePopular.svelte';
   import AppCardV from '$lib/ui/AppCardV.svelte';
   import InfoBanner from '$lib/ui/InfoBanner.svelte';
   import type { AppSummary, Notice } from '$lib/types';
@@ -32,6 +33,14 @@
 </script>
 
 <h1>{text($displayConfig, 'home.title', $publicConfig.store_name)}</h1>
+<p>Android と Windows のアプリを探せます。</p>
+{#if $page.url.searchParams.get('signup') === 'app'}
+  <p role="status">アカウントはアプリで作れます。</p>
+{/if}
+<div class="download-actions">
+  <a class="button primary" href="/get-app">Android アプリを入手</a>
+  <Launcher />
+</div>
 {#if banner}
   <InfoBanner kind={banner.level === 'warn' ? 'notice' : 'info'}>
     <a href={banner.url}>{banner.text}</a>
@@ -39,9 +48,7 @@
 {/if}
 {#each visibleSections(home) as section (section.id)}
   {@const href = moreHref(section.more)}
-  {#if section.kind === 'age_popular'}
-    <AgePopular title={section.title} limit={section.limit ?? 10} />
-  {:else}
+  {#if section.kind !== 'age_popular'}
     <section data-kind={section.kind}>
       {#if section.title}<h2>{section.title}</h2>{/if}
       {#if href}<a {href}>すべて見る</a>{/if}

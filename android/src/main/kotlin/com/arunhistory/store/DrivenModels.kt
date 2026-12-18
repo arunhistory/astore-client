@@ -53,6 +53,7 @@ data class DrivenConfig(
     val min_store_version_code: Long = 0,
     val latest_store_version_code: Long = 0,
     val texts: Map<String, String> = emptyMap(),
+    val payments: PurchaseSettings = PurchaseSettings(),
 )
 
 enum class AccessMode { NORMAL, MAINTENANCE, REQUIRED }

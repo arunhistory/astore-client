@@ -31,6 +31,7 @@
 {#each data.result.items as app (app.id)}<article>
     <h2><a href={'/admin/apps/' + app.id}>{app.name}</a></h2>
     <p>{app.slug} / {label(app.status)}</p>
+    <small>Google の開発者登録：{label(app.dev_registration ?? 'none')}</small>
     {#if app.is_store}<p>ストアアプリ</p>{/if}
     <a href={'/admin/apps/' + app.id + '/releases'}>リリース管理</a>
   </article>{/each}

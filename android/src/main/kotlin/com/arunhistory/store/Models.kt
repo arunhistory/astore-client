@@ -29,6 +29,9 @@ data class Featured(val featured: List<AppSummary>, val new_arrivals: List<AppSu
 data class Genre(val id: String, val name: String)
 
 @Serializable
+data class OperatorSignature(val statement: String, val signature: String, val key_id: String)
+
+@Serializable
 data class BuildFile(
     val release_file_id: String,
     val arch: String,
@@ -36,6 +39,8 @@ data class BuildFile(
     val sha256: String,
     val version_code: Long? = null,
     val signer_sha256: String? = null,
+    val signoff: OperatorSignature? = null,
+    val app_slug: String? = null,
 )
 
 @Serializable
@@ -48,6 +53,8 @@ data class Build(
     val permissions: List<String> = emptyList(),
     val updated_at: String? = null,
     val channel: String? = null,
+    val signoff: OperatorSignature? = null,
+    val min_supported_version_code: Long? = null,
 )
 
 @Serializable
@@ -59,6 +66,7 @@ data class Product(
     val platforms: List<String>,
     val price_jpy: Long? = null,
     val owned: Boolean = false,
+    val allow_bank_transfer: Boolean = false,
 )
 
 @Serializable
@@ -92,6 +100,9 @@ data class AppDetail(
     val help_url: String? = null,
     val android_package: String? = null,
     val status: String = "published",
+    val release_date_text: String? = null,
+    val preregistration_band: Int = 0,
+    val data_safety: kotlinx.serialization.json.JsonObject? = null,
 )
 
 @Serializable
@@ -116,6 +127,7 @@ data class Me(
     val display_name: String,
     val identities: List<String> = emptyList(),
     val has_password: Boolean = false,
+    val birth_date: String? = null,
     val marketing_email: Boolean = false,
     val is_tester: Boolean = false,
     val status: String = "active",
@@ -125,6 +137,10 @@ data class Me(
     val pending_email: String? = null,
     val created_at: String = "",
     val profile_required: Boolean = false,
+    val settings: NotificationSettings? = null,
+    val two_factor: Boolean = false,
+    val google_linked: Boolean = false,
+    val recovery_remaining: Int = 0,
 )
 
 @Serializable
@@ -148,6 +164,7 @@ data class Ticket(
     val sha256: String,
     val size_bytes: Long,
     val filename: String,
+    val ticket_id: String? = null,
 )
 
 @Serializable
@@ -159,6 +176,9 @@ data class StoreBuild(
     val sha256: String,
     val signer_sha256: String,
     val min_os: String? = null,
+    val signoff: OperatorSignature? = null,
+    val min_supported_version_code: Long? = null,
+    val app_slug: String? = null,
 ) {
     fun file() =
         BuildFile(
@@ -168,6 +188,8 @@ data class StoreBuild(
             sha256,
             version_code,
             signer_sha256,
+            signoff,
+            app_slug,
         )
 }
 
@@ -197,6 +219,8 @@ data class ErrorDetail(
     val retry_after: Long? = null,
     val fields: Map<String, String>? = null,
     val remaining_attempts: Int? = null,
+    val price_jpy: Long? = null,
+    val birth_date: String? = null,
 )
 
 @Serializable
@@ -206,7 +230,11 @@ data class ErrorBody(val error: ErrorDetail)
 data class DownloadRequest(val release_file_id: String)
 
 @Serializable
-data class AcquireRequest(val product_id: String)
+data class AcquireRequest(
+    val product_id: String,
+    val age_ack: Boolean = false,
+    val adult_attest: Boolean = false,
+)
 
 @Serializable
 data class Acquisition(val entitlement_id: String, val product_id: String, val acquired_at: String)

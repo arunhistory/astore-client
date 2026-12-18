@@ -36,6 +36,7 @@ fun LibraryScreen(activity: MainActivity) {
     Button(onClick = activity::updateAll, enabled = state.library.any { it.state == AppState.UPDATE }) {
         Text(state.text("library.update_all"))
     }
+    PreregistrationList(activity)
     if (state.library.isEmpty()) Text(state.text("library.empty"))
     state.library.sortedBy { it.state != AppState.UPDATE }.forEach { entry ->
         Card {
@@ -63,7 +64,8 @@ fun SettingsScreen(activity: MainActivity) {
         Text("通知", Modifier.weight(1f))
         Switch(state.notifications, { activity.setting("notifications", it) })
     }
-    TextButton(onClick = { activity.openWeb("/account") }) { Text("アカウント設定（Web）") }
+    if (state.me != null) TextButton(onClick = { state.screen = Screen.DEVICES }) { Text("端末一覧") }
+    state.me?.let { AccountButton(activity, it) }
     TextButton(onClick = { activity.openWeb("/help") }) { Text("ヘルプ") }
     TextButton(onClick = { activity.openWeb("/contact") }) { Text("問い合わせ") }
     listOf(
@@ -77,7 +79,10 @@ fun SettingsScreen(activity: MainActivity) {
     Text("ストアアプリ ${BuildConfig.VERSION_NAME}")
     Text("All Rights Reserved")
     TextButton(onClick = { activity.openLegal("license") }) { Text("ライセンス表示") }
-    if (state.me != null) Button(onClick = activity::logout) { Text("ログアウト") }
+    if (state.me != null) {
+        TextButton(onClick = { state.screen = Screen.ORDERS }) { Text("購入履歴") }
+        Button(onClick = activity::logout) { Text("ログアウト") }
+    }
 }
 
 @Composable

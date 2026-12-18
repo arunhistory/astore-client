@@ -46,7 +46,7 @@
 <p>{data.apps.items.length}件</p>
 <div class="surface-card mobile-list">
   {#each data.apps.items as app (app.slug)}
-    <AppRow {app} genres={data.genres.items} owned={data.owned.includes(app.slug)} />
+    <AppRow {app} genres={data.genres.items} />
   {:else}<p>アプリがありません</p>{/each}
 </div>
 <div class="desktop-grid">

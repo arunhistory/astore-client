@@ -4,10 +4,10 @@
   const links = [
     { href: '/', label: 'ホーム', icon: 'home' },
     { href: '/apps', label: 'カテゴリ', icon: 'search' },
-    { href: '/library', label: 'ライブラリ', icon: 'library' },
+    { href: '/me/lists', label: 'ほしいもの・事前登録', icon: 'library' },
     { href: '/notices', label: 'お知らせ', icon: 'bell' },
     { href: '/help', label: 'ヘルプ', icon: 'info' },
-    { href: '/account', label: 'アカウント', icon: 'account' },
+    { href: '/ranking', label: 'ランキング', icon: 'apps' },
   ];
 </script>
 

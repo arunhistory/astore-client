@@ -121,5 +121,8 @@ class Downloader(
         ) {
             throw DownloadFailure("ファイルの確認に失敗しました")
         }
+        if (!stopped() && api.session.token() != null) {
+            ticket.ticket_id?.let { runCatching { api.completeDownload(it) } }
+        }
     }
 }

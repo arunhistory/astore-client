@@ -1,13 +1,31 @@
 <script lang="ts">
-  import { label } from '$lib/labels';
+  import { label, devRegistrationValues } from '$lib/labels';
   import { genres, validGenre } from '$lib/genres';
   import { ageLabel, osLabel } from '$lib/format';
   import { request, errorMessage } from '$lib/session';
   import AppMedia from '$lib/AppMedia.svelte';
-  import type { AdminApp, AdminAppInput, Platform } from '$lib/types';
+  import PaidProducts from '$lib/PaidProducts.svelte';
+  import type { AdminApp, AdminAppInput, DataSafety, Platform } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
-  let app = data.result;
+  let app: AdminApp = { ...data.result, dev_registration: data.result.dev_registration ?? 'none' };
+  let safety: DataSafety = app.data_safety ? structuredClone(app.data_safety) :
+    { collects: [], collects_other: '', network: false, ads: false };
+  let safetyChanged = false;
+  const collectOptions: Array<{ key: DataSafety['collects'][number]; title: string }> = [
+    { key: 'none', title: '収集なし' },
+    { key: 'account_token', title: 'アカウントトークン' },
+    { key: 'crash_reports', title: 'クラッシュレポート' },
+    { key: 'game_services', title: 'ゲームサービス' },
+    { key: 'other', title: 'その他' },
+  ];
+  function toggleCollect(key: DataSafety['collects'][number], checked: boolean) {
+    safetyChanged = true;
+    if (!checked) safety.collects = safety.collects.filter((x) => x !== key);
+    else if (key === 'none') safety.collects = ['none'];
+    else safety.collects = [...safety.collects.filter((x) => x !== 'none' && x !== key), key];
+    if (!safety.collects.includes('other')) safety.collects_other = '';
+  }
   const originalRepo = data.result.github_repo;
   let certPlatform: Platform = 'android';
   let certHash = '';
@@ -39,11 +57,14 @@
       genre: app.genre,
       age_rating: app.age_rating,
       status: app.status,
+      dev_registration: app.dev_registration ?? 'none',
       github_repo: app.github_repo || null,
       auto_import: app.auto_import,
       android_package: app.android_package || null,
       featured_rank: app.featured_rank,
       min_supported: app.min_supported,
+      release_date_text: app.release_date_text || null,
+      ...(safetyChanged ? { data_safety: safety } : {}),
     };
     return send('', 'PATCH', input);
   }
@@ -83,7 +104,7 @@
   >
   <label
     >公開状態<select bind:value={app.status}
-      >{#each ['draft', 'published', 'hidden'] as status (status)}
+      >{#each ['draft', 'coming_soon', 'published', 'hidden'] as status (status)}
         <option value={status}>{label(status)}</option>{/each}</select
     ></label
   >
@@ -100,6 +121,9 @@
     </select>
   </label>
   <label><input type="checkbox" bind:checked={app.auto_import} />自動取込</label>
+  <label>Google の開発者登録<select bind:value={app.dev_registration}>
+    {#each devRegistrationValues as value (value)}<option {value}>{label(value)}</option>{/each}
+  </select></label>
   <label>Androidパッケージ<input bind:value={app.android_package} /></label>
   <label>特集順位<input type="number" bind:value={app.featured_rank} /></label>
   <label
@@ -116,9 +140,30 @@
       bind:value={app.min_supported.windows}
     /></label
   >
+  <label>発売予定<input maxlength="40" bind:value={app.release_date_text} /></label>
+  <fieldset>
+    <legend>データセーフティ</legend>
+    {#if !app.data_safety}<p role="status">未入力：公開前に設定してください。</p>{/if}
+    {#each collectOptions as item (item.key)}
+      <label>
+        <input type="checkbox" checked={safety.collects.includes(item.key)}
+          on:change={(e) => toggleCollect(item.key, e.currentTarget.checked)} />
+        {item.title}
+      </label>
+    {/each}
+    {#if safety.collects.includes('other')}
+      <label>その他<input maxlength="100" bind:value={safety.collects_other}
+        on:input={() => (safetyChanged = true)} /></label>
+    {/if}
+    <label><input type="checkbox" bind:checked={safety.network}
+      on:change={() => (safetyChanged = true)} />インターネット通信</label>
+    <label><input type="checkbox" bind:checked={safety.ads}
+      on:change={() => (safetyChanged = true)} />広告</label>
+  </fieldset>
   <button disabled={busy || !validGenre(app.genre)}>保存</button>
 </form>
 <AppMedia bind:app />
+{#if !app.is_store}<PaidProducts appId={app.id} />{/if}
 <section>
   <h2>署名証明書</h2>
   {#each app.signing_certs as cert, i (cert.platform + ':' + cert.cert_sha256)}<p>

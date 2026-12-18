@@ -8,6 +8,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kotlinx.coroutines.delay
@@ -38,7 +40,7 @@ private fun EmailField(
 }
 
 @Composable
-private fun PasswordField(
+internal fun PasswordField(
     value: String,
     change: (String) -> Unit,
     label: String = "パスワード",
@@ -75,24 +77,29 @@ fun CodeScreen(activity: MainActivity) {
     Text("確認コード", style = MaterialTheme.typography.titleLarge)
     Text(
         when (flow.purpose) {
+            CodePurpose.TOTP -> stringResource(R.string.auth_factor_title)
             CodePurpose.NEW_DEVICE -> "新しい端末からのログイン"
             CodePurpose.VERIFY_EMAIL -> "メールアドレスの確認"
             CodePurpose.RESET -> "パスワードの再設定"
         },
     )
+    val totp = flow.purpose == CodePurpose.TOTP
     if (flow.hint.isNotEmpty()) Text(flow.hint)
     OutlinedTextField(
         flow.code,
-        { flow.code = it.filter { c -> c in '0'..'9' }.take(6) },
-        label = { Text("6桁の確認コード") },
+        { flow.code = it.filter { c -> c in '0'..'9' }.take(if (totp) 8 else 6) },
+        label = {
+            Text(if (totp) stringResource(R.string.auth_factor_code) else "6桁の確認コード")
+        },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
     flow.remaining?.let { Text("残り${it}回") }
-    Button(onClick = flow::confirmCode, enabled = !flow.busy && AuthPolicy.code(flow.code)) {
+    Button(onClick = flow::confirmCode, enabled = !flow.busy && flow.validCode) {
         Text("確認する")
     }
+    if (totp) return
     var now by remember { mutableStateOf(SystemClock.elapsedRealtime()) }
     LaunchedEffect(flow.sentAt) {
         while (true) {
@@ -107,6 +114,43 @@ fun CodeScreen(activity: MainActivity) {
 }
 
 @Composable
+internal fun ExplicitChoice(
+    title: Int,
+    value: Boolean?,
+    enabled: Boolean,
+    choose: (Boolean) -> Unit,
+) {
+    Text(stringResource(title))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        for (choice in listOf(true, false)) {
+            val label = stringResource(if (choice) R.string.option_yes else R.string.option_no)
+            TextButton(onClick = { choose(choice) }, enabled = enabled) {
+                RadioButton(selected = value == choice, onClick = null, enabled = enabled)
+                Text(label)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun QuestionFields(
+    question: String,
+    answer: String,
+    setQuestion: (String) -> Unit,
+    setAnswer: (String) -> Unit,
+) {
+    Text(stringResource(R.string.secret_help))
+    OutlinedTextField(
+        question,
+        setQuestion,
+        label = { Text(stringResource(R.string.secret_question)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    PasswordField(answer, setAnswer, stringResource(R.string.secret_answer))
+}
+
+@Composable
 fun SignupScreen(activity: MainActivity) {
     val flow = activity.authFlow
     Text("新規登録", style = MaterialTheme.typography.titleLarge)
@@ -115,6 +159,9 @@ fun SignupScreen(activity: MainActivity) {
     Text(if (AuthPolicy.password(flow.password)) "パスワード：条件を満たしています" else "パスワード：10〜128文字")
     OutlinedTextField(flow.name, { flow.name = it }, label = { Text("表示名") }, singleLine = true)
     ProfileFields(flow.profile) { flow.profile = it }
+    QuestionFields(flow.question, flow.answer, { flow.question = it }, { flow.answer = it })
+    ExplicitChoice(R.string.promo_choice, flow.promo, !flow.busy) { flow.promo = it }
+    ExplicitChoice(R.string.crash_choice, flow.crash, !flow.busy) { flow.crash = it }
     flow.consents.kinds.forEach { kind ->
         Text(LegalKinds.names.getValue(kind))
         flow.consents.views[kind]?.let { Text("版 ${it.doc.version}") }
@@ -141,7 +188,8 @@ fun SignupScreen(activity: MainActivity) {
         enabled =
             !flow.busy && AuthPolicy.profileValid(flow.profile) &&
                 AuthPolicy.password(flow.password) && flow.email.isNotBlank() &&
-                flow.name.isNotBlank() && AuthPolicy.signupIds(flow.consents) != null,
+                flow.name.isNotBlank() && flow.name.codePointCount(0, flow.name.length) <= 40 &&
+                flow.recoveryReady && AuthPolicy.signupIds(flow.consents) != null,
     ) { Text("登録する") }
 }
 
@@ -163,9 +211,17 @@ fun NewPasswordScreen(activity: MainActivity) {
     Text("新しいパスワード", style = MaterialTheme.typography.titleLarge)
     PasswordField(password, { password = it })
     PasswordField(confirmation, { confirmation = it }, "パスワード（確認）")
+    Text(stringResource(R.string.reset_factor))
+    PasswordField(
+        flow.resetFactor,
+        { flow.resetFactor = it.filter { c -> c in '0'..'9' }.take(8) },
+        stringResource(R.string.auth_factor_code),
+    )
     Button(
         onClick = { flow.resetPassword(password, confirmation) },
-        enabled = !flow.busy && AuthPolicy.password(password) && password == confirmation,
+        enabled =
+            !flow.busy && AuthPolicy.password(password) && password == confirmation &&
+                (flow.resetFactor.isEmpty() || AuthPolicy.factor(flow.resetFactor)),
     ) { Text("再設定する") }
     TextButton(onClick = { activity.state.screen = Screen.CODE }, enabled = !flow.busy) {
         Text("確認コードを入力し直す")

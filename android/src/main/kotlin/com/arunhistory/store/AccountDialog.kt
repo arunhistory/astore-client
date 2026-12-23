@@ -46,6 +46,7 @@ internal enum class AccountPage(val title: Int) {
     EXPORT(R.string.export_title),
     DELETE(R.string.delete_title),
     SUPPORT(R.string.support_title),
+    FAMILY(R.string.family_title),
 }
 
 internal class AccountEditor(
@@ -258,6 +259,7 @@ private fun AccountContent(
         AccountPage.EXPORT -> ExportForm(form)
         AccountPage.DELETE -> DeleteForm(form, me)
         AccountPage.SUPPORT -> SupportForm(form, me)
+        AccountPage.FAMILY -> FamilyForm(form, me)
         else -> FactorForm(form, me)
     }
 }

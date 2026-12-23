@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.arunhistory.store",
+      "sha256_cert_fingerprints": [
+        "FD:E9:A3:CD:08:5B:CA:33:3E:04:8B:D3:D5:C0:85:09:B3:83:A4:BD:2C:82:85:23:B7:2C:DD:1D:CE:65:03:3A"
+      ]
+    }
+  }
+]

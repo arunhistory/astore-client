@@ -31,9 +31,10 @@ class ReleaseTrust(private val context: Context, private val api: StoreApi) {
 
     @Synchronized
     fun refresh(maxAgeMs: Long): TrustKeys {
-        val initial = json.decodeFromString<InitialTrust>(
-            context.assets.open("penace/signoff-keys.json").bufferedReader().use { it.readText() },
-        )
+        val initial =
+            json.decodeFromString<InitialTrust>(
+                context.assets.open("penace/signoff-keys.json").bufferedReader().use { it.readText() },
+            )
         check(!initial.test_only || BuildConfig.DEBUG)
         var current = OperatorTrust.initial(initial.keys.associate { it.key_id to it.spki_b64url })
         val saved = prefs.getString("keys", null)?.let { json.decodeFromString<StoredTrust>(it) }
@@ -45,10 +46,15 @@ class ReleaseTrust(private val context: Context, private val api: StoreApi) {
         if (now - prefs.getLong("checked", 0L) in 0 until maxAgeMs) return current
         try {
             while (true) {
-                val page = json.decodeFromString<KeysetResponse>(
-                    api.call("/v1/services/keysets", mapOf("after" to current.seq.toString()),
-                        authenticated = false, retryTransient = false),
-                ).keysets
+                val page =
+                    json.decodeFromString<KeysetResponse>(
+                        api.call(
+                            "/v1/services/keysets",
+                            mapOf("after" to current.seq.toString()),
+                            authenticated = false,
+                            retryTransient = false,
+                        ),
+                    ).keysets
                 for (item in page) {
                     current = OperatorTrust.apply(current, SignedKeyset(item.seq, item.statement, item.signature))
                     check(prefs.edit().putString("keys", json.encodeToString(StoredTrust(current.seq, current.keys))).commit())
@@ -62,19 +68,30 @@ class ReleaseTrust(private val context: Context, private val api: StoreApi) {
         return current
     }
 
-    fun verify(file: BuildFile, pkg: String, facts: ApkFacts): String? {
+    fun verify(
+        file: BuildFile,
+        pkg: String,
+        facts: ApkFacts,
+    ): String? {
         return try {
             val signature = file.signoff ?: throw StatementException("no_signoff")
-            val statement = OperatorTrust.release(signature.statement, signature.signature, signature.key_id,
-                refresh(600_000))
+            val statement =
+                OperatorTrust.release(
+                    signature.statement,
+                    signature.signature,
+                    signature.key_id,
+                    refresh(600_000),
+                )
             val metadata = facts.metadata ?: throw StatementException("mismatch_package")
             when {
                 file.app_slug == null || statement.app != file.app_slug -> "mismatch_app"
                 statement.platform != "android" -> "mismatch_platform"
                 statement.packageName != pkg || metadata.packageName != pkg -> "mismatch_package"
                 statement.versionCode != metadata.version -> "mismatch_version_code"
-                statement.files.none { it.sha256 == facts.sha256 && it.size == facts.size &&
-                    it.signer == metadata.signer } -> "mismatch_file"
+                statement.files.none {
+                    it.sha256 == facts.sha256 && it.size == facts.size &&
+                        it.signer == metadata.signer
+                } -> "mismatch_file"
                 else -> null
             }
         } catch (e: StatementException) {

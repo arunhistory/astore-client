@@ -13,10 +13,14 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 @Composable
-fun AcquireAction(activity: MainActivity, entry: LibraryEntry) {
-    val paid = entry.detail.products.firstOrNull {
-        it.kind == "paid_app" && "android" in it.platforms && !it.owned
-    }
+fun AcquireAction(
+    activity: MainActivity,
+    entry: LibraryEntry,
+) {
+    val paid =
+        entry.detail.products.firstOrNull {
+            it.kind == "paid_app" && "android" in it.platforms && !it.owned
+        }
     if (entry.state == AppState.ACQUIRE && paid != null &&
         entry.detail.products.none { it.kind == "free" && "android" in it.platforms }
     ) {
@@ -24,11 +28,12 @@ fun AcquireAction(activity: MainActivity, entry: LibraryEntry) {
         return
     }
     val me = activity.state.me
-    val decision = AgeConfirmationPolicy.decision(
-        entry.detail.age_rating,
-        me?.birth_date,
-        LocalDate.now(ZoneId.of("Asia/Tokyo")),
-    )
+    val decision =
+        AgeConfirmationPolicy.decision(
+            entry.detail.age_rating,
+            me?.birth_date,
+            LocalDate.now(ZoneId.of("Asia/Tokyo")),
+        )
     val acquiring = entry.state == AppState.ACQUIRE
     val blocked = acquiring && me != null && decision == AgeConfirmation.BLOCKED
     var confirm by remember(entry.detail.slug, me?.id) { mutableStateOf(false) }
@@ -42,8 +47,9 @@ fun AcquireAction(activity: MainActivity, entry: LibraryEntry) {
                 activity.primary(entry)
             }
         },
-        enabled = !blocked && !activity.state.busy &&
-            entry.state !in listOf(AppState.HALTED, AppState.OTHER_SOURCE),
+        enabled =
+            !blocked && !activity.state.busy &&
+                entry.state !in listOf(AppState.HALTED, AppState.OTHER_SOURCE),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(if (blocked) "18歳以上向けです" else stateText(entry.state))

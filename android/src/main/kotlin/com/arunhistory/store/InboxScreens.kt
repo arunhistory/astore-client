@@ -1,12 +1,12 @@
 package com.arunhistory.store
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,21 +26,23 @@ fun InboxScreen(activity: MainActivity) {
     var more by remember(owner) { mutableStateOf(false) }
     var revision by remember(owner) { mutableStateOf(0) }
     var remote by remember(owner) { mutableStateOf(emptyList<RemoteInstallRequest>()) }
+
     fun load(reset: Boolean) {
         val requested = if (reset) 0L else after
         activity.task({
             val page = app.api.inboxPage(requested, owner != null)
-            val requests = if (owner != null && reset) {
-                try {
-                    app.api.remoteInstalls()
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    emptyList()
+            val requests =
+                if (owner != null && reset) {
+                    try {
+                        app.api.remoteInstalls()
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        emptyList()
+                    }
+                } else {
+                    null
                 }
-            } else {
-                null
-            }
             page to requests
         }) { (page, requests) ->
             if (activity.state.me?.id == owner && activity.state.screen == Screen.INBOX) {
@@ -57,12 +59,14 @@ fun InboxScreen(activity: MainActivity) {
         Card {
             Column(Modifier.padding(12.dp)) {
                 Text(request.app_name)
-                Text(when (request.status) {
-                    "requested" -> "受け取り待ち"
-                    "downloading" -> "ダウンロード中"
-                    "waiting_user" -> "確認待ち"
-                    else -> "状態を確認中"
-                })
+                Text(
+                    when (request.status) {
+                        "requested" -> "受け取り待ち"
+                        "downloading" -> "ダウンロード中"
+                        "waiting_user" -> "確認待ち"
+                        else -> "状態を確認中"
+                    },
+                )
             }
         }
     }
@@ -75,10 +79,12 @@ fun InboxScreen(activity: MainActivity) {
                 Text(if (read) item.title else "未読・" + item.title)
                 Text(item.body)
                 Text(item.created_at)
-                if (!read) TextButton(onClick = {
-                    local.mark("read", item.id)
-                    revision++
-                }) { Text("既読にする") }
+                if (!read) {
+                    TextButton(onClick = {
+                        local.mark("read", item.id)
+                        revision++
+                    }) { Text("既読にする") }
+                }
             }
         }
     }
@@ -91,6 +97,7 @@ fun DeviceListScreen(activity: MainActivity) {
     val owner = activity.state.me?.id ?: return
     var items by remember(owner) { mutableStateOf(emptyList<AccountDevice>()) }
     var selected by remember(owner) { mutableStateOf<AccountDevice?>(null) }
+
     fun load() {
         activity.task({ app.api.accountDevices() }) { result ->
             if (activity.state.me?.id == owner && activity.state.screen == Screen.DEVICES) items = result

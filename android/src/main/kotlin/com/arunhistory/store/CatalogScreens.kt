@@ -255,6 +255,7 @@ fun DetailScreen(
         PreregistrationActions(activity, app)
     } else {
         AcquireAction(activity, entry)
+        WishlistButton(activity, app)
     }
     Row(Modifier.horizontalScroll(rememberScrollState())) {
         app.media.filter { it.kind == "screenshot" && it.platform != "windows" }.forEach {
@@ -265,6 +266,7 @@ fun DetailScreen(
     SafeMarkdown(app.description_md, activity::openPath)
     Text("データセーフティ", style = MaterialTheme.typography.titleMedium)
     DataSafetyInfo(app.data_safety)
+    if (app.status == "published") ReviewsSection(activity, app, build?.version_name)
     Text("新機能", style = MaterialTheme.typography.titleMedium)
     app.changelog.filter { it.platform == "android" }.forEach {
         Text(it.version_name)

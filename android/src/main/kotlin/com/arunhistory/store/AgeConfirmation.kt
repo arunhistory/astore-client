@@ -6,7 +6,11 @@ import java.time.Period
 enum class AgeConfirmation { NONE, WARNING, ADULT, BLOCKED, PROFILE }
 
 object AgeConfirmationPolicy {
-    fun decision(rating: String, birth: String?, today: LocalDate): AgeConfirmation {
+    fun decision(
+        rating: String,
+        birth: String?,
+        today: LocalDate,
+    ): AgeConfirmation {
         val date = birth?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         if (date == null || date.isAfter(today)) return AgeConfirmation.PROFILE
         val age = Period.between(date, today).years

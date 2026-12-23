@@ -129,6 +129,7 @@ class MainActivity : ComponentActivity() {
 
     fun <T> task(
         action: () -> T,
+        failed: ((ApiException) -> Boolean)? = null,
         done: (T) -> Unit = {},
     ) {
         lifecycleScope.launch {
@@ -139,6 +140,7 @@ class MainActivity : ComponentActivity() {
                 val result = withContext(Dispatchers.IO) { action() }
                 done(result)
             } catch (e: ApiException) {
+                if (failed?.invoke(e) == true) return@launch
                 state.error = e.message ?: "通信に失敗しました"
                 if (e.code == "consent_required") requestConsent()
                 if (ProfileRequired.matches(e.code)) requestProfile()
@@ -367,14 +369,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    fun loadPreregistration(slug: String, done: (String?) -> Unit) {
+    fun loadPreregistration(
+        slug: String,
+        done: (String?) -> Unit,
+    ) {
         val owner = state.me?.id ?: return
         task({ app.api.preregistrations().items.firstOrNull { it.app.slug == slug }?.android_action }) {
             if (state.me?.id == owner) done(it)
         }
     }
 
-    fun savePreregistration(slug: String, choice: PreregistrationChoice?, done: () -> Unit) {
+    fun savePreregistration(
+        slug: String,
+        choice: PreregistrationChoice?,
+        done: () -> Unit,
+    ) {
         if (state.me == null) {
             requireLogin()
             return

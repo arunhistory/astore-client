@@ -221,6 +221,7 @@ data class ErrorDetail(
     val remaining_attempts: Int? = null,
     val price_jpy: Long? = null,
     val birth_date: String? = null,
+    val reason: String? = null,
 )
 
 @Serializable

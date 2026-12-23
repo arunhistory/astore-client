@@ -23,8 +23,10 @@ class PlayProtectGuideTest {
 
     @Test
     fun wp14cJ03Blocked() {
-        assertEquals("Google Play プロテクトがインストールを止めました。時間をおいて再試行するか、運営者にお知らせください",
-            PlayProtectGuide.installResult(PackageInstaller.STATUS_FAILURE_BLOCKED))
+        assertEquals(
+            "Google Play プロテクトがインストールを止めました。時間をおいて再試行するか、運営者にお知らせください",
+            PlayProtectGuide.installResult(PackageInstaller.STATUS_FAILURE_BLOCKED),
+        )
         assertEquals("インストール完了", PlayProtectGuide.installResult(PackageInstaller.STATUS_SUCCESS))
         assertEquals("インストールに失敗しました（4）", PlayProtectGuide.installResult(4))
     }

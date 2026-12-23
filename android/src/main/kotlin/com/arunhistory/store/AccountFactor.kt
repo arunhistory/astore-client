@@ -32,7 +32,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun FactorField(value: String, title: Int, set: (String) -> Unit) {
+internal fun FactorField(
+    value: String,
+    title: Int,
+    set: (String) -> Unit,
+) {
     val max = if (title == R.string.auth_factor_code) 8 else 6
     OutlinedTextField(
         value,
@@ -46,7 +50,11 @@ internal fun FactorField(value: String, title: Int, set: (String) -> Unit) {
 }
 
 @Composable
-private fun CopySecret(form: AccountEditor, label: Int, text: String) {
+private fun CopySecret(
+    form: AccountEditor,
+    label: Int,
+    text: String,
+) {
     val activity = form.activity
     val title = stringResource(label)
     Button(onClick = {
@@ -66,7 +74,10 @@ private fun CopySecret(form: AccountEditor, label: Int, text: String) {
 }
 
 @Composable
-private fun EnrollmentQr(form: AccountEditor, data: Enrollment) {
+private fun EnrollmentQr(
+    form: AccountEditor,
+    data: Enrollment,
+) {
     // 鍵を外へ送らない。生成した画像は画面を離れたら破棄する。
     val bitmap =
         remember(data) {
@@ -97,7 +108,10 @@ private fun EnrollmentQr(form: AccountEditor, data: Enrollment) {
 }
 
 @Composable
-internal fun FactorForm(form: AccountEditor, me: Me) {
+internal fun FactorForm(
+    form: AccountEditor,
+    me: Me,
+) {
     var setup by remember { mutableStateOf<Enrollment?>(null) }
     var digits by remember { mutableStateOf("") }
     val enable = form.page == AccountPage.ENABLE

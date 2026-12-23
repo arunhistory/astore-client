@@ -15,17 +15,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import kotlinx.coroutines.Dispatchers
+import com.arunhistory.penace.shared.PurchasePolicy
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
-import com.arunhistory.penace.shared.PurchasePolicy
 
 @Composable
-fun PaidAppAction(activity: MainActivity, entry: LibraryEntry, product: Product) {
+fun PaidAppAction(
+    activity: MainActivity,
+    entry: LibraryEntry,
+    product: Product,
+) {
     val me = activity.state.me
     val settings = activity.state.drivenConfig.payments
     var opened by remember(product.id, me?.id) { mutableStateOf(false) }
@@ -53,9 +57,12 @@ private fun PurchasePanel(
     val app = activity.application as StoreApplication
     val api = remember(app, me.id) { PurchaseApi(app.api) }
     val scope = rememberCoroutineScope()
-    val decision = AgeConfirmationPolicy.decision(
-        entry.detail.age_rating, me.birth_date, LocalDate.now(ZoneId.of("Asia/Tokyo")),
-    )
+    val decision =
+        AgeConfirmationPolicy.decision(
+            entry.detail.age_rating,
+            me.birth_date,
+            LocalDate.now(ZoneId.of("Asia/Tokyo")),
+        )
     var ageAck by remember { mutableStateOf(false) }
     var attested by remember { mutableStateOf(false) }
     var confirmation by remember { mutableStateOf<PurchaseConfirmationState?>(null) }
@@ -70,11 +77,15 @@ private fun PurchasePanel(
     var openSetup by remember { mutableStateOf(false) }
     var attempt by remember { mutableStateOf(UUID.randomUUID().toString()) }
     var order by remember { mutableStateOf<PurchaseOrder?>(null) }
-    val methods = (settings.methods + if (product.allow_bank_transfer) {
-        listOf("Virtualaccount")
-    } else {
-        emptyList()
-    }).distinct()
+    val methods =
+        (
+            settings.methods +
+                if (product.allow_bank_transfer) {
+                    listOf("Virtualaccount")
+                } else {
+                    emptyList()
+                }
+        ).distinct()
 
     fun priceChanged(price: Long?) {
         credential = ""
@@ -135,15 +146,16 @@ private fun PurchasePanel(
         }
     }
 
-    fun check() = launch {
-        val reply = withContext(Dispatchers.IO) { api.precheck(product.id, ageAck) }
-        if (activity.state.me?.id == me.id) {
-            setup = null
-            confirmation = PurchaseConfirmationState(reply.price_jpy)
-            needsAttest = false
-            needsApproval = false
+    fun check() =
+        launch {
+            val reply = withContext(Dispatchers.IO) { api.precheck(product.id, ageAck) }
+            if (activity.state.me?.id == me.id) {
+                setup = null
+                confirmation = PurchaseConfirmationState(reply.price_jpy)
+                needsAttest = false
+                needsApproval = false
+            }
         }
-    }
 
     TextButton(enabled = !busy, onClick = close) { Text("購入を閉じる") }
     if (decision in listOf(AgeConfirmation.BLOCKED, AgeConfirmation.PROFILE)) {
@@ -245,21 +257,26 @@ private fun PurchasePanel(
         )
         Text("¥${PurchasePolicy.formattedAmount(current.price.toInt())}（税込）")
         Button(
-            enabled = !busy && methods.isNotEmpty() && credential.isNotEmpty() &&
-                (me.has_password || codeSent),
+            enabled =
+                !busy && methods.isNotEmpty() && credential.isNotEmpty() &&
+                    (me.has_password || codeSent),
             onClick = {
-                val input = PurchaseConfirmRequest(
-                    product.id, current.price, if (me.has_password) "password" else "email",
-                    password = if (me.has_password) credential else "",
-                    code = if (me.has_password) "" else credential,
-                )
+                val input =
+                    PurchaseConfirmRequest(
+                        product.id,
+                        current.price,
+                        if (me.has_password) "password" else "email",
+                        password = if (me.has_password) credential else "",
+                        code = if (me.has_password) "" else credential,
+                    )
                 credential = ""
                 launch {
-                    val result = withContext(Dispatchers.IO) {
-                        val token = api.confirm(input)
-                        kotlin.check(activity.state.me?.id == me.id)
-                        api.create(PurchaseOrderRequest(product.id, token.purchase_token, attempt, ageAck))
-                    }
+                    val result =
+                        withContext(Dispatchers.IO) {
+                            val token = api.confirm(input)
+                            kotlin.check(activity.state.me?.id == me.id)
+                            api.create(PurchaseOrderRequest(product.id, token.purchase_token, attempt, ageAck))
+                        }
                     if (activity.state.me?.id == me.id) {
                         if (result.amount_jpy != current.price || result.product_id != product.id) {
                             message = "注文内容が異なります。購入履歴をご確認ください。"
@@ -283,13 +300,14 @@ private fun PurchasePanel(
     }
 }
 
-private fun paymentMethodName(value: String): String = when (value) {
-    "Card" -> "カード"
-    "Konbini" -> "コンビニ"
-    "Paypay" -> "PayPay"
-    "Virtualaccount" -> "銀行振込"
-    "Amazonpay" -> "Amazon Pay"
-    "Googlepay" -> "Google Pay"
-    "Applepay" -> "Apple Pay"
-    else -> value
-}
+private fun paymentMethodName(value: String): String =
+    when (value) {
+        "Card" -> "カード"
+        "Konbini" -> "コンビニ"
+        "Paypay" -> "PayPay"
+        "Virtualaccount" -> "銀行振込"
+        "Amazonpay" -> "Amazon Pay"
+        "Googlepay" -> "Google Pay"
+        "Applepay" -> "Apple Pay"
+        else -> value
+    }

@@ -39,7 +39,10 @@ data class PreregistrationItem(
 )
 
 @Composable
-fun PreregistrationActions(activity: MainActivity, detail: AppDetail) {
+fun PreregistrationActions(
+    activity: MainActivity,
+    detail: AppDetail,
+) {
     val owner = activity.state.me?.id
     var registered by remember(detail.slug, owner) { mutableStateOf<String?>(null) }
     var confirmation by remember(detail.slug, owner) { mutableStateOf(false) }
@@ -54,12 +57,17 @@ fun PreregistrationActions(activity: MainActivity, detail: AppDetail) {
             registered = "notify"
         }
     }) { Text(if (registered == "notify") "通知のみで登録済み" else "通知のみで事前登録") }
-    val decision = AgeConfirmationPolicy.decision(
-        detail.age_rating,
-        activity.state.me?.birth_date,
-        java.time.LocalDate.now(java.time.ZoneId.of("Asia/Tokyo")),
-    )
-    fun register(ack: Boolean, adult: Boolean) {
+    val decision =
+        AgeConfirmationPolicy.decision(
+            detail.age_rating,
+            activity.state.me?.birth_date,
+            java.time.LocalDate.now(java.time.ZoneId.of("Asia/Tokyo")),
+        )
+
+    fun register(
+        ack: Boolean,
+        adult: Boolean,
+    ) {
         activity.savePreregistration(detail.slug, PreregistrationChoice("download", ack, adult)) {
             registered = "download"
         }
@@ -73,9 +81,11 @@ fun PreregistrationActions(activity: MainActivity, detail: AppDetail) {
     } else if (decision == AgeConfirmation.BLOCKED) {
         Text("18歳以上向けの製品は通知のみで登録できます")
     }
-    if (registered != null) TextButton(onClick = {
-        activity.savePreregistration(detail.slug, null) { registered = null }
-    }) { Text("事前登録を解除") }
+    if (registered != null) {
+        TextButton(onClick = {
+            activity.savePreregistration(detail.slug, null) { registered = null }
+        }) { Text("事前登録を解除") }
+    }
     if (confirmation) {
         AgeConfirmationDialog(
             decision,
@@ -107,7 +117,15 @@ fun PreregistrationList(activity: MainActivity) {
     items.forEach { item ->
         Text(item.app.name)
         Text(item.app.release_date_text ?: "発売予定未定")
-        Text(if (item.notified_at != null) "通知済み" else if (item.android_action == "download") "自動ダウンロード" else "通知のみ")
+        Text(
+            if (item.notified_at != null) {
+                "通知済み"
+            } else if (item.android_action == "download") {
+                "自動ダウンロード"
+            } else {
+                "通知のみ"
+            },
+        )
         TextButton(onClick = { activity.detail(item.app.slug) }) { Text("製品を見る") }
         TextButton(
             enabled = !activity.state.busy,

@@ -43,6 +43,8 @@ internal enum class AccountPage(val title: Int) {
     REMOTE(R.string.account_remote),
     BILLING(R.string.account_billing),
     CODES(R.string.account_copy_codes),
+    EXPORT(R.string.export_title),
+    DELETE(R.string.delete_title),
 }
 
 internal class AccountEditor(
@@ -105,6 +107,13 @@ internal class AccountEditor(
         }
     }
 
+    fun done(text: Int) {
+        page = AccountPage.MENU
+        verified = false
+        message = activity.getString(text)
+        activity.refreshAccount()
+    }
+
     fun updated(me: Me) {
         activity.state.me = me
         page = AccountPage.MENU
@@ -114,7 +123,10 @@ internal class AccountEditor(
 }
 
 @Composable
-internal fun PendingPreferences(activity: MainActivity, me: Me) {
+internal fun PendingPreferences(
+    activity: MainActivity,
+    me: Me,
+) {
     var later by remember { mutableStateOf(false) }
     if (later || me.settings?.needsChoice != true || me.status != "active") return
     if (activity.state.screen !in listOf(Screen.HOME, Screen.SETTINGS)) return
@@ -122,7 +134,10 @@ internal fun PendingPreferences(activity: MainActivity, me: Me) {
 }
 
 @Composable
-internal fun AccountButton(activity: MainActivity, me: Me) {
+internal fun AccountButton(
+    activity: MainActivity,
+    me: Me,
+) {
     var open by remember(me.id) { mutableStateOf(false) }
     TextButton(onClick = { open = true }) { Text(stringResource(R.string.account_settings)) }
     if (open) key(me.id) { AccountDialog(activity, me, AccountPage.MENU) { open = false } }
@@ -185,10 +200,15 @@ internal fun AccountDialog(
 }
 
 @Composable
-private fun AccountContent(form: AccountEditor, me: Me) {
+private fun AccountContent(
+    form: AccountEditor,
+    me: Me,
+) {
     val needsCheck =
         when (form.page) {
-            AccountPage.ENABLE, AccountPage.DISABLE, AccountPage.REPLACE, AccountPage.BILLING -> true
+            AccountPage.ENABLE, AccountPage.DISABLE, AccountPage.REPLACE, AccountPage.BILLING,
+            AccountPage.EXPORT, AccountPage.DELETE,
+            -> true
             AccountPage.QUESTION, AccountPage.PASSWORD -> !me.has_password
             else -> false
         }
@@ -214,6 +234,8 @@ private fun AccountContent(form: AccountEditor, me: Me) {
                     }
                     add(AccountPage.REMOTE)
                     add(AccountPage.BILLING)
+                    add(AccountPage.EXPORT)
+                    add(AccountPage.DELETE)
                 }
             links.forEach { next ->
                 TextButton(enabled = !form.busy, onClick = { form.go(next) }) {
@@ -227,6 +249,8 @@ private fun AccountContent(form: AccountEditor, me: Me) {
         AccountPage.BILLING -> BillingForm(form, me)
         AccountPage.REMOTE -> RemoteForm(form, me)
         AccountPage.CODES -> BackupCodes(form)
+        AccountPage.EXPORT -> ExportForm(form)
+        AccountPage.DELETE -> DeleteForm(form, me)
         else -> FactorForm(form, me)
     }
 }

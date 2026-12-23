@@ -110,8 +110,8 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                         loadLibrary(app, app.api).filter { it.state == AppState.UPDATE }
                             .sortedBy { it.build?.files?.firstOrNull()?.size_bytes ?: Long.MAX_VALUE }
                             .take(5).forEach {
-                            enqueueUpdate(app, it, automatic = true)
-                        }
+                                enqueueUpdate(app, it, automatic = true)
+                            }
                     }
                 }
                 Result.success()

@@ -9,10 +9,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.withContext
 import com.arunhistory.penace.shared.PurchasePolicy
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun OrderHistoryScreen(activity: MainActivity) {
@@ -21,9 +21,10 @@ fun OrderHistoryScreen(activity: MainActivity) {
         Text("購入履歴にはログインが必要です")
         return
     }
-    val api = remember(activity, owner) {
-        PurchaseApi((activity.application as StoreApplication).api)
-    }
+    val api =
+        remember(activity, owner) {
+            PurchaseApi((activity.application as StoreApplication).api)
+        }
     var items by remember(owner) { mutableStateOf<List<PurchaseOrder>>(emptyList()) }
     var selected by remember(owner) { mutableStateOf<PurchaseOrder?>(null) }
     var refresh by remember(owner) { mutableStateOf(0) }
@@ -42,7 +43,10 @@ fun OrderHistoryScreen(activity: MainActivity) {
     Text("購入履歴")
     val detail = selected
     if (detail != null) {
-        TextButton(onClick = { selected = null; refresh++ }) { Text("一覧へ") }
+        TextButton(onClick = {
+            selected = null
+            refresh++
+        }) { Text("一覧へ") }
         Text(detail.product_name)
         Text("¥${PurchasePolicy.formattedAmount(detail.amount_jpy.toInt())}（税込）")
         PaymentOrderPanel(activity, api, detail) { fresh ->
@@ -50,23 +54,28 @@ fun OrderHistoryScreen(activity: MainActivity) {
             if (fresh.status == "paid") activity.refreshAccount()
         }
     } else {
-        Button(onClick = { error = ""; refresh++ }) { Text("更新") }
+        Button(onClick = {
+            error = ""
+            refresh++
+        }) { Text("更新") }
         if (error.isNotEmpty()) Text(error)
         items.forEach { item ->
             TextButton(onClick = { selected = item }) {
                 Text("${item.product_name} ¥${PurchasePolicy.formattedAmount(item.amount_jpy.toInt())}")
             }
-            Text(when (item.status) {
-                "paid" -> "購入済み"
-                "pending" -> "確認中"
-                "awaiting_payment" -> "お支払い待ち"
-                "refunded" -> "返金済み"
-                "expired" -> "期限切れ"
-                "canceled" -> "取り消し"
-                "failed" -> "失敗"
-                "charged_back" -> "チャージバック"
-                else -> "処理中"
-            })
+            Text(
+                when (item.status) {
+                    "paid" -> "購入済み"
+                    "pending" -> "確認中"
+                    "awaiting_payment" -> "お支払い待ち"
+                    "refunded" -> "返金済み"
+                    "expired" -> "期限切れ"
+                    "canceled" -> "取り消し"
+                    "failed" -> "失敗"
+                    "charged_back" -> "チャージバック"
+                    else -> "処理中"
+                },
+            )
         }
     }
 }

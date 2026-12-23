@@ -88,12 +88,14 @@ internal class AccountApi(
             post("/reauth", if (password.isEmpty()) emptyMap() else mapOf("password" to password)),
         )
 
-    fun confirm(id: String, code: String) {
+    fun confirm(
+        id: String,
+        code: String,
+    ) {
         post("/reauth/verify", mapOf("challenge_id" to id, "code" to code))
     }
 
-    fun question(): String =
-        api.json.decodeFromString<UserQuestion>(call("/secret-question")).question.orEmpty()
+    fun question(): String = api.json.decodeFromString<UserQuestion>(call("/secret-question")).question.orEmpty()
 
     fun saveQuestion(
         question: String,
@@ -104,7 +106,10 @@ internal class AccountApi(
         call("/secret-question", "PUT", api.json.encodeToString(fields))
     }
 
-    fun password(current: String, next: String) {
+    fun password(
+        current: String,
+        next: String,
+    ) {
         post("/password", mapOf("current_password" to current, "new_password" to next))
     }
 
@@ -113,7 +118,10 @@ internal class AccountApi(
             require(FactorSetup.matches(it.otpauth_uri, it.secret_b32))
         }
 
-    fun issue(code: String, renew: Boolean): List<String> {
+    fun issue(
+        code: String,
+        renew: Boolean,
+    ): List<String> {
         require(AuthPolicy.code(code))
         val path = if (renew) "/2fa/recovery-codes" else "/2fa/enable"
         val reply = api.json.decodeFromString<Recovery>(post(path, mapOf("code" to code)))
@@ -138,10 +146,11 @@ internal class AccountApi(
         require(device.current && device.platform == "android")
         require(device.id.matches(Regex("[0-9a-fA-F-]{36}")))
         require(!enabled || AuthPolicy.code(code))
-        val body = buildJsonObject {
-            put("enabled", enabled)
-            if (enabled) put("code", code)
-        }
+        val body =
+            buildJsonObject {
+                put("enabled", enabled)
+                if (enabled) put("code", code)
+            }
         call("/devices/${device.id}/remote-install", "PUT", body.toString())
     }
 
@@ -157,5 +166,22 @@ internal class AccountApi(
             require(address.complete)
             call("/billing", "PUT", api.json.encodeToString(address))
         }
+    }
+
+    fun exports(): List<DataExport> = api.json.decodeFromString<ExportList>(call("/exports")).items
+
+    fun requestExport() {
+        call("/exports", "POST", "{}")
+    }
+
+    fun exportFile(id: String): ByteArray {
+        require(id.matches(Regex("[0-9a-fA-F-]{36}")))
+        return api.bytes("/v1/me/exports/$id/file", identity)
+    }
+
+    fun scheduleDeletion(): DeletionResult = api.json.decodeFromString(call("/delete", "POST", "{}"))
+
+    fun cancelDeletion() {
+        call("/delete/cancel", "POST", "{}")
     }
 }

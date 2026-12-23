@@ -10,7 +10,10 @@ object PlayProtectGuide {
 
     fun hasSeen(choice: String?): Boolean = choice == "acknowledged" || choice == "suppressed"
 
-    fun shouldShow(pending: Boolean, choice: String?): Boolean = pending && !hasSeen(choice)
+    fun shouldShow(
+        pending: Boolean,
+        choice: String?,
+    ): Boolean = pending && !hasSeen(choice)
 
     fun afterAcknowledgement(suppress: Boolean): String = if (suppress) "suppressed" else "acknowledged"
 

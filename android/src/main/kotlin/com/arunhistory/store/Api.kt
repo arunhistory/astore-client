@@ -20,6 +20,7 @@ class ApiException(
     val remainingAttempts: Int? = null,
     val priceJpy: Long? = null,
     val birthDate: String? = null,
+    val reason: String? = null,
 ) : Exception(message)
 
 data class SessionSnapshot(val token: String?, val identity: String?)
@@ -58,6 +59,33 @@ class StoreApi(
         return builder.build()
     }
 
+    // 認証つきのファイル（データの書き出しの zip）。つなぎ直しはしない。
+    fun bytes(
+        path: String,
+        expectedIdentity: String,
+        limit: Long = 512L * 1024 * 1024,
+    ): ByteArray {
+        val snapshot = session.snapshot()
+        if (snapshot.identity != expectedIdentity || snapshot.token == null) {
+            throw ApiException(401, "unauthenticated", "ログインし直してください")
+        }
+        val req =
+            Request.Builder().url(url(path))
+                .header("Authorization", "Bearer ${snapshot.token}")
+                .header("X-Client", "android")
+                .header("X-Store-Version-Code", BuildConfig.VERSION_CODE.toString())
+                .build()
+        client.newCall(req).execute().use { res ->
+            if (!res.isSuccessful) {
+                val err = runCatching { json.decodeFromString<ErrorBody>(res.body?.string().orEmpty()).error }.getOrNull()
+                throw ApiException(res.code, err?.code.orEmpty(), err?.message ?: "通信に失敗しました")
+            }
+            val body = res.body ?: throw ApiException(res.code, "", "通信に失敗しました")
+            if (body.contentLength() > limit) throw ApiException(413, "too_large", "ファイルが大きすぎます")
+            return body.bytes()
+        }
+    }
+
     fun call(
         path: String,
         query: Map<String, String> = emptyMap(),
@@ -87,8 +115,11 @@ class StoreApi(
                     if (token != null) header("Authorization", "Bearer $token")
                     header("X-Client", "android")
                     header("X-Store-Version-Code", BuildConfig.VERSION_CODE.toString())
-                    if (method != null) this.method(method, body?.toRequestBody(media))
-                    else if (body != null) post(body.toRequestBody(media))
+                    if (method != null) {
+                        this.method(method, body?.toRequestBody(media))
+                    } else if (body != null) {
+                        post(body.toRequestBody(media))
+                    }
                 }.build()
             var wait: Long? = null
             var rotated = false
@@ -130,6 +161,7 @@ class StoreApi(
                         err?.remaining_attempts,
                         err?.price_jpy,
                         err?.birth_date,
+                        err?.reason,
                     )
                 }
             }
@@ -229,10 +261,16 @@ class StoreApi(
         call("/v1/downloads/complete", body = json.encodeToString(CompleteDownload(ticketId)))
     }
 
-    fun preregistration(slug: String, input: PreregistrationChoice?) {
+    fun preregistration(
+        slug: String,
+        input: PreregistrationChoice?,
+    ) {
         require(slug.matches(Regex("[a-z0-9-]+")))
-        call("/v1/preregistrations/$slug", body = input?.let { json.encodeToString(it) },
-            method = if (input == null) "DELETE" else "PUT")
+        call(
+            "/v1/preregistrations/$slug",
+            body = input?.let { json.encodeToString(it) },
+            method = if (input == null) "DELETE" else "PUT",
+        )
     }
 
     fun preregistrations(): Items<PreregistrationItem> = get("/v1/preregistrations")

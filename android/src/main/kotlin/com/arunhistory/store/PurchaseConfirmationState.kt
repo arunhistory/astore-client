@@ -6,6 +6,5 @@ data class PurchaseConfirmationState(val price: Long, val revision: Int = 0) {
         require(price in 1..9_999_999)
     }
 
-    fun changed(newPrice: Long): PurchaseConfirmationState =
-        PurchaseConfirmationState(newPrice, revision + 1)
+    fun changed(newPrice: Long): PurchaseConfirmationState = PurchaseConfirmationState(newPrice, revision + 1)
 }

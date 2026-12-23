@@ -22,42 +22,58 @@ import com.arunhistory.penace.shared.PurchasePolicy
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PaymentWebSheet(url: String, close: () -> Unit) {
+fun PaymentWebSheet(
+    url: String,
+    close: () -> Unit,
+) {
     val context = LocalContext.current
-    val view = remember(url) {
-        WebView(context).apply {
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.allowFileAccess = false
-            settings.allowContentAccess = false
-            settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            settings.javaScriptCanOpenWindowsAutomatically = false
-            settings.setSupportMultipleWindows(false)
-            CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
-            webViewClient = object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                    val destination = request.url
-                    if (destination.scheme == "https" && destination.userInfo == null) return false
-                    if (!request.isForMainFrame) return true
-                    // 外部アプリへの遷移は閲覧用Intentに限定し、受信したextrasやcomponentは渡さない。
-                    val data = if (destination.scheme == "intent") {
-                        runCatching { Intent.parseUri(destination.toString(), Intent.URI_INTENT_SCHEME).data }.getOrNull()
-                    } else destination
-                    if (data?.scheme == "paypay") {
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(data.toString()))
-                                .addCategory(Intent.CATEGORY_BROWSABLE))
+    val view =
+        remember(url) {
+            WebView(context).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.allowFileAccess = false
+                settings.allowContentAccess = false
+                settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                settings.javaScriptCanOpenWindowsAutomatically = false
+                settings.setSupportMultipleWindows(false)
+                CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
+                webViewClient =
+                    object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView,
+                            request: WebResourceRequest,
+                        ): Boolean {
+                            val destination = request.url
+                            if (destination.scheme == "https" && destination.userInfo == null) return false
+                            if (!request.isForMainFrame) return true
+                            // 外部アプリへの遷移は閲覧用Intentに限定し、受信したextrasやcomponentは渡さない。
+                            val data =
+                                if (destination.scheme == "intent") {
+                                    runCatching { Intent.parseUri(destination.toString(), Intent.URI_INTENT_SCHEME).data }.getOrNull()
+                                } else {
+                                    destination
+                                }
+                            if (data?.scheme == "paypay") {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(data.toString()))
+                                            .addCategory(Intent.CATEGORY_BROWSABLE),
+                                    )
+                                }
+                            }
+                            return true
+                        }
+
+                        override fun onPageFinished(
+                            view: WebView,
+                            url: String,
+                        ) {
+                            if (PurchasePolicy.isReturnUrl(url)) close()
                         }
                     }
-                    return true
-                }
-
-                override fun onPageFinished(view: WebView, url: String) {
-                    if (PurchasePolicy.isReturnUrl(url)) close()
-                }
             }
         }
-    }
     DisposableEffect(view) {
         var active = true
         val cookies = CookieManager.getInstance()

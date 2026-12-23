@@ -14,8 +14,10 @@ class PurchasePriceTest {
             val json = Json.encodeToString(PurchaseConfirmRequest("product", 1200, method))
             assertTrue(json.contains("\"expected_price_jpy\":1200"))
         }
-        assertTrue(Json.encodeToString(PurchaseEmailRequest("product", 1200))
-            .contains("\"expected_price_jpy\":1200"))
+        assertTrue(
+            Json.encodeToString(PurchaseEmailRequest("product", 1200))
+                .contains("\"expected_price_jpy\":1200"),
+        )
     }
 
     @Test

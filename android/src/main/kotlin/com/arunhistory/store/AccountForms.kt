@@ -18,7 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 
 @Composable
-internal fun PreferencesForm(form: AccountEditor, me: Me, prefs: NotificationSettings) {
+internal fun PreferencesForm(
+    form: AccountEditor,
+    me: Me,
+    prefs: NotificationSettings,
+) {
     var inbox by remember { mutableStateOf(prefs.promo_inbox.takeIf { prefs.promo_inbox_asked }) }
     var report by remember {
         mutableStateOf(prefs.crash_reports.takeIf { prefs.crash_reports_asked })
@@ -51,7 +55,10 @@ internal fun PreferencesForm(form: AccountEditor, me: Me, prefs: NotificationSet
 }
 
 @Composable
-internal fun VerifyAccount(form: AccountEditor, me: Me) {
+internal fun VerifyAccount(
+    form: AccountEditor,
+    me: Me,
+) {
     var password by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var reply by remember { mutableStateOf<NativeChallenge?>(null) }
@@ -83,7 +90,10 @@ internal fun VerifyAccount(form: AccountEditor, me: Me) {
 }
 
 @Composable
-internal fun QuestionForm(form: AccountEditor, me: Me) {
+internal fun QuestionForm(
+    form: AccountEditor,
+    me: Me,
+) {
     var question by remember { mutableStateOf("") }
     var answer by remember { mutableStateOf("") }
     var current by remember { mutableStateOf("") }
@@ -112,7 +122,10 @@ internal fun QuestionForm(form: AccountEditor, me: Me) {
 }
 
 @Composable
-internal fun PasswordForm(form: AccountEditor, me: Me) {
+internal fun PasswordForm(
+    form: AccountEditor,
+    me: Me,
+) {
     var current by remember { mutableStateOf("") }
     var next by remember { mutableStateOf("") }
     var repeat by remember { mutableStateOf("") }
@@ -134,7 +147,11 @@ internal fun PasswordForm(form: AccountEditor, me: Me) {
 }
 
 @Composable
-private fun AddressField(value: String, label: Int, change: (String) -> Unit) {
+private fun AddressField(
+    value: String,
+    label: Int,
+    change: (String) -> Unit,
+) {
     OutlinedTextField(
         value,
         change,
@@ -145,7 +162,10 @@ private fun AddressField(value: String, label: Int, change: (String) -> Unit) {
 }
 
 @Composable
-internal fun BillingForm(form: AccountEditor, me: Me) {
+internal fun BillingForm(
+    form: AccountEditor,
+    me: Me,
+) {
     var address by remember { mutableStateOf(PostalAddress()) }
     var ready by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
@@ -190,7 +210,10 @@ internal fun BillingForm(form: AccountEditor, me: Me) {
 
 @Suppress("DEPRECATION")
 @Composable
-internal fun RemoteForm(form: AccountEditor, me: Me) {
+internal fun RemoteForm(
+    form: AccountEditor,
+    me: Me,
+) {
     val activity = form.activity
     var current by remember { mutableStateOf<AccountDevice?>(null) }
     var code by remember { mutableStateOf("") }

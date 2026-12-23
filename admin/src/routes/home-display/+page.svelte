@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sectionPlatforms } from '$lib/wp30';
   import { request, errorMessage } from '$lib/session';
   import { AdminError } from '$lib/api';
   import {
@@ -165,9 +166,7 @@
           </p>{/if}
         <label
           >対象<select bind:value={section.platform}>
-            <option value="all">すべて</option><option value="android">Android</option><option
-              value="pc">PC</option
-            >
+            {#each sectionPlatforms as p (p.id)}<option value={p.id}>{p.label}</option>{/each}
           </select></label
         >
         <label><input type="checkbox" bind:checked={section.enabled} /> 有効</label>

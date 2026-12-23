@@ -82,7 +82,7 @@
     {/if}
     <h3>検査結果</h3>
     {#if selected.target_sdk != null}<p>対象 Android API：{selected.target_sdk}</p>{/if}
-    {#each selected.play_protect_warnings ?? [] as warning}
+    {#each selected.play_protect_warnings ?? [] as warning (warning)}
       <p role="status">{playProtectWarningLabel(warning)}</p>
     {/each}
     {#each selected.files as file (file.id)}
@@ -123,7 +123,7 @@
       <li>
         {release.version_name} · {osLabel(release.platform)}
         <StatusPill status={release.state} />
-        {#each release.play_protect_warnings ?? [] as warning}
+        {#each release.play_protect_warnings ?? [] as warning (warning)}
           <p>{playProtectWarningLabel(warning)}</p>
         {/each}
       </li>

@@ -12,11 +12,13 @@ import { adminDeviceHandlers } from './adminDevices';
 import { demographicsHandlers } from './demographics';
 import { drivenHandlers } from './driven';
 import { paymentHandlers } from './payments';
+import { wp30Handlers } from './wp30';
 
 export const handlers = [
   ...demographicsHandlers,
   ...drivenHandlers,
   ...paymentHandlers,
+  ...wp30Handlers,
   ...githubHandlers,
   ...adminDeviceHandlers,
   ...authHandlers,

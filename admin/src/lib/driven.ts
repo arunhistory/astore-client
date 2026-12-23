@@ -15,7 +15,7 @@ export interface Section {
   kind: Kind;
   title: string;
   params: { limit?: number; genre?: string; app_slug?: string; caption?: string; slugs?: string[] };
-  platform: 'all' | 'android' | 'pc';
+  platform: 'all' | 'android' | 'pc' | 'windows';
   enabled: boolean;
   starts_at: string | null;
   ends_at: string | null;

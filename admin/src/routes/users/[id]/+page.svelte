@@ -4,6 +4,7 @@
   import { timeLabel } from '$lib/format';
   import { request, errorMessage } from '$lib/session';
   import { validReason } from '$lib/model';
+  import WalletPanel from '$lib/WalletPanel.svelte';
   import type { AdminUser } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
@@ -115,6 +116,7 @@
     >権利付与</button
   >
 </section>
+<WalletPanel userId={user.id} />
 <section>
   <h2>セッション</h2>
   {#each user.sessions as row (row.id)}<p>

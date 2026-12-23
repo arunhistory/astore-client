@@ -1,6 +1,35 @@
 import { HttpResponse } from 'msw';
 import { endpoint, invalid, missing } from './http';
 import { launchItems, canSaveCheck, type LaunchCheck } from '../lib/payment-launch';
+import type { AdminOrder, Wallet } from '../lib/payments-admin';
+
+const orders: AdminOrder[] = [
+  {
+    id: '11111111-1111-4111-8111-111111111111',
+    user_id: 'u-demo',
+    product_id: 'p-demo',
+    product_name: '本編',
+    app_name: '30日王国',
+    amount_jpy: 1200,
+    status: 'paid',
+    pay_type: 'Card',
+    pay_with: 'page',
+    review: false,
+    fincode_order_id: 'pn0123456789abcdef0123456789ab',
+    created_at: new Date().toISOString(),
+    paid_at: new Date().toISOString(),
+    refunded_at: null,
+    refund_reason: null,
+    refund_note: null,
+    revoke_on_refund: null,
+    manual_refund_jpy: null,
+    manual_refunded_on: null,
+    pay_due_at: null,
+  },
+];
+const wallets: Wallet[] = [
+  { app_id: 'demo', app_name: '30日王国', currency: 'coin', balance: 30, debt: 0 },
+];
 
 const initial: LaunchCheck[] = launchItems.map((item) => ({
   item,
@@ -19,6 +48,77 @@ function read(): LaunchCheck[] {
 }
 
 export const paymentHandlers = [
+  endpoint('get', '/payments/orders', () => HttpResponse.json({ items: orders })),
+  endpoint('get', '/payments/orders/:id', (_s, { params }) => {
+    const order = orders.find((o) => o.id === params.id);
+    if (!order) return missing();
+    return HttpResponse.json({ order, entitlements: [], wallet_ledger: [] });
+  }),
+  endpoint('post', '/payments/orders/:id/refresh', () =>
+    HttpResponse.json({ remote: { status: 'CAPTURED', amount_jpy: 1200, pay_type: 'Card' } }),
+  ),
+  endpoint(
+    'post',
+    '/payments/orders/:id/refund',
+    async (_s, { params, request }) => {
+      const order = orders.find((o) => o.id === params.id);
+      if (!order) return missing();
+      const b = (await request.json()) as { reason: string; note: string; revoke: boolean };
+      if (!b.reason || !b.note || typeof b.revoke !== 'boolean') return invalid();
+      Object.assign(order, {
+        status: 'refunded',
+        refund_reason: b.reason,
+        refund_note: b.note,
+        revoke_on_refund: b.revoke,
+        refunded_at: new Date().toISOString(),
+      });
+      return new HttpResponse(null, { status: 204 });
+    },
+    { dangerous: true },
+  ),
+  endpoint(
+    'post',
+    '/payments/orders/:id/chargeback',
+    () => new HttpResponse(null, { status: 204 }),
+    { dangerous: true },
+  ),
+  endpoint('get', '/payments/sales', () =>
+    HttpResponse.json({
+      items: [
+        {
+          period: '2026-12-23',
+          count: 1,
+          gross_jpy: 1200,
+          refunded_jpy: 0,
+          by_method: { Card: 1200 },
+        },
+      ],
+    }),
+  ),
+  endpoint('get', '/payments/reconciliations', () =>
+    HttpResponse.json({
+      items: [
+        {
+          day: '2026-12-22',
+          checked_at: new Date().toISOString(),
+          diffs: [{ fincode_order_id: 'pnffff', ours: 'none', theirs: 'CAPTURED 100' }],
+        },
+      ],
+    }),
+  ),
+  endpoint('get', '/users/:id/wallets', () => HttpResponse.json({ items: wallets })),
+  endpoint(
+    'post',
+    '/users/:id/wallets',
+    async (_s, { request }) => {
+      const b = (await request.json()) as { app_id: string; currency: string; delta: number };
+      const w = wallets.find((x) => x.app_id === b.app_id && x.currency === b.currency);
+      if (!w) return invalid();
+      w.balance += b.delta;
+      return HttpResponse.json({ balance: w.balance });
+    },
+    { dangerous: true },
+  ),
   endpoint('get', '/payments/launch-checks', () => HttpResponse.json({ items: read() })),
   endpoint(
     'put',
@@ -29,15 +129,23 @@ export const paymentHandlers = [
       const old = rows.find((r) => r.item === item);
       if (!old) return missing();
       const body = (await request.json()) as { checked: boolean; note: string };
-      if (typeof body.checked !== 'boolean' || typeof body.note !== 'string' ||
-        !canSaveCheck(body.note, body.checked, false)) return invalid();
-      const next = rows.map((row) => row.item === item ? {
-        ...row,
-        checked: body.checked,
-        note: body.note,
-        checked_at: new Date().toISOString(),
-        checked_by: state.session.admin?.id ?? null,
-      } : row);
+      if (
+        typeof body.checked !== 'boolean' ||
+        typeof body.note !== 'string' ||
+        !canSaveCheck(body.note, body.checked, false)
+      )
+        return invalid();
+      const next = rows.map((row) =>
+        row.item === item
+          ? {
+              ...row,
+              checked: body.checked,
+              note: body.note,
+              checked_at: new Date().toISOString(),
+              checked_by: state.session.admin?.id ?? null,
+            }
+          : row,
+      );
       sessionStorage.setItem('penace-launch-checks', JSON.stringify(next));
       return HttpResponse.json({ items: next });
     },

@@ -15,6 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.arunhistory.penace.shared.PaymentFlow
 import com.arunhistory.penace.shared.PurchasePolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -77,6 +78,22 @@ private fun PurchasePanel(
     var openSetup by remember { mutableStateOf(false) }
     var attempt by remember { mutableStateOf(UUID.randomUUID().toString()) }
     var order by remember { mutableStateOf<PurchaseOrder?>(null) }
+    var cards by remember { mutableStateOf<List<SavedCard>>(emptyList()) }
+    var payWith by remember { mutableStateOf<PayChoice>(PayChoice.Other) }
+    var keyDevice by remember { mutableStateOf<String?>(null) }
+    var keyFallback by remember { mutableStateOf(false) }
+    var keyGuide by remember { mutableStateOf<Int?>(null) }
+    var adultAttest by remember { mutableStateOf(false) }
+    var adultNeeded by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(me.id) {
+        runCatching { withContext(Dispatchers.IO) { api.cards() } }.onSuccess { list ->
+            cards = list
+            payWith = CardRules.choices(list).first()
+        }
+        runCatching { withContext(Dispatchers.IO) { api.currentDevice() } }.getOrNull()?.let { device ->
+            if (PurchaseKeys.supported() && runCatching { PurchaseKeys.has(device) }.getOrDefault(false)) keyDevice = device
+        }
+    }
     val methods =
         (
             settings.methods +
@@ -127,6 +144,11 @@ private fun PurchasePanel(
                         message = activity.getString(R.string.purchase_setup_needed)
                     }
                     "price_changed" -> priceChanged(e.priceJpy)
+                    "adult_attest_required" -> {
+                        needsAttest = true
+                        adultNeeded = true
+                        confirmation = null
+                    }
                     "age_attest_required" -> {
                         needsAttest = true
                         confirmation = null
@@ -148,7 +170,7 @@ private fun PurchasePanel(
 
     fun check() =
         launch {
-            val reply = withContext(Dispatchers.IO) { api.precheck(product.id, ageAck) }
+            val reply = withContext(Dispatchers.IO) { api.precheck(product.id, ageAck, adultAttest) }
             if (activity.state.me?.id == me.id) {
                 setup = null
                 confirmation = PurchaseConfirmationState(reply.price_jpy)
@@ -194,10 +216,19 @@ private fun PurchasePanel(
             Checkbox(attested, { attested = it }, enabled = !busy)
             Text("生年月日に偽りはありません")
         }
-        Button(enabled = attested && !busy, onClick = {
-            launch {
-                withContext(Dispatchers.IO) { api.attest(checkNotNull(me.birth_date)) }
+        Button(enabled = PaymentRules.canAttest(attested, me.birth_date) && !busy, onClick = {
+            if (adultNeeded) {
+                // 18 歳以上向けは入手のたびに確かめ、注文に adult_attest を付ける（24 §7）。
+                adultAttest = true
                 needsAttest = false
+                attested = false
+                check()
+            } else {
+                launch {
+                    withContext(Dispatchers.IO) { api.attest(checkNotNull(me.birth_date)) }
+                    needsAttest = false
+                    attested = false
+                }
             }
         }) { Text("同意する") }
     }
@@ -226,67 +257,144 @@ private fun PurchasePanel(
     }
     val current = confirmation
     if (current != null && order == null) {
-        Text(product.name)
-        Text("買い切りのアプリ・対応OS：${product.platforms.joinToString("／")}")
-        Text("送料なし")
-        Text("支払い方法：${methods.joinToString("／") { paymentMethodName(it) }}")
-        Text("カード・PayPay等はすぐ。コンビニ・振込は支払い期限まで。")
-        Text("支払いが確かめられたらすぐに使えます。")
-        Text("原則返金しません。重大な場合のみ返金します。")
-        TextButton(onClick = { activity.openWeb("/legal/refund") }) { Text("返金の決まり") }
-        TextButton(onClick = { activity.openLegal("terms") }) { Text("利用規約") }
-        TextButton(onClick = { activity.openLegal("license") }) { Text("ライセンス規約") }
-        TextButton(onClick = { activity.openWeb("/legal/tokushoho") }) { Text("特定商取引法に基づく表記") }
-        if (!me.has_password) {
+        val price = PaymentFlow.priceLabel(current.price)
+        // 24 §3.2A：最後の確認画面。全部この 1 画面に出し、価格はボタンのすぐ上。
+        PaymentRules.finalItems(product.kind).forEach { item ->
+            Text(
+                when (item) {
+                    R.string.final_platforms -> activity.getString(item, product.platforms.joinToString("／"))
+                    R.string.final_price -> activity.getString(item, price)
+                    R.string.final_methods -> activity.getString(item, methods.joinToString("／") { paymentMethodName(it) })
+                    R.string.final_kind_app, R.string.final_kind_iap, R.string.final_kind_consumable ->
+                        activity.getString(
+                            item,
+                            product.name,
+                        )
+                    else -> activity.getString(item)
+                },
+            )
+        }
+        TextButton(onClick = { activity.openWeb("/legal/refund") }) { Text(activity.getString(R.string.final_link_refund)) }
+        TextButton(onClick = { activity.openLegal("terms") }) { Text(activity.getString(R.string.final_link_terms)) }
+        TextButton(onClick = { activity.openLegal("license") }) { Text(activity.getString(R.string.final_link_license)) }
+        TextButton(onClick = { activity.openWeb("/legal/tokushoho") }) { Text(activity.getString(R.string.final_link_tokushoho)) }
+        if (cards.isNotEmpty()) {
+            Text(activity.getString(R.string.card_choose))
+            CardRules.choices(cards).forEach { choice ->
+                Row {
+                    androidx.compose.material3.RadioButton(selected = payWith == choice, onClick = { payWith = choice }, enabled = !busy)
+                    Text(
+                        when (choice) {
+                            is PayChoice.Saved -> CardRules.label(choice.card)
+                            PayChoice.Other -> activity.getString(R.string.card_other_methods)
+                        },
+                    )
+                }
+            }
+        }
+        val useKey = keyDevice != null && !keyFallback
+        if (!useKey && !me.has_password) {
             TextButton(enabled = !busy, onClick = {
                 launch {
                     withContext(Dispatchers.IO) { api.email(product.id, current.price) }
                     codeSent = true
                     credential = ""
                 }
-            }) { Text("購入確認コードを送る") }
+            }) { Text(activity.getString(R.string.purchase_send_code)) }
         }
-        OutlinedTextField(
-            value = credential,
-            onValueChange = { credential = it.take(if (me.has_password) 512 else 6) },
-            enabled = !busy,
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            label = { Text(if (me.has_password) "パスワード" else "メールの6桁コード") },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text("¥${PurchasePolicy.formattedAmount(current.price.toInt())}（税込）")
+        keyGuide?.let { Text(activity.getString(it)) }
+        if (!useKey) {
+            OutlinedTextField(
+                value = credential,
+                onValueChange = { credential = it.take(if (me.has_password) 512 else 6) },
+                enabled = !busy,
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                label = { Text(activity.getString(if (me.has_password) R.string.purchase_password else R.string.purchase_email_code)) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        Text(price)
         Button(
             enabled =
-                !busy && methods.isNotEmpty() && credential.isNotEmpty() &&
-                    (me.has_password || codeSent),
+                !busy && methods.isNotEmpty() &&
+                    (useKey || (credential.isNotEmpty() && (me.has_password || codeSent))),
             onClick = {
-                val input =
-                    PurchaseConfirmRequest(
-                        product.id,
-                        current.price,
-                        if (me.has_password) "password" else "email",
-                        password = if (me.has_password) credential else "",
-                        code = if (me.has_password) "" else credential,
-                    )
+                val typed = credential
                 credential = ""
+                val card = (payWith as? PayChoice.Saved)?.card?.id
                 launch {
+                    val token =
+                        if (useKey) {
+                            val device = checkNotNull(keyDevice)
+                            val challenge = withContext(Dispatchers.IO) { api.challenge(product.id) }
+                            val message =
+                                PurchasePolicy.confirmationMessage(challenge.challenge, product.id, current.price.toInt())
+                            val (outcome, signature) =
+                                PurchaseKeys.sign(
+                                    activity,
+                                    device,
+                                    message,
+                                    activity.getString(R.string.key_prompt_title),
+                                    activity.getString(R.string.key_prompt_password),
+                                )
+                            val next = DeviceKeyPolicy.after(outcome)
+                            if (next.forgetKey) {
+                                PurchaseKeys.forget(device)
+                                runCatching { withContext(Dispatchers.IO) { api.forgetKey(device) } }
+                            }
+                            if (signature == null || next.showPassword) {
+                                keyFallback = true
+                                keyGuide = next.guide
+                                return@launch
+                            }
+                            withContext(Dispatchers.IO) {
+                                api.confirm(
+                                    PurchaseConfirmRequest(
+                                        product.id,
+                                        current.price,
+                                        "device_key",
+                                        challenge_id = challenge.challenge_id,
+                                        signature = signature,
+                                    ),
+                                )
+                            }
+                        } else {
+                            val input =
+                                PurchaseConfirmRequest(
+                                    product.id,
+                                    current.price,
+                                    if (me.has_password) "password" else "email",
+                                    password = if (me.has_password) typed else "",
+                                    code = if (me.has_password) "" else typed,
+                                )
+                            withContext(Dispatchers.IO) { api.confirm(input) }
+                        }
                     val result =
                         withContext(Dispatchers.IO) {
-                            val token = api.confirm(input)
                             kotlin.check(activity.state.me?.id == me.id)
-                            api.create(PurchaseOrderRequest(product.id, token.purchase_token, attempt, ageAck))
+                            api.create(
+                                PurchaseOrderRequest(
+                                    product.id,
+                                    token.purchase_token,
+                                    attempt,
+                                    ageAck,
+                                    pay_with = if (card != null) "saved_card" else "page",
+                                    card_id = card,
+                                    adult_attest = adultAttest,
+                                ),
+                            )
                         }
                     if (activity.state.me?.id == me.id) {
                         if (result.amount_jpy != current.price || result.product_id != product.id) {
-                            message = "注文内容が異なります。購入履歴をご確認ください。"
+                            message = activity.getString(R.string.purchase_mismatch)
                         } else {
                             order = result
                         }
                     }
                 }
             },
-        ) { Text("購入を確定する") }
+        ) { Text(activity.getString(PaymentRules.CONFIRM_BUTTON)) }
     }
     if (message.isNotBlank()) Text(message)
     order?.let { placed ->

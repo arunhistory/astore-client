@@ -45,7 +45,15 @@ fun PaymentWebSheet(
                             request: WebResourceRequest,
                         ): Boolean {
                             val destination = request.url
-                            if (destination.scheme == "https" && destination.userInfo == null) return false
+                            when (PaymentRules.route(destination.toString())) {
+                                PaymentRoute.INSIDE -> return false
+                                PaymentRoute.CLOSE -> {
+                                    close()
+                                    return true
+                                }
+                                PaymentRoute.BLOCK -> return true
+                                PaymentRoute.EXTERNAL -> Unit
+                            }
                             if (!request.isForMainFrame) return true
                             // 外部アプリへの遷移は閲覧用Intentに限定し、受信したextrasやcomponentは渡さない。
                             val data =

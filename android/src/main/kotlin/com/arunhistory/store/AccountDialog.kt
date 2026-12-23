@@ -48,6 +48,7 @@ internal enum class AccountPage(val title: Int) {
     SUPPORT(R.string.support_title),
     FAMILY(R.string.family_title),
     PASSKEYS(R.string.passkey_title),
+    CARDS(R.string.card_title),
 }
 
 internal class AccountEditor(
@@ -262,6 +263,7 @@ private fun AccountContent(
         AccountPage.SUPPORT -> SupportForm(form, me)
         AccountPage.FAMILY -> FamilyForm(form, me)
         AccountPage.PASSKEYS -> PasskeyForm(form, me)
+        AccountPage.CARDS -> CardsForm(form)
         else -> FactorForm(form, me)
     }
 }

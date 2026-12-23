@@ -49,6 +49,14 @@ fun OrderHistoryScreen(activity: MainActivity) {
         }) { Text("一覧へ") }
         Text(detail.product_name)
         Text("¥${PurchasePolicy.formattedAmount(detail.amount_jpy.toInt())}（税込）")
+        if (PaymentRules.receiptAvailable(detail.status)) {
+            TextButton(onClick = {
+                activity.task({ openReceipt(activity, detail.order_id, api.receipt(detail.order_id)) }) { where ->
+                    error = activity.getString(R.string.receipt_saved, where)
+                }
+            }) { Text(activity.getString(R.string.receipt_open)) }
+            if (error.isNotEmpty()) Text(error)
+        }
         PaymentOrderPanel(activity, api, detail) { fresh ->
             selected = fresh
             if (fresh.status == "paid") activity.refreshAccount()

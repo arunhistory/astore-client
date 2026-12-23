@@ -45,7 +45,15 @@ data class PurchaseOrderRequest(
     @OptIn(ExperimentalSerializationApi::class)
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val pay_with: String = "page",
+    val card_id: String? = null,
+    val adult_attest: Boolean = false,
 )
+
+@Serializable
+data class PurchaseChallenge(val challenge_id: String, val challenge: String)
+
+@Serializable
+data class PurchaseKeyRequest(val device_id: String, val public_key: String, val alg: String = "ES256")
 
 @Serializable
 data class PurchaseOrder(
@@ -64,7 +72,7 @@ data class PurchaseOrder(
 @Serializable
 data class AgeAttestation(val birth_date: String)
 
-class PurchaseApi(private val api: StoreApi) {
+class PurchaseApi(internal val api: StoreApi) {
     private val identity = api.session.identity()
 
     private fun call(
@@ -82,8 +90,11 @@ class PurchaseApi(private val api: StoreApi) {
     fun precheck(
         product: String,
         ageAck: Boolean,
+        adultAttest: Boolean = false,
     ): PurchasePrecheck {
-        val query = mapOf("product_id" to product, "age_ack" to ageAck.toString())
+        val query =
+            mapOf("product_id" to product, "age_ack" to ageAck.toString()) +
+                if (adultAttest) mapOf("adult_attest" to "true") else emptyMap()
         return api.json.decodeFromString(call("/v1/purchase/precheck", query))
     }
 
@@ -119,4 +130,33 @@ class PurchaseApi(private val api: StoreApi) {
     }
 
     fun history(): Page<PurchaseOrder> = api.json.decodeFromString(call("/v1/me/orders"))
+
+    internal fun get(path: String) = call(path)
+
+    internal fun post(
+        path: String,
+        body: String,
+    ) = call(path, body = body)
+
+    internal fun delete(path: String) {
+        api.call(path, method = "DELETE", expectedIdentity = requireNotNull(identity), retryTransient = false, allowAnySuccess = true)
+    }
+
+    internal fun bytes(path: String) = api.bytes(path, requireNotNull(identity))
+
+    internal inline fun <reified T> decode(raw: String): T = api.json.decodeFromString(raw)
+
+    fun challenge(product: String): PurchaseChallenge =
+        decode(post("/v1/purchase/challenge", api.json.encodeToString(mapOf("product_id" to product))))
+
+    fun currentDevice(): String? = api.accountDevices().firstOrNull { it.current }?.id
+
+    fun saveKey(input: PurchaseKeyRequest) {
+        post("/v1/me/purchase-keys", api.json.encodeToString(input))
+    }
+
+    fun forgetKey(device: String) {
+        require(device.matches(Regex("[0-9a-fA-F-]{36}")))
+        delete("/v1/me/purchase-keys/$device")
+    }
 }

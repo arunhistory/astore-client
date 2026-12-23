@@ -8,6 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.arunhistory.penace.shared.OrderPolling
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -40,14 +42,16 @@ fun PaymentOrderPanel(
     LaunchedEffect(order.order_id, owner, sheet, order.status) {
         if (owner == null || order.status != "pending") return@LaunchedEffect
         timedOut = false
-        var polls = 0
-        while (sheet || polls < 30) {
+        val polling = OrderPolling()
+        while (true) {
+            if (!sheet) polling.sheetClosed(System.currentTimeMillis())
+            if (polling.next(null, System.currentTimeMillis()) == OrderPolling.Next.SLOW) break
             if (activity.state.me?.id != owner) return@LaunchedEffect
             try {
                 val fresh = withContext(Dispatchers.IO) { api.order(order.order_id) }
                 if (activity.state.me?.id != owner) return@LaunchedEffect
                 changed(fresh)
-                if (fresh.status != "pending") {
+                if (polling.next(fresh.status, System.currentTimeMillis()) == OrderPolling.Next.DONE) {
                     sheet = false
                     return@LaunchedEffect
                 }
@@ -56,25 +60,23 @@ fun PaymentOrderPanel(
             } catch (_: Exception) {
                 // 一時的な通信失敗で、注文の状態を推定しない。
             }
-            polls++
-            delay(2_000)
+            delay(polling.delayMs())
         }
         timedOut = true
     }
     when (order.status) {
-        "paid" -> Text("購入しました")
+        "paid" -> Text(stringResource(PaymentRules.screen(order.status)))
         "awaiting_payment" -> {
-            Text("払うと自動で入手済みになります")
+            Text(stringResource(PaymentRules.screen(order.status)))
             order.pay_due_at?.let { Text("期限：$it") }
             order.pay_info?.forEach { (key, value) -> Text("$key：$value") }
         }
         "pending" -> {
-            Text(if (timedOut) "処理しています。数分で反映されます" else "支払いの確認中")
+            Text(stringResource(if (timedOut) R.string.order_slow else PaymentRules.screen(order.status)))
             if (!sheet && order.link_url?.let(::validPaymentPage) == true) {
                 TextButton(onClick = { sheet = true }) { Text("支払いページを開く") }
             }
         }
-        "expired", "failed", "canceled" -> Text("支払いが完了していません")
-        else -> Text("購入履歴で注文の状態をご確認ください")
+        else -> Text(stringResource(PaymentRules.screen(order.status)))
     }
 }

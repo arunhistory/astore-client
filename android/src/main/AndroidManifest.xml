@@ -27,6 +27,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="astore" android:host="app" />
+                <data android:scheme="astore" android:host="support" />
             </intent-filter>
         </activity>
         <receiver android:name=".InstallReceiver" android:exported="false" />

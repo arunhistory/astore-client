@@ -160,8 +160,9 @@ private fun NewInquiry(
     send: (InquiryInput) -> Unit,
 ) {
     val choices = SupportPolicy.categoriesFor(me.status)
-    var category by remember { mutableStateOf(choices.first()) }
-    var body by remember { mutableStateOf("") }
+    val from = form.activity.state.inquiry
+    var category by remember { mutableStateOf(if (from != null && "bug" in choices) "bug" else choices.first()) }
+    var body by remember { mutableStateOf(from?.let { form.activity.getString(R.string.support_from_app, it.first, it.second) }.orEmpty()) }
     var attach by remember { mutableStateOf(false) }
     Text(stringResource(R.string.support_new))
     Column {
@@ -180,7 +181,7 @@ private fun NewInquiry(
         Text(stringResource(R.string.support_attach_device))
     }
     AccountSubmit(form, body.isNotBlank(), R.string.review_send) {
-        send(SupportPolicy.input(category, "", body, attach, currentDeviceInfo()))
+        send(SupportPolicy.input(category, from?.first.orEmpty(), body, attach, currentDeviceInfo()))
         body = ""
     }
 }

@@ -498,6 +498,16 @@ class MainActivity : ComponentActivity() {
         }
         val uri = intent?.data ?: return
         intent.data = null
+        // 20 §12：SDK の PenaceSupport.openInquiry から（astore://support/<slug>?version=<版>）。
+        if (uri.scheme == "astore" && uri.host == "support" && uri.pathSegments.size == 1 && uri.fragment == null) {
+            val slug = uri.pathSegments.single()
+            val version = uri.getQueryParameter("version").orEmpty()
+            if (slug.matches(Regex("[a-z0-9-]{1,64}")) && version.length in 1..40 && uri.queryParameterNames == setOf("version")) {
+                state.inquiry = slug to version
+                if (state.me == null) state.screen = Screen.LOGIN
+            }
+            return
+        }
         if (uri.scheme == "astore" && uri.host == "login" && uri.path.isNullOrEmpty() && uri.query == null && uri.fragment == null) {
             if (state.me == null) state.screen = Screen.LOGIN
             return

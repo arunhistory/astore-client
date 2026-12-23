@@ -116,3 +116,13 @@ class PenaceServiceTest {
         assertNull(ServiceInput.crash("{"))
     }
 }
+
+class VectorsTest {
+    // 15 §11.2：vectors の SHA-256 の一致（docs/vectors/penace-services-v1.json.sha256）。
+    @Test
+    fun vectorsHash() {
+        val raw = javaClass.classLoader!!.getResource("penace-services-v1.json")!!.readBytes()
+        val hex = java.security.MessageDigest.getInstance("SHA-256").digest(raw).joinToString("") { "%02x".format(it) }
+        assertEquals("21d9b5e1d1c5d4cbbfd72521d1de4fde529a5462e5e456002bbd14152a822d2d", hex)
+    }
+}

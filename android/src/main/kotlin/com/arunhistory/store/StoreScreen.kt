@@ -97,6 +97,10 @@ fun StoreScreen(activity: MainActivity) {
                     },
                 )
                 SuspendedBanner(activity)
+                val me = state.me
+                if (state.inquiry != null && me != null) {
+                    AccountDialog(activity, me, AccountPage.SUPPORT) { state.inquiry = null }
+                }
                 if (state.screen == Screen.HOME && state.me?.email_verified == false) {
                     Text("メールアドレスを確認してください", Modifier.padding(horizontal = 16.dp))
                     TextButton(onClick = { activity.authFlow.openEmail() }) { Text("確認する") }

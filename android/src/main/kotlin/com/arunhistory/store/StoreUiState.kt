@@ -29,6 +29,7 @@ class StoreUiState {
     var playProtectGuide by mutableStateOf(false)
     var screen by mutableStateOf(Screen.HOME)
     var purchaseSku by mutableStateOf<String?>(null)
+    var inquiry by mutableStateOf<Pair<String, String>?>(null)
     var config by mutableStateOf<Config?>(null)
     var drivenHome by mutableStateOf<DrivenHome?>(null)
     var agePopular by mutableStateOf<Map<String, List<AppSummary>>>(emptyMap())

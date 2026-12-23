@@ -184,7 +184,7 @@ fun ReviewsSection(
         }
     }
     if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.error)
-    if (owner != null) {
+    if (owner != null && SupportPolicy.allowed(activity.state.me?.status, StoreAction.REVIEW)) {
         val mine = current.items.firstOrNull { it.mine }
         ReviewForm(mine) { rating, body ->
             activity.task({ api.save(app.slug, rating, body, version) }, { e ->
@@ -201,7 +201,8 @@ fun ReviewsSection(
             }) { Text(stringResource(R.string.review_delete)) }
         }
     }
-    current.items.forEach { review -> ReviewCard(activity, api, review, owner != null) { reload++ } }
+    val canAct = owner != null && SupportPolicy.allowed(activity.state.me?.status, StoreAction.REVIEW)
+    current.items.forEach { review -> ReviewCard(activity, api, review, canAct) { reload++ } }
 }
 
 private fun refusalText(

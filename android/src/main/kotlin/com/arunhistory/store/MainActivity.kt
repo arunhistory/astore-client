@@ -412,6 +412,10 @@ class MainActivity : ComponentActivity() {
                     state.screen = Screen.LOGIN
                     return
                 }
+                if (!SupportPolicy.allowed(state.me?.status, StoreAction.ACQUIRE)) {
+                    state.error = getString(R.string.suspended_lead)
+                    return
+                }
                 val product =
                     entry.detail.products.firstOrNull {
                         it.kind == "free" && "android" in it.platforms

@@ -45,6 +45,7 @@ internal enum class AccountPage(val title: Int) {
     CODES(R.string.account_copy_codes),
     EXPORT(R.string.export_title),
     DELETE(R.string.delete_title),
+    SUPPORT(R.string.support_title),
 }
 
 internal class AccountEditor(
@@ -222,20 +223,25 @@ private fun AccountContent(
             Text(me.email)
             if (me.two_factor) Text(stringResource(R.string.account_remaining, me.recovery_remaining))
             val links =
-                buildList {
-                    if (me.settings != null) add(AccountPage.CHOICES)
-                    add(AccountPage.QUESTION)
-                    add(AccountPage.PASSWORD)
-                    if (me.two_factor) {
-                        add(AccountPage.DISABLE)
-                        add(AccountPage.REPLACE)
-                    } else {
-                        add(AccountPage.ENABLE)
+                if (me.status == "suspended") {
+                    listOf(AccountPage.SUPPORT)
+                } else {
+                    buildList {
+                        if (me.settings != null) add(AccountPage.CHOICES)
+                        add(AccountPage.QUESTION)
+                        add(AccountPage.PASSWORD)
+                        if (me.two_factor) {
+                            add(AccountPage.DISABLE)
+                            add(AccountPage.REPLACE)
+                        } else {
+                            add(AccountPage.ENABLE)
+                        }
+                        add(AccountPage.REMOTE)
+                        add(AccountPage.BILLING)
+                        add(AccountPage.SUPPORT)
+                        add(AccountPage.EXPORT)
+                        add(AccountPage.DELETE)
                     }
-                    add(AccountPage.REMOTE)
-                    add(AccountPage.BILLING)
-                    add(AccountPage.EXPORT)
-                    add(AccountPage.DELETE)
                 }
             links.forEach { next ->
                 TextButton(enabled = !form.busy, onClick = { form.go(next) }) {
@@ -251,6 +257,7 @@ private fun AccountContent(
         AccountPage.CODES -> BackupCodes(form)
         AccountPage.EXPORT -> ExportForm(form)
         AccountPage.DELETE -> DeleteForm(form, me)
+        AccountPage.SUPPORT -> SupportForm(form, me)
         else -> FactorForm(form, me)
     }
 }

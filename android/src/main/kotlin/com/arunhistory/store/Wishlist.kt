@@ -70,6 +70,7 @@ fun WishlistButton(
     LaunchedEffect(app.slug, owner) {
         if (owner != null && app.status == "published") activity.task({ api.wished(app.slug) }) { saved = it }
     }
+    if (!SupportPolicy.allowed(activity.state.me?.status, StoreAction.LISTS)) return
     when (ListPolicy.wish(app.status, owner != null, saved)) {
         ListButton.HIDDEN -> Unit
         ListButton.LOGIN ->

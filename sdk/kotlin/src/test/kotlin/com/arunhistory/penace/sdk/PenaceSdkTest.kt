@@ -155,10 +155,14 @@ class PenaceSdkTest {
     fun crashSentNextLaunch() =
         runTest {
             val dir = kotlin.io.path.createTempDirectory().toFile()
-            PenaceCrash.record(dir, IllegalStateException("x"), "1.0.0", 1_797_000_000)
+            val body = PenaceCrash.body(IllegalStateException("x".repeat(300)), 30, "android 16", "Pixel 10a", java.time.Instant.parse("2026-12-23T00:00:00Z"))
+            PenaceCrash.file(dir).writeText(body)
             val sent = mutableListOf<String>()
             assertTrue(PenaceCrash.sendPending(dir) { sent += it; PenaceResult.Ok(Unit) })
-            assertTrue(sent.single().contains("\"type\":\"java.lang.IllegalStateException\""))
+            val json = Json.decodeFromString<JsonObject>(sent.single())
+            assertEquals(setOf("version_code", "os", "model", "message", "stack", "occurred_at"), json.keys)
+            assertEquals(200, json.getValue("message").jsonPrimitive.content.length)
+            assertTrue(json.getValue("stack").jsonPrimitive.content.startsWith("java.lang.IllegalStateException"))
             assertFalse(PenaceCrash.file(dir).exists())
             assertFalse(PenaceCrash.sendPending(dir) { PenaceResult.Ok(Unit) })
         }

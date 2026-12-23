@@ -152,6 +152,53 @@ internal class DeviceApi(
             false
         }
 
+    /** 管理 API（管理セッションの Cookie・CSRF・mTLS）。答えの状態と JSON を返す。 */
+    fun admin(
+        method: String,
+        path: String,
+        body: JSONObject?,
+        cookie: String,
+        csrf: String,
+    ): Pair<Int, JSONObject> {
+        require(path.startsWith("/admin/v1/"))
+        val connection = open(verifiedNetwork(), path, keys.credentials())
+        try {
+            connection.requestMethod = method
+            connection.setRequestProperty("Cookie", cookie)
+            connection.setRequestProperty("Accept", "application/json")
+            if (method != "GET") {
+                connection.setRequestProperty("X-CSRF-Token", csrf)
+                connection.setRequestProperty("Origin", policy.origin)
+            }
+            val payload = body?.toString()?.toByteArray(Charsets.UTF_8)
+            if (payload != null) {
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                connection.setFixedLengthStreamingMode(payload.size)
+            }
+            connection.connect()
+            checkPeer(connection)
+            payload?.let { data -> connection.outputStream.use { it.write(data) } }
+            val status = connection.responseCode
+            val stream = if (status >= 400) connection.errorStream else connection.inputStream
+            val text =
+                stream?.use { input ->
+                    val bytes = ByteArrayOutputStream()
+                    val buffer = ByteArray(4096)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        check(bytes.size() + count <= 1_048_576)
+                        bytes.write(buffer, 0, count)
+                    }
+                    bytes.toString("UTF-8")
+                }.orEmpty()
+            return status to (runCatching { JSONObject(text) }.getOrNull() ?: JSONObject())
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     fun enroll(
         code: String,
         label: String,

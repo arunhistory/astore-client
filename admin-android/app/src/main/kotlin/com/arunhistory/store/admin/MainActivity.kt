@@ -32,6 +32,7 @@ class MainActivity : Activity() {
     private var pending: (() -> Unit)? = null
     private var resumeTarget: String? = null
     private var registrationVisible = false
+    private var signoffEntry: android.widget.Button? = null
 
     private val expireBackground =
         Runnable {
@@ -97,6 +98,7 @@ class MainActivity : Activity() {
                 it.onPause()
             }
             panel.visibility = View.VISIBLE
+            signoffEntry?.visibility = View.GONE
             if (!registrationVisible) {
                 panel.message("再開時に管理接続を確認します")
             }
@@ -117,6 +119,7 @@ class MainActivity : Activity() {
         registrationVisible = false
         panel.message("管理端末の本人確認が必要です")
         panel.visibility = View.VISIBLE
+        signoffEntry?.visibility = View.GONE
     }
 
     private fun rememberRoute() {
@@ -134,6 +137,7 @@ class MainActivity : Activity() {
         registrationVisible = false
         panel.message(message)
         panel.visibility = View.VISIBLE
+        signoffEntry?.visibility = View.GONE
         shell.webView?.visibility = View.INVISIBLE
         val started = generation
         worker.execute {
@@ -306,6 +310,19 @@ class MainActivity : Activity() {
         registrationVisible = false
         panel.visibility = View.GONE
         shell.resume()
+        // 15 §4.1：下の段の入口「署名」（WebView の上に SignoffActivity を重ねる）。
+        if (signoffEntry == null) {
+            signoffEntry =
+                android.widget.Button(this).apply {
+                    text = getString(R.string.signoff_entry)
+                    setOnClickListener { startActivity(Intent(this@MainActivity, SignoffActivity::class.java)) }
+                }
+            root.addView(
+                signoffEntry,
+                FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM or android.view.Gravity.END),
+            )
+        }
+        signoffEntry?.visibility = View.VISIBLE
     }
 
     private fun fail(message: String) {
@@ -316,6 +333,7 @@ class MainActivity : Activity() {
         registrationVisible = false
         panel.message(message, ::begin)
         panel.visibility = View.VISIBLE
+        signoffEntry?.visibility = View.GONE
     }
 
     @Deprecated("Androidの文書選択結果を受け取る")

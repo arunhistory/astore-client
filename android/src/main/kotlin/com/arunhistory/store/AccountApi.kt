@@ -184,4 +184,11 @@ internal class AccountApi(
     fun cancelDeletion() {
         call("/delete/cancel", "POST", "{}")
     }
+
+    fun passkeys(): List<PasskeyItem> = api.json.decodeFromString<PasskeyList>(call("/passkeys")).items
+
+    fun removePasskey(id: String) {
+        require(id.matches(Regex("[0-9a-fA-F-]{36}")))
+        api.call("/v1/me/passkeys/$id", method = "DELETE", retryTransient = false, allowAnySuccess = true, expectedIdentity = identity)
+    }
 }

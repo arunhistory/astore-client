@@ -161,6 +161,31 @@ class NativeAuthFlow(
         }
     }
 
+    // 22 §5A：パスキーのログイン。取り消しなら何もしない。
+    fun passkeyLogin() {
+        if (busy) return
+        val id = ++generation
+        busy = true
+        state.error = ""
+        val client = api.passkeys(AndroidPasskeyBridge(activity))
+        activity.lifecycleScope.launch {
+            try {
+                val raw = client.login(device + mapOf("device_key" to api.deviceKey(), "device_label" to label, "platform" to "android"))
+                if (raw != null && id == generation) {
+                    val me = withContext(Dispatchers.IO) { api.signedIn(raw) }
+                    clear()
+                    activity.signedIn(me)
+                }
+            } catch (error: ApiException) {
+                if (id == generation) state.error = error.message ?: activity.getString(R.string.account_failed)
+            } catch (_: Exception) {
+                if (id == generation) state.error = activity.getString(R.string.passkey_failed)
+            } finally {
+                if (id == generation) busy = false
+            }
+        }
+    }
+
     fun openEmail(sent: Boolean = false) {
         if (state.me == null) return
         if (state.screen == Screen.CODE && purpose == CodePurpose.VERIFY_EMAIL) return

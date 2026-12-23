@@ -163,4 +163,13 @@
     <string name="family_block_reviews">レビュー・通報を止める</string>
     <string name="family_block_remote">リモートインストールの受け取りを止める</string>
     <string name="family_unlink">つながりを外す</string>
+    <string name="passkey_title">パスキー</string>
+    <string name="passkey_lead">パスキーを登録すると、パスワードなしで指紋や顔でログインできます（ランチャーのログインにも使えます）。</string>
+    <string name="passkey_name">名前（40文字まで）</string>
+    <string name="passkey_add">パスキーを登録する</string>
+    <string name="passkey_added">パスキーを登録しました</string>
+    <string name="passkey_cancelled">パスキーの操作を取り消しました</string>
+    <string name="passkey_remove">削除</string>
+    <string name="passkey_login">パスキーでログイン</string>
+    <string name="passkey_failed">パスキーを使えませんでした。もう一度お試しください</string>
 </resources>

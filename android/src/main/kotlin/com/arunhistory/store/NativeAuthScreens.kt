@@ -69,6 +69,7 @@ fun LoginScreen(activity: MainActivity) {
         Text("新規登録")
     }
     TextButton(onClick = flow::openReset, enabled = !flow.busy) { Text("パスワードを忘れた") }
+    TextButton(onClick = flow::passkeyLogin, enabled = !flow.busy) { Text(stringResource(R.string.passkey_login)) }
 }
 
 @Composable

@@ -261,6 +261,11 @@ class NativeAuthApi(
         )
     }
 
+    fun passkeys(bridge: PasskeyBridge): PasskeyClient = api.passkeyClient(bridge, null)
+
+    /** パスキーの finish の結果（token と me）を保存する。 */
+    fun signedIn(raw: String): Me = save(raw)
+
     fun signup(input: SignupRequest): Me = save(publicCall("/v1/app/auth/signup", api.json.encodeToString(input)))
 
     fun verifyEmail(code: String): Me {

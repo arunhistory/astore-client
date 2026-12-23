@@ -52,14 +52,14 @@ fun AcquireAction(
                 entry.state !in listOf(AppState.HALTED, AppState.OTHER_SOURCE),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Text(if (blocked) "18歳以上向けです" else stateText(entry.state))
+        Text(if (blocked) Words.get(R.string.w_acquire_action_1) else stateText(entry.state))
     }
     if (confirm) {
         AgeConfirmationDialog(
             decision,
             entry.detail.age_rating,
             me?.birth_date,
-            "入手する",
+            Words.get(R.string.w_acquire_action_2),
             onDismiss = { confirm = false },
             onConfirm = { ack, adult ->
                 confirm = false

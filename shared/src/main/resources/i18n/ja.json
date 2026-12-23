@@ -1,3 +1,4 @@
 {
-  "purchase.price": "¥{amount}（税込）"
+  "crash.omitted": "［省略］",
+  "price.tax_included": "（税込）"
 }

@@ -54,41 +54,41 @@ fun InboxScreen(activity: MainActivity) {
         }
     }
     LaunchedEffect(owner) { load(true) }
-    Text("受信箱")
+    Text(Words.get(R.string.w_inbox_screens_1))
     remote.forEach { request ->
         Card {
             Column(Modifier.padding(12.dp)) {
                 Text(request.app_name)
                 Text(
                     when (request.status) {
-                        "requested" -> "受け取り待ち"
-                        "downloading" -> "ダウンロード中"
-                        "waiting_user" -> "確認待ち"
-                        else -> "状態を確認中"
+                        "requested" -> Words.get(R.string.w_inbox_screens_2)
+                        "downloading" -> Words.get(R.string.w_inbox_screens_3)
+                        "waiting_user" -> Words.get(R.string.w_inbox_screens_4)
+                        else -> Words.get(R.string.w_inbox_screens_5)
                     },
                 )
             }
         }
     }
-    TextButton(onClick = { load(true) }, enabled = !activity.state.busy) { Text("更新") }
-    if (items.isEmpty() && !activity.state.busy) Text("お知らせはありません")
+    TextButton(onClick = { load(true) }, enabled = !activity.state.busy) { Text(Words.get(R.string.w_inbox_2)) }
+    if (items.isEmpty() && !activity.state.busy) Text(Words.get(R.string.w_inbox_screens_6))
     items.sortedByDescending { it.id }.forEach { item ->
         val read = remember(owner, item.id, revision) { local.contains("read", item.id) }
         Card {
             Column(Modifier.padding(12.dp)) {
-                Text(if (read) item.title else "未読・" + item.title)
+                Text(if (read) item.title else Words.get(R.string.w_inbox_screens_7) + item.title)
                 Text(item.body)
                 Text(item.created_at)
                 if (!read) {
                     TextButton(onClick = {
                         local.mark("read", item.id)
                         revision++
-                    }) { Text("既読にする") }
+                    }) { Text(Words.get(R.string.w_inbox_screens_8)) }
                 }
             }
         }
     }
-    if (more) Button(onClick = { load(false) }, enabled = !activity.state.busy) { Text("さらに表示") }
+    if (more) Button(onClick = { load(false) }, enabled = !activity.state.busy) { Text(Words.get(R.string.w_inbox_screens_9)) }
 }
 
 @Composable
@@ -104,17 +104,17 @@ fun DeviceListScreen(activity: MainActivity) {
         }
     }
     LaunchedEffect(owner) { load() }
-    Text("端末一覧")
-    TextButton(onClick = { load() }, enabled = !activity.state.busy) { Text("更新") }
+    Text(Words.get(R.string.w_inbox_screens_10))
+    TextButton(onClick = { load() }, enabled = !activity.state.busy) { Text(Words.get(R.string.w_inbox_2)) }
     items.forEach { device ->
         Card {
             Column(Modifier.padding(12.dp)) {
-                Text(device.label + if (device.current) "（現在の端末）" else "")
+                Text(device.label + if (device.current) Words.get(R.string.w_inbox_screens_11) else "")
                 Text(listOfNotNull(device.platform, device.model, device.os_version).joinToString(" / "))
-                Text("最終利用：${device.last_seen}")
-                Text("セッション：${device.sessions}")
+                Text(Words.get(R.string.w_inbox_screens_12, device.last_seen))
+                Text(Words.get(R.string.w_inbox_screens_13, device.sessions))
                 if (!device.current && device.sessions > 0) {
-                    TextButton(onClick = { selected = device }) { Text("ログアウトさせる") }
+                    TextButton(onClick = { selected = device }) { Text(Words.get(R.string.w_inbox_screens_14)) }
                 }
             }
         }
@@ -122,8 +122,8 @@ fun DeviceListScreen(activity: MainActivity) {
     selected?.let { device ->
         AlertDialog(
             onDismissRequest = { selected = null },
-            title = { Text("端末のログアウト") },
-            text = { Text("${device.label} のログインを解除しますか？") },
+            title = { Text(Words.get(R.string.w_inbox_screens_15)) },
+            text = { Text(Words.get(R.string.w_inbox_screens_16, device.label)) },
             confirmButton = {
                 TextButton(onClick = {
                     selected = null
@@ -131,9 +131,9 @@ fun DeviceListScreen(activity: MainActivity) {
                         check(app.api.get<Me>("/v1/me").id == owner)
                         app.api.logoutDevice(device.id)
                     }) { load() }
-                }) { Text("解除") }
+                }) { Text(Words.get(R.string.w_inbox_screens_17)) }
             },
-            dismissButton = { TextButton(onClick = { selected = null }) { Text("戻る") } },
+            dismissButton = { TextButton(onClick = { selected = null }) { Text(Words.get(R.string.w_inbox_screens_18)) } },
         )
     }
 }

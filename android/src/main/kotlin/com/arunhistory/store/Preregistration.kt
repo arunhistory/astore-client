@@ -51,12 +51,12 @@ fun PreregistrationActions(
         if (owner != null) activity.loadPreregistration(detail.slug) { registered = it }
     }
     detail.release_date_text?.let { Text(it) }
-    if (detail.preregistration_band > 0) Text("${detail.preregistration_band}人以上が事前登録")
+    if (detail.preregistration_band > 0) Text(Words.get(R.string.w_preregistration_1, detail.preregistration_band))
     Button(enabled = !activity.state.busy, onClick = {
         activity.savePreregistration(detail.slug, PreregistrationChoice("notify")) {
             registered = "notify"
         }
-    }) { Text(if (registered == "notify") "通知のみで登録済み" else "通知のみで事前登録") }
+    }) { Text(if (registered == "notify") Words.get(R.string.w_preregistration_2) else Words.get(R.string.w_preregistration_3)) }
     val decision =
         AgeConfirmationPolicy.decision(
             detail.age_rating,
@@ -76,22 +76,22 @@ fun PreregistrationActions(
         Button(enabled = !activity.state.busy, onClick = {
             if (decision == AgeConfirmation.NONE) register(false, false) else confirmation = true
         }) {
-            Text(if (registered == "download") "自動ダウンロードで登録済み" else "自動ダウンロードで事前登録")
+            Text(if (registered == "download") Words.get(R.string.w_preregistration_4) else Words.get(R.string.w_preregistration_5))
         }
     } else if (decision == AgeConfirmation.BLOCKED) {
-        Text("18歳以上向けの製品は通知のみで登録できます")
+        Text(Words.get(R.string.w_preregistration_6))
     }
     if (registered != null) {
         TextButton(onClick = {
             activity.savePreregistration(detail.slug, null) { registered = null }
-        }) { Text("事前登録を解除") }
+        }) { Text(Words.get(R.string.w_preregistration_7)) }
     }
     if (confirmation) {
         AgeConfirmationDialog(
             decision,
             detail.age_rating,
             activity.state.me?.birth_date,
-            "確認して登録",
+            Words.get(R.string.w_preregistration_8),
             onDismiss = { confirmation = false },
             onConfirm = { ack, adult ->
                 confirmation = false
@@ -112,21 +112,21 @@ fun PreregistrationList(activity: MainActivity) {
             loaded = true
         }
     }
-    Text("事前登録")
-    if (loaded && items.isEmpty()) Text("事前登録した製品はありません")
+    Text(Words.get(R.string.w_preregistration_9))
+    if (loaded && items.isEmpty()) Text(Words.get(R.string.w_preregistration_10))
     items.forEach { item ->
         Text(item.app.name)
-        Text(item.app.release_date_text ?: "発売予定未定")
+        Text(item.app.release_date_text ?: Words.get(R.string.w_preregistration_11))
         Text(
             if (item.notified_at != null) {
-                "通知済み"
+                Words.get(R.string.w_preregistration_12)
             } else if (item.android_action == "download") {
-                "自動ダウンロード"
+                Words.get(R.string.w_preregistration_13)
             } else {
-                "通知のみ"
+                Words.get(R.string.w_preregistration_14)
             },
         )
-        TextButton(onClick = { activity.detail(item.app.slug) }) { Text("製品を見る") }
+        TextButton(onClick = { activity.detail(item.app.slug) }) { Text(Words.get(R.string.w_preregistration_15)) }
         TextButton(
             enabled = !activity.state.busy,
             onClick = {
@@ -134,6 +134,6 @@ fun PreregistrationList(activity: MainActivity) {
                     items = items.filterNot { it.app.slug == item.app.slug }
                 }
             },
-        ) { Text("解除") }
+        ) { Text(Words.get(R.string.w_inbox_screens_17)) }
     }
 }

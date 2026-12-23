@@ -1,7 +1,7 @@
 package com.arunhistory.penace.shared
 
 object CrashRedaction {
-    private const val OMITTED = "［省略］"
+    private val OMITTED get() = Words.text("crash.omitted")
     private val windowsUser = Regex("""(?i)([a-z]:[/\\]users[/\\])[^/\\\r\n]+([/\\])""")
     private val androidFile = Regex("""(/storage/emulated/[0-9]+/)[^\r\n]*""")
     private val email = Regex("""[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+""")

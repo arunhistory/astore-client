@@ -68,13 +68,13 @@ fun PaymentOrderPanel(
         "paid" -> Text(stringResource(PaymentRules.screen(order.status)))
         "awaiting_payment" -> {
             Text(stringResource(PaymentRules.screen(order.status)))
-            order.pay_due_at?.let { Text("期限：$it") }
-            order.pay_info?.forEach { (key, value) -> Text("$key：$value") }
+            order.pay_due_at?.let { Text(Words.get(R.string.w_payment_order_panel_1, it)) }
+            order.pay_info?.forEach { (key, value) -> Text(Words.get(R.string.w_payment_order_panel_2, key, value)) }
         }
         "pending" -> {
             Text(stringResource(if (timedOut) R.string.order_slow else PaymentRules.screen(order.status)))
             if (!sheet && order.link_url?.let(::validPaymentPage) == true) {
-                TextButton(onClick = { sheet = true }) { Text("支払いページを開く") }
+                TextButton(onClick = { sheet = true }) { Text(Words.get(R.string.w_payment_order_panel_3)) }
             }
         }
         else -> Text(stringResource(PaymentRules.screen(order.status)))

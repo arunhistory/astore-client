@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 fun OrderHistoryScreen(activity: MainActivity) {
     val owner = activity.state.me?.id
     if (owner == null) {
-        Text("購入履歴にはログインが必要です")
+        Text(Words.get(R.string.w_order_history_screen_1))
         return
     }
     val api =
@@ -36,19 +36,19 @@ fun OrderHistoryScreen(activity: MainActivity) {
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            error = "購入履歴を取得できませんでした"
+            error = Words.get(R.string.w_order_history_screen_2)
         }
     }
-    TextButton(onClick = { activity.state.screen = Screen.SETTINGS }) { Text("戻る") }
-    Text("購入履歴")
+    TextButton(onClick = { activity.state.screen = Screen.SETTINGS }) { Text(Words.get(R.string.w_inbox_screens_18)) }
+    Text(Words.get(R.string.w_order_history_screen_3))
     val detail = selected
     if (detail != null) {
         TextButton(onClick = {
             selected = null
             refresh++
-        }) { Text("一覧へ") }
+        }) { Text(Words.get(R.string.w_order_history_screen_4)) }
         Text(detail.product_name)
-        Text("¥${PurchasePolicy.formattedAmount(detail.amount_jpy.toInt())}（税込）")
+        Text(Words.get(R.string.w_order_history_screen_5, PurchasePolicy.formattedAmount(detail.amount_jpy.toInt())))
         if (PaymentRules.receiptAvailable(detail.status)) {
             TextButton(onClick = {
                 activity.task({ openReceipt(activity, detail.order_id, api.receipt(detail.order_id)) }) { where ->
@@ -65,7 +65,7 @@ fun OrderHistoryScreen(activity: MainActivity) {
         Button(onClick = {
             error = ""
             refresh++
-        }) { Text("更新") }
+        }) { Text(Words.get(R.string.w_inbox_2)) }
         if (error.isNotEmpty()) Text(error)
         items.forEach { item ->
             TextButton(onClick = { selected = item }) {
@@ -73,15 +73,15 @@ fun OrderHistoryScreen(activity: MainActivity) {
             }
             Text(
                 when (item.status) {
-                    "paid" -> "購入済み"
-                    "pending" -> "確認中"
-                    "awaiting_payment" -> "お支払い待ち"
-                    "refunded" -> "返金済み"
-                    "expired" -> "期限切れ"
-                    "canceled" -> "取り消し"
-                    "failed" -> "失敗"
-                    "charged_back" -> "チャージバック"
-                    else -> "処理中"
+                    "paid" -> Words.get(R.string.w_order_history_screen_6)
+                    "pending" -> Words.get(R.string.w_order_history_screen_7)
+                    "awaiting_payment" -> Words.get(R.string.w_order_history_screen_8)
+                    "refunded" -> Words.get(R.string.w_order_history_screen_9)
+                    "expired" -> Words.get(R.string.export_expired)
+                    "canceled" -> Words.get(R.string.w_order_history_screen_10)
+                    "failed" -> Words.get(R.string.w_order_history_screen_11)
+                    "charged_back" -> Words.get(R.string.w_order_history_screen_12)
+                    else -> Words.get(R.string.w_order_history_screen_13)
                 },
             )
         }

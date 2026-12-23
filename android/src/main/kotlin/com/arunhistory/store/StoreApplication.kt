@@ -26,6 +26,7 @@ class StoreApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        Words.init(this)
         DownloadJobs.notification(this, getString(R.string.app_name), "ダウンロード")
         ProcessLifecycleOwner.get().lifecycle.addObserver(
             object : DefaultLifecycleObserver {

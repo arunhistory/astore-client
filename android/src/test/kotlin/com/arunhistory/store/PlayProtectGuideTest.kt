@@ -7,6 +7,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlayProtectGuideTest {
+    init {
+        TestWords.install()
+    }
+
     @Test
     fun wp14cJ01FirstInstallOnly() {
         assertFalse(PlayProtectGuide.shouldShow(false, null))

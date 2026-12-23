@@ -60,12 +60,12 @@ object InboxPolicy {
 
     val channels =
         mapOf(
-            "notice" to "お知らせ",
-            "update" to "更新",
-            "news" to "新作とセール",
-            "review" to "レビュー",
-            "remote" to "リモートインストール",
-            "account" to "アカウント",
+            "notice" to Words.get(R.string.w_inbox_1),
+            "update" to Words.get(R.string.w_inbox_2),
+            "news" to Words.get(R.string.w_inbox_3),
+            "review" to Words.get(R.string.w_inbox_4),
+            "remote" to Words.get(R.string.w_inbox_5),
+            "account" to Words.get(R.string.support_cat_account),
         )
 }
 

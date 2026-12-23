@@ -39,8 +39,8 @@ fun PaidAppAction(
         onClick = {
             if (me == null) activity.requireLogin() else opened = true
         },
-    ) { Text("購入する") }
-    if (!settings.enabled) Text("現在、購入はできません")
+    ) { Text(Words.get(R.string.w_purchase_panel_1)) }
+    if (!settings.enabled) Text(Words.get(R.string.w_purchase_panel_2))
     if (opened && me != null && settings.enabled) {
         PurchasePanel(activity, entry, product, me, settings) { opened = false }
     }
@@ -110,10 +110,10 @@ private fun PurchasePanel(
         if (price != null && price in 1..9_999_999) {
             confirmation = confirmation?.changed(price) ?: PurchaseConfirmationState(price)
             attempt = UUID.randomUUID().toString()
-            message = "価格が変わりました。新しい価格を確認してください。"
+            message = Words.get(R.string.w_purchase_panel_3)
         } else {
             confirmation = null
-            message = "価格を取得し直してください。"
+            message = Words.get(R.string.w_purchase_panel_4)
         }
     }
 
@@ -156,12 +156,12 @@ private fun PurchasePanel(
                     "approval_required" -> {
                         needsApproval = true
                         confirmation = null
-                        message = "家族の許可が必要です。"
+                        message = Words.get(R.string.w_purchase_panel_5)
                     }
-                    else -> message = e.message ?: "購入条件を確認してください"
+                    else -> message = e.message ?: Words.get(R.string.w_purchase_panel_6)
                 }
             } catch (_: Exception) {
-                message = "通信を確認してください。購入履歴から状態を確認できます。"
+                message = Words.get(R.string.w_purchase_panel_7)
             } finally {
                 busy = false
             }
@@ -179,9 +179,9 @@ private fun PurchasePanel(
             }
         }
 
-    TextButton(enabled = !busy, onClick = close) { Text("購入を閉じる") }
+    TextButton(enabled = !busy, onClick = close) { Text(Words.get(R.string.w_purchase_panel_8)) }
     if (decision in listOf(AgeConfirmation.BLOCKED, AgeConfirmation.PROFILE)) {
-        Text("年齢または登録情報を確認してください")
+        Text(Words.get(R.string.w_purchase_panel_9))
         return
     }
     if (decision == AgeConfirmation.WARNING) {
@@ -192,7 +192,7 @@ private fun PurchasePanel(
                 credential = ""
                 codeSent = false
             }, enabled = !busy)
-            Text("年齢区分（${entry.detail.age_rating}歳以上）を確認しました")
+            Text(Words.get(R.string.w_purchase_panel_10, entry.detail.age_rating))
         }
     }
     val destination = setup
@@ -209,12 +209,12 @@ private fun PurchasePanel(
         }
     }
     if (needsAttest) {
-        Text("登録した生年月日：${me.birth_date.orEmpty()}")
-        Text("偽りがあった場合、アカウントを停止することがあります。")
-        Text("未成年者が年齢を偽って購入した場合は取り消しができないことがあります。")
+        Text(Words.get(R.string.w_age_confirmation_dialog_2, me.birth_date.orEmpty()))
+        Text(Words.get(R.string.w_age_confirmation_dialog_3))
+        Text(Words.get(R.string.w_age_confirmation_dialog_4))
         Row {
             Checkbox(attested, { attested = it }, enabled = !busy)
-            Text("生年月日に偽りはありません")
+            Text(Words.get(R.string.w_age_confirmation_dialog_5))
         }
         Button(enabled = PaymentRules.canAttest(attested, me.birth_date) && !busy, onClick = {
             if (adultNeeded) {
@@ -230,7 +230,7 @@ private fun PurchasePanel(
                     attested = false
                 }
             }
-        }) { Text("同意する") }
+        }) { Text(Words.get(R.string.w_purchase_panel_11)) }
     }
     if (needsApproval && !approvalSent) {
         Button(enabled = !busy, onClick = {
@@ -247,13 +247,13 @@ private fun PurchasePanel(
                     message = activity.getString(R.string.purchase_requested)
                 }
             }
-        }) { Text("家族に許可を依頼する") }
+        }) { Text(Words.get(R.string.w_purchase_panel_12)) }
     }
     if (confirmation == null && !needsAttest) {
         Button(
             enabled = !busy && (decision != AgeConfirmation.WARNING || ageAck),
             onClick = { check() },
-        ) { Text("購入条件を確認") }
+        ) { Text(Words.get(R.string.w_purchase_panel_13)) }
     }
     val current = confirmation
     if (current != null && order == null) {
@@ -262,9 +262,17 @@ private fun PurchasePanel(
         PaymentRules.finalItems(product.kind).forEach { item ->
             Text(
                 when (item) {
-                    R.string.final_platforms -> activity.getString(item, product.platforms.joinToString("／"))
+                    R.string.final_platforms ->
+                        activity.getString(
+                            item,
+                            product.platforms.joinToString(Words.get(R.string.w_purchase_panel_14)),
+                        )
                     R.string.final_price -> activity.getString(item, price)
-                    R.string.final_methods -> activity.getString(item, methods.joinToString("／") { paymentMethodName(it) })
+                    R.string.final_methods ->
+                        activity.getString(
+                            item,
+                            methods.joinToString(Words.get(R.string.w_purchase_panel_14)) { paymentMethodName(it) },
+                        )
                     R.string.final_kind_app, R.string.final_kind_iap, R.string.final_kind_consumable ->
                         activity.getString(
                             item,
@@ -410,10 +418,10 @@ private fun PurchasePanel(
 
 private fun paymentMethodName(value: String): String =
     when (value) {
-        "Card" -> "カード"
-        "Konbini" -> "コンビニ"
+        "Card" -> Words.get(R.string.w_purchase_panel_15)
+        "Konbini" -> Words.get(R.string.w_purchase_panel_16)
         "Paypay" -> "PayPay"
-        "Virtualaccount" -> "銀行振込"
+        "Virtualaccount" -> Words.get(R.string.w_purchase_panel_17)
         "Amazonpay" -> "Amazon Pay"
         "Googlepay" -> "Google Pay"
         "Applepay" -> "Apple Pay"

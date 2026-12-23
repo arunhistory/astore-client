@@ -46,7 +46,7 @@ object PaymentFlow {
     /** 価格の表示「¥1,200（税込）」。 */
     fun priceLabel(price: Long): String {
         require(price in 1..9_999_999)
-        return "¥" + PurchasePolicy.formattedAmount(price.toInt()) + "（税込）"
+        return "¥" + PurchasePolicy.formattedAmount(price.toInt()) + Words.text("price.tax_included")
     }
 }
 

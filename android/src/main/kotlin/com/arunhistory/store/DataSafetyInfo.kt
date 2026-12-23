@@ -11,23 +11,33 @@ import kotlinx.serialization.json.contentOrNull
 @Composable
 fun DataSafetyInfo(safety: JsonObject?) {
     if (safety == null) {
-        Text("準備中")
+        Text(Words.get(R.string.w_data_safety_info_1))
         return
     }
     val labels =
         mapOf(
-            "none" to "なし",
-            "account_token" to "アカウントトークン",
-            "crash_reports" to "クラッシュレポート",
-            "game_services" to "ゲームサービス",
-            "other" to "その他",
+            "none" to Words.get(R.string.w_data_safety_info_2),
+            "account_token" to Words.get(R.string.w_data_safety_info_3),
+            "crash_reports" to Words.get(R.string.w_data_safety_info_4),
+            "game_services" to Words.get(R.string.w_data_safety_info_5),
+            "other" to Words.get(R.string.support_cat_other),
         )
     val collects =
         (safety["collects"] as? JsonArray)?.mapNotNull {
             (it as? JsonPrimitive)?.contentOrNull?.let(labels::get)
         }.orEmpty()
-    Text("収集する情報：${collects.joinToString("、")}")
+    Text(Words.get(R.string.w_data_safety_info_6, collects.joinToString("、")))
     (safety["collects_other"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotEmpty() }?.let { Text(it) }
-    Text("通信：${if ((safety["network"] as? JsonPrimitive)?.booleanOrNull == true) "あり" else "なし"}")
-    Text("広告：${if ((safety["ads"] as? JsonPrimitive)?.booleanOrNull == true) "あり" else "なし"}")
+    Text(
+        Words.get(
+            R.string.w_data_safety_info_7,
+            Words.get(if ((safety["network"] as? JsonPrimitive)?.booleanOrNull == true) R.string.w_yes else R.string.w_no),
+        ),
+    )
+    Text(
+        Words.get(
+            R.string.w_data_safety_info_8,
+            Words.get(if ((safety["ads"] as? JsonPrimitive)?.booleanOrNull == true) R.string.w_yes else R.string.w_no),
+        ),
+    )
 }

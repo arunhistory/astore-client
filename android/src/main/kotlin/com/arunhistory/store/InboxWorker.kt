@@ -119,7 +119,7 @@ class InboxWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                                     Notification.Builder(app, channel)
                                         .setSmallIcon(android.R.drawable.ic_dialog_info)
                                         .setContentTitle("PenACE.oc")
-                                        .setContentText("受信箱に新しいお知らせがあります")
+                                        .setContentText(Words.get(R.string.w_inbox_worker_1))
                                         .setVisibility(Notification.VISIBILITY_PRIVATE)
                                         .setContentIntent(intent).setAutoCancel(true).build()
                                 manager.notify("inbox:$owner:${item.id}", 701, notice)

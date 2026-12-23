@@ -25,20 +25,20 @@ fun AgeConfirmationDialog(
     var checked by remember(decision, birth) { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("年齢の確認") },
+        title = { Text(Words.get(R.string.w_age_confirmation_dialog_1)) },
         text = {
             Column {
                 if (adult) {
-                    Text("登録した生年月日：${birth.orEmpty()}")
-                    Text("偽りがあった場合、アカウントを停止することがあります。")
-                    Text("未成年者が年齢を偽って購入した場合は取り消しができないことがあります。")
+                    Text(Words.get(R.string.w_age_confirmation_dialog_2, birth.orEmpty()))
+                    Text(Words.get(R.string.w_age_confirmation_dialog_3))
+                    Text(Words.get(R.string.w_age_confirmation_dialog_4))
                     Row {
                         Checkbox(checked, { checked = it })
-                        Text("生年月日に偽りはありません")
+                        Text(Words.get(R.string.w_age_confirmation_dialog_5))
                     }
                 } else {
-                    Text("この製品は${rating}歳以上向けです。")
-                    Text("内容を確認してから進んでください。")
+                    Text(Words.get(R.string.w_age_confirmation_dialog_6, rating))
+                    Text(Words.get(R.string.w_age_confirmation_dialog_7))
                 }
             }
         },
@@ -49,7 +49,7 @@ fun AgeConfirmationDialog(
             ) { Text(actionLabel) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("キャンセル") }
+            TextButton(onClick = onDismiss) { Text(Words.get(R.string.account_cancel)) }
         },
     )
 }

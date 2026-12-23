@@ -229,6 +229,7 @@ class MainActivity : ComponentActivity() {
         legalFlow.clearConsent()
         state.me = me
         state.library = emptyList()
+        runCatching { PushService.apply(this, PushPolicy.mode(inboxAlways()), true) }
         when (AuthPolicy.signedInScreen(me, signup)) {
             Screen.CODE -> authFlow.openEmail(sent = true)
             Screen.PROFILE -> authFlow.openProfile()
@@ -495,6 +496,7 @@ class MainActivity : ComponentActivity() {
     }
 
     fun logout() {
+        runCatching { PushService.apply(this, InboxMode.EVERY_3_HOURS, false) }
         accountGeneration++
         state.me = null
         clearAgePopular()
@@ -509,6 +511,20 @@ class MainActivity : ComponentActivity() {
     }
 
     fun wifiOnly(): Boolean = app.vault.setting("wifi_only", true)
+
+    fun inboxAlways(): Boolean = app.vault.setting("inbox_always", false)
+
+    // 20 §6.4：「常に」を選んだら前面サービスを始め、電池の最適化を外す画面へ案内する。
+    fun setInboxAlways(value: Boolean) {
+        task({ app.vault.set("inbox_always", value) }) {
+            PushService.apply(this, PushPolicy.mode(value), state.me != null)
+            if (value) {
+                runCatching {
+                    startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+                }
+            }
+        }
+    }
 
     fun setting(
         key: String,

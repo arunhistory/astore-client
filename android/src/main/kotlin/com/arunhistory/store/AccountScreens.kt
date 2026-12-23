@@ -76,6 +76,14 @@ fun SettingsScreen(activity: MainActivity) {
             activity.setting("wifi_only", it)
         })
     }
+    Row {
+        Text(Words.get(R.string.push_always), Modifier.weight(1f))
+        var always by remember { mutableStateOf(activity.inboxAlways()) }
+        Switch(always, {
+            always = it
+            activity.setInboxAlways(it)
+        })
+    }
     if (state.me != null) TextButton(onClick = { state.screen = Screen.DEVICES }) { Text("端末一覧") }
     state.me?.let { AccountButton(activity, it) }
     TextButton(onClick = { activity.openWeb("/help") }) { Text("ヘルプ") }

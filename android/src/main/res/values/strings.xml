@@ -311,4 +311,7 @@
     <string name="w_no">なし</string>
     <string name="remote_received">パソコンから %1$s が送られてきました</string>
     <string name="settings_wifi_only">ダウンロードは Wi-Fi のときだけ</string>
+    <string name="push_channel">接続の状態</string>
+    <string name="push_connected">PenACE.oc 接続中</string>
+    <string name="push_always">お知らせを常に受け取る（オフは3時間ごと）</string>
 </resources>

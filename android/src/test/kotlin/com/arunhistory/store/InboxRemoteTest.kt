@@ -58,3 +58,41 @@ class InboxRemoteTest {
         assertEquals("cancelled", RemotePolicy.nextStatus(RemoteAction.CANCEL))
     }
 }
+
+class PushSettingTest {
+    private val tokyo = java.time.ZoneId.of("Asia/Tokyo")
+
+    // 20 §15.2：「3 時間ごと」は 1:10 に選ぶと最初が 3:00、以後 3 時間ごと。
+    @Test
+    fun everyThreeHoursFromOneTen() {
+        val at = java.time.ZonedDateTime.of(2026, 12, 23, 1, 10, 0, 0, tokyo)
+        val first = InboxPolicy.initialDelayMinutes(at, false)
+        assertEquals(110, first)
+        assertEquals(3, at.plusMinutes(first).hour)
+        assertEquals(6, at.plusMinutes(first + InboxPolicy.intervalMinutes(false)).hour)
+    }
+
+    // 20 §15.2：「常に」で前面サービスが始まり、「3 時間ごと」に戻すと止まる。つなぎ直しは 5 秒から最大 15 分。
+    @Test
+    fun alwaysRunsService() {
+        assertEquals(true, PushPolicy.serviceWanted(PushPolicy.mode(true), true))
+        assertEquals(false, PushPolicy.serviceWanted(PushPolicy.mode(false), true))
+        assertEquals(false, PushPolicy.serviceWanted(InboxMode.ALWAYS, false))
+        assertEquals(listOf(5L, 30L, 120L, 300L, 600L, 900L, 900L), (0..6).map(PushPolicy::retrySeconds))
+        assertEquals(true, PushPolicy.isInbox("""{"type":"inbox","last_id":42}"""))
+        assertEquals(false, PushPolicy.isInbox("""{"type":"other"}"""))
+    }
+}
+
+class PreregistrationChoiceTest {
+    // 20 §15.2：事前登録の画面で download／notify を選べる（送る形）。
+    @Test
+    fun downloadOrNotify() {
+        val json = kotlinx.serialization.json.Json { encodeDefaults = true }
+        val notify = json.encodeToString(PreregistrationChoice.serializer(), PreregistrationChoice("notify"))
+        val download = json.encodeToString(PreregistrationChoice.serializer(), PreregistrationChoice("download", true, false))
+        assertEquals(true, notify.contains("\"android_action\":\"notify\""))
+        assertEquals(true, download.contains("\"android_action\":\"download\""))
+        assertEquals(true, download.contains("\"age_ack\":true"))
+    }
+}

@@ -50,7 +50,9 @@ export function playProtectWarningLabel(warning: PlayProtectWarning): string {
     return `対象の Android が古い（${warning.target_sdk}。${warning.recommended} 以上を推奨）`;
   }
   if (warning.type === 'sensitive_permission') {
-    return 'Play プロテクトに止められやすい権限：' + (warning.permissions ?? []).map(label).join('、');
+    return (
+      'Play プロテクトに止められやすい権限：' + (warning.permissions ?? []).map(label).join('、')
+    );
   }
   return warning.type;
 }

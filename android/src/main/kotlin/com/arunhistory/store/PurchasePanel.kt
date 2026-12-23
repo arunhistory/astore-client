@@ -30,10 +30,11 @@ fun PaidAppAction(
     activity: MainActivity,
     entry: LibraryEntry,
     product: Product,
+    opened: Boolean = false,
 ) {
     val me = activity.state.me
     val settings = activity.state.drivenConfig.payments
-    var opened by remember(product.id, me?.id) { mutableStateOf(false) }
+    var opened by remember(product.id, me?.id) { mutableStateOf(opened) }
     Button(
         enabled = settings.enabled && !activity.state.busy,
         onClick = {
@@ -42,7 +43,10 @@ fun PaidAppAction(
     ) { Text(Words.get(R.string.w_purchase_panel_1)) }
     if (!settings.enabled) Text(Words.get(R.string.w_purchase_panel_2))
     if (opened && me != null && settings.enabled) {
-        PurchasePanel(activity, entry, product, me, settings) { opened = false }
+        PurchasePanel(activity, entry, product, me, settings) {
+            opened = false
+            if (activity.state.purchaseSku == product.sku) activity.state.purchaseSku = null
+        }
     }
 }
 

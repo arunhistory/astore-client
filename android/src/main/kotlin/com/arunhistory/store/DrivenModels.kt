@@ -54,7 +54,11 @@ data class DrivenConfig(
     val latest_store_version_code: Long = 0,
     val texts: Map<String, String> = emptyMap(),
     val payments: PurchaseSettings = PurchaseSettings(),
+    val services: ServicesSwitch = ServicesSwitch(),
 )
+
+@Serializable
+data class ServicesSwitch(val enabled: Boolean = true)
 
 enum class AccessMode { NORMAL, MAINTENANCE, REQUIRED }
 

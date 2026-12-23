@@ -171,6 +171,7 @@ class MainActivity : ComponentActivity() {
                     }
                 state.drivenHome = DrivenPolicy.home(home, state.drivenHome)
                 state.drivenConfig = config
+                servicesEnabled(this@MainActivity, config.services.enabled)
                 refreshAgePopular()
             } finally {
                 drivenFetching = false
@@ -485,8 +486,22 @@ class MainActivity : ComponentActivity() {
         if (intent?.getBooleanExtra("downloads", false) == true) {
             state.screen = Screen.DOWNLOADS
         }
+        // 24 §6.2：PenACE サービスの purchase からの購入画面（ストアアプリ自身の PendingIntent だけが付ける）。
+        val buySlug = intent?.getStringExtra("purchase_slug")
+        val buySku = intent?.getStringExtra("purchase_sku")
+        if (buySlug != null && buySku != null && buySlug.matches(Regex("[a-z0-9-]+")) && buySku.matches(Regex("[a-z0-9_.]{1,64}"))) {
+            intent.removeExtra("purchase_slug")
+            intent.removeExtra("purchase_sku")
+            state.purchaseSku = buySku
+            if (state.me == null) state.screen = Screen.LOGIN else detail(buySlug)
+            return
+        }
         val uri = intent?.data ?: return
         intent.data = null
+        if (uri.scheme == "astore" && uri.host == "login" && uri.path.isNullOrEmpty() && uri.query == null && uri.fragment == null) {
+            if (state.me == null) state.screen = Screen.LOGIN
+            return
+        }
         if (uri.scheme == "astore" && uri.host == "app" && uri.pathSegments.size == 1 &&
             uri.query == null && uri.fragment == null
         ) {

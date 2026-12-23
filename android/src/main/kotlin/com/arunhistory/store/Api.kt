@@ -95,7 +95,9 @@ class StoreApi(
         retryTransient: Boolean = true,
         method: String? = null,
         expectedIdentity: String? = null,
+        app: String? = null,
     ): String {
+        require(app == null || app.matches(Regex("[a-z0-9-]{1,64}")))
         var retry = 0
         val initial = if (authenticated) session.snapshot() else SessionSnapshot(null, null)
         if (expectedIdentity != null &&
@@ -115,6 +117,7 @@ class StoreApi(
                     if (token != null) header("Authorization", "Bearer $token")
                     header("X-Client", "android")
                     header("X-Store-Version-Code", BuildConfig.VERSION_CODE.toString())
+                    if (app != null) header("X-Penace-App", app)
                     if (method != null) {
                         this.method(method, body?.toRequestBody(media))
                     } else if (body != null) {

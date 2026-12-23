@@ -30,6 +30,11 @@
             </intent-filter>
         </activity>
         <receiver android:name=".InstallReceiver" android:exported="false" />
+        <service android:name=".PenaceService" android:exported="true">
+            <intent-filter>
+                <action android:name="com.arunhistory.store.services.BIND" />
+            </intent-filter>
+        </service>
         <service android:name=".PushService" android:exported="false"
             android:foregroundServiceType="remoteMessaging" />
         <service android:name="androidx.work.impl.foreground.SystemForegroundService"

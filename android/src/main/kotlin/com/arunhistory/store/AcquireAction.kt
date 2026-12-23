@@ -17,6 +17,15 @@ fun AcquireAction(
     activity: MainActivity,
     entry: LibraryEntry,
 ) {
+    // アプリ内課金の購入（ゲームから開かれたとき）。
+    val inApp =
+        activity.state.purchaseSku?.let { sku ->
+            entry.detail.products.firstOrNull { it.sku == sku && it.kind in setOf("iap", "consumable") && "android" in it.platforms }
+        }
+    if (inApp != null && (inApp.kind == "consumable" || !inApp.owned)) {
+        PaidAppAction(activity, entry, inApp, opened = true)
+        return
+    }
     val paid =
         entry.detail.products.firstOrNull {
             it.kind == "paid_app" && "android" in it.platforms && !it.owned

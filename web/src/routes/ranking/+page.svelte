@@ -52,18 +52,21 @@
 
 <h1>{t['rank.title']}</h1>
 <form on:submit|preventDefault={refresh}>
-  <label>{t['rank.kind']}
+  <label
+    >{t['rank.kind']}
     <select bind:value={kind}>
-      {#each kinds as key}<option value={key}>{label(key)}</option>{/each}
+      {#each kinds as key (key)}<option value={key}>{label(key)}</option>{/each}
     </select>
   </label>
-  <label>{t['rank.genre']}
+  <label
+    >{t['rank.genre']}
     <select bind:value={genre}>
       <option value="">{t.all}</option>
-      {#each data.navGenres as g}<option value={g.id}>{g.name}</option>{/each}
+      {#each data.navGenres as g (g.id)}<option value={g.id}>{g.name}</option>{/each}
     </select>
   </label>
-  <label>{t['rank.os']}
+  <label
+    >{t['rank.os']}
     <select bind:value={os}>
       <option value="">{t.all}</option>
       <option value="android">Android</option>

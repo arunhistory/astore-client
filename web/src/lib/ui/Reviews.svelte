@@ -138,10 +138,15 @@
   <h2>{word('title')}</h2>
   {#if summary}
     <p>
-      {summary.count < 3 || summary.average === null ? word('few') : '★ ' + summary.average.toFixed(1)}
-      ({summary.count} {word('count')})
+      {summary.count < 3 || summary.average === null
+        ? word('few')
+        : '★ ' + summary.average.toFixed(1)}
+      ({summary.count}
+      {word('count')})
     </p>
-    <p>{#each stars as n}<span>★{n} ({summary.histogram[n - 1]}) </span>{/each}</p>
+    <p>
+      {#each stars as n (n)}<span>★{n} ({summary.histogram[n - 1]}) </span>{/each}
+    </p>
   {/if}
   {#if error}
     <p role="alert">{error}</p>
@@ -153,10 +158,11 @@
       <summary>{word('edit')}</summary>
       <p>{word('note')}</p>
       <form on:submit|preventDefault={() => write(path + '/mine', 'PUT', { rating, body })}>
-        <label>{word('filter')}
+        <label
+          >{word('filter')}
           <select disabled={busy} bind:value={rating}>
             <option value={0} disabled>—</option>
-            {#each stars as n}<option value={n}>★{n}</option>{/each}
+            {#each stars as n (n)}<option value={n}>★{n}</option>{/each}
           </select>
         </label>
         <label>{word('body')}<textarea disabled={busy} bind:value={body}></textarea></label>
@@ -169,25 +175,31 @@
   {/if}
   {#if !compact}
     <form on:submit|preventDefault={expand}>
-      <label>{word('sort')}
+      <label
+        >{word('sort')}
         <select disabled={busy} bind:value={sort}>
-          {#each sorts as key}<option value={key}>{word(key)}</option>{/each}
+          {#each sorts as key (key)}<option value={key}>{word(key)}</option>{/each}
         </select>
       </label>
-      <label>{word('filter')}
+      <label
+        >{word('filter')}
         <select disabled={busy} bind:value={filter}>
           <option value="">{t.all}</option>
-          {#each stars as n}<option value={String(n)}>★{n}</option>{/each}
+          {#each stars as n (n)}<option value={String(n)}>★{n}</option>{/each}
         </select>
       </label>
       <button disabled={busy}>{t.refresh}</button>
     </form>
   {/if}
-  {#each (compact ? items.slice(0, 5) : items) as item (item.id)}
+  {#each compact ? items.slice(0, 5) : items as item (item.id)}
     {@const url = '/v1/reviews/' + encodeURIComponent(item.id)}
     <article use:track={item.id}>
       <h3>★{item.rating} · {item.author_name}</h3>
-      <small>{dateLabel(item.created_at)} {item.version_name ?? ''} {item.edited ? word('edited') : ''}</small>
+      <small
+        >{dateLabel(item.created_at)}
+        {item.version_name ?? ''}
+        {item.edited ? word('edited') : ''}</small
+      >
       <p class="body">{item.body}</p>
       {#if item.reply}
         <blockquote>
@@ -196,12 +208,15 @@
         </blockquote>
       {/if}
       {#if $me && item.mine}
-        <button disabled={busy} on:click={() => {
-          rating = item.rating;
-          body = item.body;
-          editor.open = true;
-          editor.scrollIntoView();
-        }}>{word('edit')}</button>
+        <button
+          disabled={busy}
+          on:click={() => {
+            rating = item.rating;
+            body = item.body;
+            editor.open = true;
+            editor.scrollIntoView();
+          }}>{word('edit')}</button
+        >
       {:else if $me}
         <button
           disabled={busy}
@@ -211,17 +226,24 @@
         </button>
         <button disabled={busy} on:click={() => report(item.id)}>{word('report')}</button>
         {#if reporting === item.id}
-          <form on:submit|preventDefault={() =>
-            write(url + '/report', 'POST', { reason, detail, viewed_ms: elapsed })}>
-            <label>{word('reason')}
+          <form
+            on:submit|preventDefault={() =>
+              write(url + '/report', 'POST', { reason, detail, viewed_ms: elapsed })}
+          >
+            <label
+              >{word('reason')}
               <select required bind:value={reason}>
                 <option disabled value="">—</option>
-                {#each reasons as key}<option value={key}>{word(key)}</option>{/each}
+                {#each reasons as key (key)}<option value={key}>{word(key)}</option>{/each}
               </select>
             </label>
             <label>{word('detail')}<textarea bind:value={detail}></textarea></label>
-            <button disabled={busy || !reason || Array.from(detail).length > 200}>{word('submit')}</button>
-            <button type="button" disabled={busy} on:click={() => (reporting = '')}>{t.cancel}</button>
+            <button disabled={busy || !reason || Array.from(detail).length > 200}
+              >{word('submit')}</button
+            >
+            <button type="button" disabled={busy} on:click={() => (reporting = '')}
+              >{t.cancel}</button
+            >
           </form>
         {/if}
       {:else}

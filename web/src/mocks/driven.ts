@@ -24,7 +24,17 @@ export const drivenHandlers = [
       ? new HttpResponse(null, { status: 204 })
       : HttpResponse.json({ items });
   }),
-  http.get('/v1/app/config', () => HttpResponse.json(defaults)),
+  http.get('/v1/app/config', () => {
+    // 試験用：ランチャーの公開状態を切り替える（20 §2.3）。
+    const published = sessionStorage.getItem('wp30-launcher') === 'published';
+    return HttpResponse.json({
+      ...defaults,
+      windows_launcher: {
+        published,
+        store_url: published ? 'https://apps.microsoft.com/detail/9NPENACE0001' : '',
+      },
+    });
+  }),
   http.get('/v1/app/home', ({ request }) => {
     const platform = new URL(request.url).searchParams.get('platform');
     const items = apps.filter((app) =>

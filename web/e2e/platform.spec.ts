@@ -2,8 +2,14 @@ import { expect, test } from '@playwright/test';
 
 test('製品ページはストアアプリとランチャーで開く', async ({ page }) => {
   await page.goto('/apps/kingdom30');
-  await expect(page.getByText('Android アプリで開く')).toHaveAttribute('href', '/get-app?app=kingdom30');
-  await expect(page.getByText('ランチャーで開く')).toHaveAttribute('href', 'penaceoc://app/kingdom30');
+  await expect(page.getByText('Android アプリで開く')).toHaveAttribute(
+    'href',
+    '/get-app?app=kingdom30',
+  );
+  await expect(page.getByText('ランチャーで開く')).toHaveAttribute(
+    'href',
+    'penaceoc://app/kingdom30',
+  );
   await expect(page.getByRole('button', { name: /ダウンロード|購入|入手する/ })).toHaveCount(0);
 });
 

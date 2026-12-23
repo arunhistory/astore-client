@@ -6,14 +6,12 @@ export const load: PageLoad = async ({ url, parent }) => {
   const query = new URLSearchParams(url.searchParams);
   const featured = query.get('list') === 'featured';
   query.delete('list');
-  const apps = await (
-    featured
-      ? request<{ featured: AppSummary[] }>('/v1/apps/featured').then((result) => ({
-          items: result.featured,
-          next_cursor: null,
-        }))
-      : request<Page<AppSummary>>('/v1/apps?' + query)
-  );
+  const apps = await (featured
+    ? request<{ featured: AppSummary[] }>('/v1/apps/featured').then((result) => ({
+        items: result.featured,
+        next_cursor: null,
+      }))
+    : request<Page<AppSummary>>('/v1/apps?' + query));
   return {
     apps,
     genres: { items: layout.navGenres },

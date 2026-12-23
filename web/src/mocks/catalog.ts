@@ -12,11 +12,14 @@ export const catalogHandlers = [
     return guard(request) ?? HttpResponse.json({ items });
   }),
   http.get('/v1/apps/:slug/reviews', ({ request }) => {
-    return guard(request) ?? HttpResponse.json({
-      summary: { count: 0, average: null, histogram: [0, 0, 0, 0, 0] },
-      items: [],
-      next_cursor: null,
-    });
+    return (
+      guard(request) ??
+      HttpResponse.json({
+        summary: { count: 0, average: null, histogram: [0, 0, 0, 0, 0] },
+        items: [],
+        next_cursor: null,
+      })
+    );
   }),
   http.get(
     '/mock-image.svg',

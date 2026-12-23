@@ -25,7 +25,7 @@
           ...extra,
         }),
       );
-      message = '再設定しました';
+      message = '再設定しました。アプリ・ランチャーでは新しいパスワードでログインしてください';
     } catch (e) {
       error = errorMessage(e);
     } finally {
@@ -45,9 +45,21 @@
     <label>新しいパスワード<input type="password" bind:value={password} required /></label>
     <label>
       二段階認証を利用している場合は、認証アプリの6桁か予備コードの8桁を入力
-      <input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="9" bind:value={factor} />
+      <input
+        type="text"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        maxlength="9"
+        bind:value={factor}
+      />
     </label>
     <button disabled={busy || !extra || !!message}>送信</button>
   </form>
 {:else}<p role="status">{mailUnavailable}</p>{/if}
-<a href="/login">ログイン</a>
+{#if message}
+  <p>
+    PenACE.oc アプリ・ランチャーを開き、新しいパスワードでログインしてください。
+    <a href="/get-app">アプリを入手</a>
+  </p>
+{/if}
+<a href="/login">Web でログイン</a>

@@ -62,5 +62,13 @@
   "review.spam": "迷惑・宣伝",
   "review.other": "その他",
   "review.submit": "通報を送信",
-  "cancel": "キャンセル"
+  "cancel": "キャンセル",
+  "passkey.title": "パスキーでログイン",
+  "passkey.bad_link": "リンクが正しくありません。ランチャーからやり直してください。",
+  "passkey.register_in_app": "パスキーの登録は PenACE.oc アプリのアカウント画面から行えます。登録したパスキーはランチャーのログインにも使えます。",
+  "passkey.unsupported": "このブラウザはパスキーに対応していません。",
+  "passkey.returning": "ランチャーに戻っています。この画面は閉じてかまいません。",
+  "passkey.lead": "PenACE.oc ランチャーにログインします。",
+  "passkey.cancelled": "パスキーの操作が取り消されました。ランチャーからやり直してください",
+  "passkey.use": "パスキーを使う"
 }

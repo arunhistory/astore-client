@@ -10,6 +10,7 @@
   import { challengeMessage } from '$lib/profile';
   import { factorDigits } from '$lib/platform';
   import type { Me, ChallengeReply } from '$lib/types';
+  import { assert, passkeySupported, type PasskeyOptions } from '$lib/passkey';
   let challenge = $page.url.searchParams.get('challenge_id') ?? '';
   let code = '';
   let method: 'email' | 'totp' | undefined;
@@ -19,6 +20,29 @@
   let busy = false;
   let error = '';
   $: returnTo = safeReturn($page.url.searchParams.get('return_to'));
+  const canPasskey = passkeySupported();
+  // パスキーのログインは新しい端末のコードと二段階認証を省く（22 §5A）。
+  async function passkey() {
+    if (busy) return;
+    busy = true;
+    error = '';
+    try {
+      const options = await request<PasskeyOptions>('/v1/auth/passkey/start', json('POST', {}));
+      const credential = await assert(options);
+      if (!credential) return;
+      const result = await request<Me>(
+        '/v1/auth/passkey/finish',
+        json('POST', { challenge_id: options.challenge_id, credential }),
+      );
+      me.set(result);
+      notice.set('');
+      await goto(returnTo);
+    } catch (e) {
+      error = errorMessage(e);
+    } finally {
+      busy = false;
+    }
+  }
   async function submit() {
     if (busy) return;
     busy = true;
@@ -69,6 +93,11 @@
       Google でログイン
     </button>
     <p>または</p>
+  {/if}
+  {#if !challenge && canPasskey}
+    <button class="button outline" type="button" disabled={busy} on:click={passkey}
+      >パスキーでログイン</button
+    >
   {/if}
   <form on:submit|preventDefault={submit}>
     {#if challenge}

@@ -413,6 +413,11 @@ export const authHandlers = [
     '/v1/me/email/confirm',
     wrap(async (state, { request }) => {
       const b = (await request.json()) as { token: string };
+      // 試験用：アプリで変更を申し込んだ状態（22 §2.1。申し込みはアプリ、確認は W20）。
+      if (sessionStorage.getItem('wp30-email-change') && !state.emailChange) {
+        state.user.pending_email = sessionStorage.getItem('wp30-email-change');
+        state.emailChange = { expires_at: time(86400000), used: false };
+      }
       if (b.token === 'mock-email-expired') {
         return error(400, 'token_expired', '確認リンクの期限が切れました');
       }

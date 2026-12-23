@@ -26,6 +26,11 @@
   } | null = null;
   $: app = data.app;
   $: links = openProduct(app.slug);
+  // 「未対応」の行だけの OS にはボタンを出さない（20 §2.2）。
+  $: offers = (['android', 'windows'] as const).filter(
+    (os) =>
+      !!app.platforms?.includes(os) || builds.some((b) => b.platform === os && b.status !== 'none'),
+  );
   $: history = historyOverride?.source === data.app ? historyOverride.items : app.changelog;
   $: cursor = historyOverride?.source === data.app ? historyOverride.cursor : undefined;
   $: genreName = data.genres.find((genre) => genre.id === app.genre)?.name ?? '不明なジャンル';
@@ -104,10 +109,10 @@
   {/if}
   {#if links}
     <div class="download-actions">
-      {#if builds.some((b) => b.platform === 'android') || app.platforms?.includes('android')}
+      {#if offers.includes('android')}
         <a class="button primary" href={links.android}>Android アプリで開く</a>
       {/if}
-      {#if builds.some((b) => b.platform === 'windows') || app.platforms?.includes('windows')}
+      {#if offers.includes('windows')}
         <a class="button outline" href={links.windows} rel="external">ランチャーで開く</a>
         <Launcher />
       {/if}
@@ -126,12 +131,26 @@
   <Markdown body={app.description_md} />
   <h2>データセーフティ</h2>
   {#if app.data_safety}
-    <p>収集する情報：{app.data_safety.collects.map((x) => ({
-      none: 'なし', account_token: 'アカウントトークン', crash_reports: 'クラッシュレポート',
-      game_services: 'ゲームサービス', other: 'その他'
-    }[x])).join('、')}</p>
+    <p>
+      収集する情報：{app.data_safety.collects
+        .map(
+          (x) =>
+            ({
+              none: 'なし',
+              account_token: 'アカウントトークン',
+              crash_reports: 'クラッシュレポート',
+              game_services: 'ゲームサービス',
+              other: 'その他',
+            })[x],
+        )
+        .join('、')}
+    </p>
     {#if app.data_safety.collects_other}<p>{app.data_safety.collects_other}</p>{/if}
-    <p>通信：{app.data_safety.network ? 'あり' : 'なし'}／広告：{app.data_safety.ads ? 'あり' : 'なし'}</p>
+    <p>
+      通信：{app.data_safety.network ? 'あり' : 'なし'}／広告：{app.data_safety.ads
+        ? 'あり'
+        : 'なし'}
+    </p>
   {:else}<p>準備中</p>{/if}
   <h2>新機能</h2>
   {#each history as entry (entry.platform + ':' + entry.version_name)}

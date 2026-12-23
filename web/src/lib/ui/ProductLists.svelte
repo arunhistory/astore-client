@@ -43,11 +43,7 @@
     }
   }
 
-  async function update(
-    list: 'wishlist' | 'preregistrations',
-    target: string,
-    add: boolean,
-  ) {
+  async function update(list: 'wishlist' | 'preregistrations', target: string, add: boolean) {
     if (!$me || busy || !ready || signal.aborted) return;
     busy = true;
     error = '';

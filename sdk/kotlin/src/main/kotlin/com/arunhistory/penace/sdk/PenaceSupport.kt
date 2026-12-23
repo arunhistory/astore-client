@@ -102,4 +102,10 @@ object PenaceCrash {
         context: Context,
         connection: Connection,
     ) = sendPending(context.filesDir) { connection.reportCrash(it) }
+
+    /** Godot など、中身をほかで作ったものをそのまま送る。 */
+    suspend fun sendRaw(
+        connection: Connection,
+        json: String,
+    ) = connection.reportCrash(json)
 }

@@ -508,6 +508,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    fun wifiOnly(): Boolean = app.vault.setting("wifi_only", true)
+
     fun setting(
         key: String,
         value: Boolean,

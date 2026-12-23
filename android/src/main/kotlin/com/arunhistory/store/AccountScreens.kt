@@ -18,6 +18,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
@@ -64,10 +68,22 @@ fun SettingsScreen(activity: MainActivity) {
         Text("通知", Modifier.weight(1f))
         Switch(state.notifications, { activity.setting("notifications", it) })
     }
+    Row {
+        Text(Words.get(R.string.settings_wifi_only), Modifier.weight(1f))
+        var wifi by remember { mutableStateOf(activity.wifiOnly()) }
+        Switch(wifi, {
+            wifi = it
+            activity.setting("wifi_only", it)
+        })
+    }
     if (state.me != null) TextButton(onClick = { state.screen = Screen.DEVICES }) { Text("端末一覧") }
     state.me?.let { AccountButton(activity, it) }
     TextButton(onClick = { activity.openWeb("/help") }) { Text("ヘルプ") }
-    TextButton(onClick = { activity.openWeb("/contact") }) { Text("問い合わせ") }
+    state.me?.let { me ->
+        var inquiry by remember { mutableStateOf(false) }
+        TextButton(onClick = { inquiry = true }) { Text("問い合わせ") }
+        if (inquiry) AccountDialog(activity, me, AccountPage.SUPPORT) { inquiry = false }
+    } ?: TextButton(onClick = { activity.openWeb("/contact") }) { Text("問い合わせ") }
     listOf(
         "terms" to "利用規約",
         "privacy" to "プライバシーポリシー",

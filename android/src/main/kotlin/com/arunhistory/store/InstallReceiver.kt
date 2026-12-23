@@ -32,6 +32,18 @@ class InstallReceiver : BroadcastReceiver() {
         if (owner != job.toString()) return
         val manager = context.getSystemService(NotificationManager::class.java)
         val id = release.hashCode()
+        val pkg = intent.getStringExtra("package")
+        CoroutineScope(Dispatchers.IO).launch {
+            RemoteTracker.finish(
+                context,
+                pkg,
+                when (status) {
+                    PackageInstaller.STATUS_PENDING_USER_ACTION -> PackageInstallerStatus.NEEDS_USER
+                    PackageInstaller.STATUS_SUCCESS -> PackageInstallerStatus.SUCCESS
+                    else -> PackageInstallerStatus.FAILURE
+                },
+            )
+        }
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             val confirmation =
                 if (Build.VERSION.SDK_INT >= 33) {

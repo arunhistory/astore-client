@@ -58,15 +58,16 @@ object InboxPolicy {
             else -> "notice"
         }
 
-    val channels =
-        mapOf(
-            "notice" to Words.get(R.string.w_inbox_1),
-            "update" to Words.get(R.string.w_inbox_2),
-            "news" to Words.get(R.string.w_inbox_3),
-            "review" to Words.get(R.string.w_inbox_4),
-            "remote" to Words.get(R.string.w_inbox_5),
-            "account" to Words.get(R.string.support_cat_account),
-        )
+    val channels
+        get() =
+            mapOf(
+                "notice" to Words.get(R.string.w_inbox_1),
+                "update" to Words.get(R.string.w_inbox_2),
+                "news" to Words.get(R.string.w_inbox_3),
+                "review" to Words.get(R.string.w_inbox_4),
+                "remote" to Words.get(R.string.w_inbox_5),
+                "account" to Words.get(R.string.support_cat_account),
+            )
 }
 
 class InboxLocal(context: Context, owner: String?) {

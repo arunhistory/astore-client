@@ -75,8 +75,10 @@ class InboxWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                         val device = app.api.accountDevices().singleOrNull { it.current }
                         if (app.vault.identity() != snapshot.identity) return@withContext Result.success()
                         InboxJobs.periodic(app, device?.remote_install_enabled == true)
-                        // 受取・署名・本人確認との接続が揃うまでインストールは開始しない。
                         require(requests.size <= 100)
+                        if (device != null) {
+                            receiveRemote(app, requests.filter { it.device_id == device.id }, device.remote_install_enabled)
+                        }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {

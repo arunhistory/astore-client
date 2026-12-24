@@ -217,6 +217,7 @@ fun NewPasswordScreen(activity: MainActivity) {
     Text("新しいパスワード", style = MaterialTheme.typography.titleLarge)
     PasswordField(password, { password = it })
     PasswordField(confirmation, { confirmation = it }, "パスワード（確認）")
+    Text(AuthPolicy.newPasswordHint(password, confirmation))
     Text(stringResource(R.string.reset_factor))
     PasswordField(
         flow.resetFactor,

@@ -135,6 +135,7 @@ internal fun PasswordForm(
     }
     PasswordField(next, { next = it }, stringResource(R.string.account_new))
     PasswordField(repeat, { repeat = it }, stringResource(R.string.account_repeat))
+    Text(AuthPolicy.newPasswordHint(next, repeat))
     val valid =
         AuthPolicy.password(next) && next == repeat && (!me.has_password || current.isNotEmpty())
     AccountSubmit(form, valid) {

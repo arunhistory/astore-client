@@ -87,6 +87,21 @@ object AuthPolicy {
 
     fun password(value: String): Boolean = value.codePointCount(0, value.length) in 10..128
 
+    /** 新しいパスワードの欄の下に出す案内。押せない理由を必ず見せる（何も出さないと「二段階認証の欄のせい」に見える）。 */
+    fun newPasswordHint(
+        value: String,
+        confirmation: String,
+    ): String {
+        val n = value.codePointCount(0, value.length)
+        return when {
+            n < 10 -> Words.get(R.string.pw_short, n)
+            n > 128 -> Words.get(R.string.pw_long, n)
+            confirmation.isEmpty() -> Words.get(R.string.pw_confirm_empty)
+            value != confirmation -> Words.get(R.string.pw_confirm_differs)
+            else -> Words.get(R.string.pw_ok)
+        }
+    }
+
     fun age(
         birth: String,
         today: LocalDate = LocalDate.now(ZoneId.of("Asia/Tokyo")),

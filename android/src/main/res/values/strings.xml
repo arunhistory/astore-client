@@ -3,7 +3,7 @@
     <string name="app_name">PenACE.oc</string>
     <string name="auth_factor_title">二段階認証</string>
     <string name="auth_factor_code">認証アプリの6桁か予備の8桁</string>
-    <string name="reset_factor">二段階認証を使っている場合は、次の欄にも入力してください。</string>
+    <string name="reset_factor">二段階認証を設定している人だけ、次の欄にも入力してください。設定していなければ空のままで進めます。</string>
     <string name="secret_help">端末と予備のコードを両方なくしたときに使います。答えには名前や同じ文字の繰り返しを使わないでください。</string>
     <string name="secret_question">秘密の質問（5〜60文字）</string>
     <string name="secret_answer">答え（空白を除いて4〜60文字）</string>
@@ -317,4 +317,9 @@
     <string name="push_connected">PenACE.oc 接続中</string>
     <string name="push_always">お知らせを常に受け取る（オフは3時間ごと）</string>
     <string name="support_from_app">（%1$s 版 %2$s から）\n</string>
+    <string name="pw_short">パスワードは10文字以上にしてください（今 %1$d 文字）</string>
+    <string name="pw_long">パスワードは128文字までです（今 %1$d 文字）</string>
+    <string name="pw_confirm_empty">確認の欄にも同じパスワードを入れてください</string>
+    <string name="pw_confirm_differs">確認の欄のパスワードが違います</string>
+    <string name="pw_ok">パスワード：条件を満たしています</string>
 </resources>

@@ -64,4 +64,9 @@
     <string name="purchase_setup_needed">Complete the required account setting before purchase.</string>
     <string name="purchase_recheck">Check purchase requirements again.</string>
     <string name="purchase_requested">Approval requested. Check purchase requirements again after approval.</string>
+    <string name="pw_short">Use at least 10 characters (now %1$d)</string>
+    <string name="pw_long">Use at most 128 characters (now %1$d)</string>
+    <string name="pw_confirm_empty">Enter the same password in the confirmation field</string>
+    <string name="pw_confirm_differs">The confirmation does not match</string>
+    <string name="pw_ok">Password: OK</string>
 </resources>

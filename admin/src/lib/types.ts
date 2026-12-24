@@ -172,8 +172,19 @@ export interface AdminSession {
   totp_fresh_until: Time | null;
 }
 
+export interface OpsMark {
+  ok: boolean;
+  at: Time;
+}
 export interface Dashboard {
   missing_data_safety?: Array<{ id: UUID; slug: string; name: string }>;
+  usage?: Record<'day' | 'week' | 'month', { android: number; windows: number }>;
+  week?: { signups: number; acquires: number };
+  needs?: { recoveries: number; appeals: number; due_soon: number };
+  crashes?: { new_groups: number; reports: number };
+  launcher_catalog?: { count: number; required: number };
+  ops?: { restore_drill: OpsMark | null; staging: OpsMark | null };
+  reviews?: { held: number; review: number; urgent: number; organized: number };
   today: { acquires: number; downloads: number; busy: number; signups: number };
   open_tickets: number;
   alerts: Array<{ level: 'warn' | 'critical'; kind: string; message: string; at: Time }>;
@@ -344,6 +355,57 @@ export interface AdminUser extends AdminUserSummary {
   }>;
   sessions: Array<{ id: UUID; device_label: string; last_seen_at: Time; ip: string | null }>;
   recent_security_events: SecurityEvent[]; // 最新 20 件
+  review_standing?: number;
+  report_trust?: number;
+  review_standing_events?: PointEvent[];
+  report_trust_events?: PointEvent[];
+  suspend_reason?: string | null;
+  family?: { parents: FamilyMember[]; children: FamilyMember[] };
+  player_xp?: number;
+  player_level?: number;
+  secret_question_registered?: boolean;
+  billing_registered?: boolean;
+  last_used_at?: Time | null;
+  dormant_delete_on?: string | null;
+  dormant_notices_sent?: number;
+}
+export interface FamilyMember {
+  id: UUID;
+  display_name: string;
+}
+export interface PointEvent {
+  delta: number;
+  reason: string;
+  at?: Time;
+  created_at?: Time;
+}
+export interface AccountRecovery {
+  id: UUID;
+  kind: string;
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'done' | 'expired';
+  user_id: UUID | null;
+  new_email: string | null;
+  checks: {
+    birth_date: boolean;
+    answer: boolean | null;
+    signup_month: boolean;
+    apps_given: number;
+    apps_matched: number;
+    device: boolean | null;
+  };
+  approvable: boolean;
+  ticket_id: UUID | null;
+  ip: string | null;
+  created_at: Time;
+  decided_at: Time | null;
+  execute_after: Time | null;
+}
+export interface DormantUser {
+  id: UUID;
+  display_name: string;
+  last_used_at: Time | null;
+  dormant_delete_on: string | null;
+  flags: { family: boolean; suspended: boolean; open_case: boolean };
 }
 
 export interface AdminTicketSummary {

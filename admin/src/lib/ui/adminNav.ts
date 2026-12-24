@@ -5,6 +5,8 @@ export const adminLinks = [
   { href: '/admin/sales', label: '売上', icon: 'library' },
   { href: '/admin/demographics', label: '傾向', icon: 'library' },
   { href: '/admin/users', label: 'アカウント', icon: 'account' },
+  { href: '/admin/recoveries', label: 'アカウント復旧', icon: 'account' },
+  { href: '/admin/dormant', label: '使われていないアカウント', icon: 'account' },
   { href: '/admin/reviews', label: 'レビュー', icon: 'info' },
   { href: '/admin/games', label: 'ゲーム用サービス', icon: 'library' },
   { href: '/admin/crashes', label: 'クラッシュ', icon: 'info' },

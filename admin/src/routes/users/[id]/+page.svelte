@@ -16,6 +16,7 @@
   let revokeReason = '';
   let suspendReason = '';
   let extendReason = '';
+  let unsuspendReason = '';
   let hours = 24;
   let error = '';
   let message = '';
@@ -41,6 +42,45 @@
 <p>確認：{user.email_verified ? '済' : '未'} / 連携：{user.identities.join(', ')}</p>
 {#if error}<p role="alert">{error}</p>{/if}
 {#if message}<p role="status">{message}</p>{/if}
+<section>
+  <h2>登録の状況</h2>
+  <p>
+    プレイヤーレベル：{user.player_level ?? '—'}（経験値 {user.player_xp ?? 0}）
+  </p>
+  <p>秘密の質問：{user.secret_question_registered ? '登録あり' : '未登録'}</p>
+  <p>本名・請求先：{user.billing_registered ? '登録あり' : '未登録'}</p>
+  <p>最後に使った日：{user.last_used_at ? timeLabel(user.last_used_at) : '記録なし'}</p>
+  <p>
+    長く使われていない知らせ：{user.dormant_delete_on
+      ? `送信済み（${user.dormant_notices_sent ?? 0}回目まで）・消す日 ${user.dormant_delete_on}`
+      : 'なし'}
+  </p>
+</section>
+<section>
+  <h2>家族</h2>
+  {#if user.family && (user.family.parents.length || user.family.children.length)}
+    {#each user.family.parents as p (p.id)}<p>
+        保護者：<a href={'/admin/users/' + p.id}>{p.display_name}</a>
+      </p>{/each}
+    {#each user.family.children as c (c.id)}<p>
+        子ども：<a href={'/admin/users/' + c.id}>{c.display_name}</a>
+      </p>{/each}
+  {:else}<p>家族のつながりなし</p>{/if}
+</section>
+<section>
+  <h2>点数</h2>
+  <p>レビューの点：{user.review_standing ?? '—'} / 通報の信頼点：{user.report_trust ?? '—'}</p>
+  {#each user.review_standing_events ?? [] as ev, i (i)}<p>
+      レビュー {ev.delta > 0 ? '+' : ''}{ev.delta} / {ev.reason} / {timeLabel(
+        ev.created_at ?? ev.at ?? '',
+      )}
+    </p>{/each}
+  {#each user.report_trust_events ?? [] as ev, i (i)}<p>
+      通報 {ev.delta > 0 ? '+' : ''}{ev.delta} / {ev.reason} / {timeLabel(
+        ev.created_at ?? ev.at ?? '',
+      )}
+    </p>{/each}
+</section>
 <section>
   <h2>年代</h2>
   <p>{ageLabel(user.age_band)}</p>
@@ -87,9 +127,19 @@
     disabled={busy || !validReason(suspendReason)}
     on:click={() => run(root + '/suspend', { reason: suspendReason })}>アカウント停止</button
   >
-  <button disabled={busy || user.status !== 'suspended'} on:click={() => run(root + '/unsuspend')}
-    >停止解除</button
-  >
+  {#if user.status === 'suspended'}
+    <p>停止の理由：{user.suspend_reason ?? '—'}</p>
+    <label>停止を解く理由<input bind:value={unsuspendReason} /></label>
+    <button
+      disabled={busy || !validReason(unsuspendReason)}
+      on:click={async () => {
+        if (!confirm('アカウントの停止を解きますか？')) return;
+        const reason = unsuspendReason;
+        unsuspendReason = '';
+        await run(root + '/unsuspend', { reason });
+      }}>停止を解く</button
+    >
+  {/if}
 </section>
 <section>
   <h2>権利</h2>

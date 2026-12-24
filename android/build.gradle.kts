@@ -74,7 +74,13 @@ val verifyProductionSignoffKeys by tasks.registering {
     doLast {
         val value = groovy.json.JsonSlurper().parse(file("src/main/assets/penace/signoff-keys.json")) as Map<*, *>
         check(value["test_only"] == false) { "本番の運営者公開鍵が必要です" }
-        check((value["keys"] as? List<*>)?.isNotEmpty() == true)
+        val keys = value["keys"] as? List<*> ?: error("keys がありません")
+        // 1.2.0 だけは「鍵の登録待ち」（pending: true・鍵 0 本）を許す。鍵を入れたら pending を外す。
+        if (value["pending"] == true) {
+            check(keys.isEmpty()) { "鍵の登録待ちに鍵は入れません" }
+        } else {
+            check(keys.isNotEmpty()) { "本番の運営者公開鍵が必要です" }
+        }
     }
 }
 tasks.matching { it.name == "preReleaseBuild" }.configureEach {

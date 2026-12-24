@@ -14,7 +14,24 @@ import kotlinx.serialization.json.Json
 private data class TrustEntry(val key_id: String, val spki_b64url: String)
 
 @Serializable
-private data class InitialTrust(val test_only: Boolean, val keys: List<TrustEntry>)
+private data class InitialTrust(val test_only: Boolean, val pending: Boolean = false, val keys: List<TrustEntry>)
+
+/**
+ * 15 §10.4 の追加（2026-12-24）：運営者の鍵の登録前に出すストアアプリ 1.2.0 は「鍵の登録待ち」。
+ * 入れる版に組み込みの鍵が 1 本も無いときだけ、運営者の署名の確かめを飛ばす（1.1.0 までと同じ扱い）。
+ * 鍵を入れた 1.2.1 からは必ず確かめる。test_only との組み合わせや、鍵があるのに待ちの形は認めない。
+ */
+object SignoffMode {
+    fun pending(
+        testOnly: Boolean,
+        pending: Boolean,
+        keyCount: Int,
+    ): Boolean {
+        require(!(pending && (testOnly || keyCount > 0))) { "bad_signoff_keys" }
+        require(pending || keyCount > 0) { "no_key" }
+        return pending
+    }
+}
 
 @Serializable
 private data class StoredTrust(val seq: Long, val keys: Map<String, String>)
@@ -29,13 +46,20 @@ class ReleaseTrust(private val context: Context, private val api: StoreApi) {
     private val prefs = context.getSharedPreferences("penace_signoff", Context.MODE_PRIVATE)
     private val json = Json { ignoreUnknownKeys = true }
 
+    private val initial by lazy {
+        json.decodeFromString<InitialTrust>(
+            context.assets.open("penace/signoff-keys.json").bufferedReader().use { it.readText() },
+        )
+    }
+
+    /** 鍵の登録待ち（1.2.0）。このときは鍵の一覧を取りに行かず、版の署名も確かめない。 */
+    val pending: Boolean
+        get() = SignoffMode.pending(initial.test_only, initial.pending, initial.keys.size)
+
     @Synchronized
     fun refresh(maxAgeMs: Long): TrustKeys {
-        val initial =
-            json.decodeFromString<InitialTrust>(
-                context.assets.open("penace/signoff-keys.json").bufferedReader().use { it.readText() },
-            )
         check(!initial.test_only || BuildConfig.DEBUG)
+        if (pending) return TrustKeys(0, emptyMap())
         var current = OperatorTrust.initial(initial.keys.associate { it.key_id to it.spki_b64url })
         val saved = prefs.getString("keys", null)?.let { json.decodeFromString<StoredTrust>(it) }
         if (saved != null) {
@@ -74,6 +98,7 @@ class ReleaseTrust(private val context: Context, private val api: StoreApi) {
         facts: ApkFacts,
     ): String? {
         return try {
+            if (pending) return null
             val signature = file.signoff ?: throw StatementException("no_signoff")
             val statement =
                 OperatorTrust.release(

@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputFilter
+import android.text.InputType
 import android.view.WindowManager
 import android.webkit.CookieManager
 import android.widget.Button
@@ -74,11 +75,49 @@ class SignoffActivity : Activity() {
                 val (status, json) = result.getOrElse { return@post toast(getString(R.string.signoff_network)) }
                 when {
                     status == 401 -> leave(getString(R.string.signoff_login_first))
-                    status == 403 && json.optJSONObject("error")?.optString("code") == "totp_required" -> leave(getString(R.string.signoff_totp))
+                    // 大事な操作は「直前の二段階認証」が要る。WebView に戻さず、この画面で6桁を聞いてやり直す。
+                    status == 403 && json.optJSONObject("error")?.optString("code") == "totp_required" ->
+                        askTotp { call(method, path, input, done) }
                     else -> done(status, json)
                 }
             }
         }
+    }
+
+    /** 二段階認証を入れ直す（POST /admin/v1/totp/confirm）。通ったら retry を呼ぶ。 */
+    private fun askTotp(
+        wrong: Boolean = false,
+        retry: () -> Unit,
+    ) {
+        val field =
+            EditText(this).apply {
+                inputType = InputType.TYPE_CLASS_NUMBER
+                hint = getString(R.string.signoff_totp_hint)
+                filters = arrayOf(InputFilter.LengthFilter(8))
+            }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.signoff_totp_title)
+            .setMessage(if (wrong) R.string.signoff_totp_wrong else R.string.signoff_totp_message)
+            .setView(field)
+            .setNegativeButton(R.string.signoff_back) { _, _ -> leave(getString(R.string.signoff_totp)) }
+            .setPositiveButton(R.string.signoff_totp_ok) { _, _ ->
+                val code = field.text.toString().trim()
+                val pair = session() ?: return@setPositiveButton leave(getString(R.string.signoff_login_first))
+                worker.execute {
+                    val result = runCatching { api.admin("POST", "/admin/v1/totp/confirm", JSONObject().put("code", code), pair.first, pair.second) }
+                    handler.post {
+                        if (isDestroyed) return@post
+                        val (status, _) = result.getOrElse { return@post toast(getString(R.string.signoff_network)) }
+                        when (status) {
+                            200, 204 -> retry()
+                            401 -> leave(getString(R.string.signoff_login_first))
+                            else -> askTotp(true, retry)
+                        }
+                    }
+                }
+            }
+            .setCancelable(false)
+            .show()
     }
 
     private fun leave(message: String) {

@@ -46,4 +46,9 @@
     <string name="signoff_keyset_send">署名して送る</string>
     <string name="signoff_keyset_done">鍵の一覧を更新しました（seq %1$d）</string>
     <string name="signoff_entry">署名</string>
+    <string name="signoff_totp_title">二段階認証</string>
+    <string name="signoff_totp_message">この操作には、直前の二段階認証が要ります。認証アプリの6桁を入れてください。</string>
+    <string name="signoff_totp_wrong">コードが違うか、時間切れです。もう一度、認証アプリの6桁を入れてください。</string>
+    <string name="signoff_totp_hint">6桁</string>
+    <string name="signoff_totp_ok">確かめる</string>
 </resources>

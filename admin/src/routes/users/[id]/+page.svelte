@@ -22,6 +22,14 @@
   let message = '';
   let busy = false;
   const root = '/admin/v1/users/' + user.id;
+  const causes: Record<string, string> = {
+    admin: '運営が止めた',
+    review: 'レビューの違反が続いた',
+    chargeback: 'カード会社への支払い取り消し',
+  };
+  function suspendCause(reason: string | null | undefined) {
+    return reason ? (causes[reason] ?? reason) : '記録なし';
+  }
   async function run(path: string, body?: unknown) {
     if (busy) return;
     busy = true;
@@ -128,7 +136,11 @@
     on:click={() => run(root + '/suspend', { reason: suspendReason })}>アカウント停止</button
   >
   {#if user.status === 'suspended'}
-    <p>停止の理由：{user.suspend_reason ?? '—'}</p>
+    <p>
+      停止のきっかけ：{suspendCause(user.suspend_reason)}{user.suspend_note
+        ? '（' + user.suspend_note + '）'
+        : ''}
+    </p>
     <label>停止を解く理由<input bind:value={unsuspendReason} /></label>
     <button
       disabled={busy || !validReason(unsuspendReason)}

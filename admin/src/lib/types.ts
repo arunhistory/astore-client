@@ -360,6 +360,7 @@ export interface AdminUser extends AdminUserSummary {
   review_standing_events?: PointEvent[];
   report_trust_events?: PointEvent[];
   suspend_reason?: string | null;
+  suspend_note?: string | null;
   family?: { parents: FamilyMember[]; children: FamilyMember[] };
   player_xp?: number;
   player_level?: number;

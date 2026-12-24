@@ -10,6 +10,11 @@ on:
         description: Androidの版コード
         required: true
         type: string
+      handoff_pubkey:
+        description: 引き渡し用の公開鍵（PEM を base64 にしたもの。空なら作成・署名確認だけ）
+        required: false
+        type: string
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -47,6 +52,7 @@ jobs:
           ASTORE_ADMIN_KEYSTORE_PASSWORD: ${{ secrets.ADMIN_ANDROID_KEYSTORE_PASSWORD }}
           ASTORE_ADMIN_VERSION: ${{ inputs.version }}
           ASTORE_ADMIN_VERSION_CODE: ${{ inputs.version_code }}
+          HANDOFF_PUBKEY: ${{ inputs.handoff_pubkey }}
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -67,8 +73,29 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
           # 1.0.0 と同じ正式な鍵でなければ止める
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk" | grep -q "SHA-256 digest: $EXPECTED_SHA256"
-          # 公開repoのReleaseやartifactには管理APKを出さない。
-          # 非公開の引き渡し経路が確定するまでは作成・署名確認だけ。
+          # 公開repoのReleaseやartifactに管理APKをそのまま出さない。
+          # 引き渡しは、受け取る側（Claude の作業環境）の使い捨て公開鍵で暗号化したものだけを、1日で消える artifact に置く。
+          if [ -n "$HANDOFF_PUBKEY" ]; then
+            out="$RUNNER_TEMP/handoff"
+            mkdir -p "$out"
+            printf '%s' "$HANDOFF_PUBKEY" | base64 --decode > "$out/pub.pem"
+            openssl pkey -pubin -in "$out/pub.pem" -noout
+            skey=$(mktemp "$RUNNER_TEMP/skey.XXXXXXXX")
+            trap 'rm -f -- "$key" "$skey"' EXIT
+            openssl rand -out "$skey" 32
+            openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$skey" -in "$apk" -out "$out/admin.apk.enc"
+            openssl pkeyutl -encrypt -pubin -inkey "$out/pub.pem" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in "$skey" -out "$out/key.enc"
+            sha256sum "$apk" | cut -d' ' -f1 > "$out/apk.sha256"
+            rm -f -- "$skey" "$out/pub.pem"
+          fi
+      - name: 暗号化した引き渡し物を置く（1日で消える）
+        if: inputs.handoff_pubkey != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-apk-encrypted
+          path: ${{ runner.temp }}/handoff
+          retention-days: 1
+          if-no-files-found: error
       - name: 署名成果物の削除
         if: always()
         run: rm -rf -- app/build/outputs/apk/release

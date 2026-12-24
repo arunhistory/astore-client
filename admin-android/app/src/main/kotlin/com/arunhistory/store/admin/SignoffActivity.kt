@@ -107,10 +107,11 @@ class SignoffActivity : Activity() {
                     val result = runCatching { api.admin("POST", "/admin/v1/totp/confirm", JSONObject().put("code", code), pair.first, pair.second) }
                     handler.post {
                         if (isDestroyed) return@post
-                        val (status, _) = result.getOrElse { return@post toast(getString(R.string.signoff_network)) }
-                        when (status) {
-                            200, 204 -> retry()
-                            401 -> leave(getString(R.string.signoff_login_first))
+                        val (status, json) = result.getOrElse { return@post toast(getString(R.string.signoff_network)) }
+                        when {
+                            status == 200 || status == 204 -> retry()
+                            // 401 でも「コードが違う」（invalid_totp）はログインし直しではない。もう一度聞く。
+                            status == 401 && errorCode(json) == "unauthenticated" -> leave(getString(R.string.signoff_login_first))
                             else -> askTotp(true, retry)
                         }
                     }

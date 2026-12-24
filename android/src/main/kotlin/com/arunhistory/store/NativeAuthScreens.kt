@@ -198,7 +198,12 @@ fun SignupScreen(activity: MainActivity) {
 fun ResetScreen(activity: MainActivity) {
     val flow = activity.authFlow
     Text("パスワードの再設定", style = MaterialTheme.typography.titleLarge)
-    EmailField(flow.email) { flow.email = it }
+    if (flow.fromAccount) {
+        // ログイン中のアカウントのメールに送る（書き換えさせない）。
+        Text(stringResource(R.string.reset_account_mail, flow.email))
+    } else {
+        EmailField(flow.email) { flow.email = it }
+    }
     Button(onClick = flow::requestReset, enabled = !flow.busy && flow.email.isNotBlank()) {
         Text("コードを送る")
     }

@@ -19,6 +19,20 @@ class NativeAuthFlow(
 ) {
     companion object {
         val screens = setOf(Screen.LOGIN, Screen.CODE, Screen.SIGNUP, Screen.RESET, Screen.NEW_PASSWORD, Screen.PROFILE)
+
+        /** 戻る先。ログインしたまま設定から「パスワードを忘れた」に来たときは、設定に戻す。 */
+        fun backTarget(
+            screen: Screen,
+            purpose: CodePurpose,
+            fromAccount: Boolean,
+        ): Screen =
+            when {
+                fromAccount && purpose == CodePurpose.RESET -> Screen.SETTINGS
+                fromAccount && screen == Screen.RESET -> Screen.SETTINGS
+                screen == Screen.LOGIN || screen == Screen.PROFILE -> Screen.HOME
+                screen == Screen.CODE -> if (purpose == CodePurpose.VERIFY_EMAIL) Screen.HOME else Screen.LOGIN
+                else -> Screen.LOGIN
+            }
     }
 
     private val state get() = activity.state
@@ -102,6 +116,7 @@ class NativeAuthFlow(
         promo = null
         crash = null
         resetFactor = ""
+        fromAccount = false
         marketing = false
         consents = ConsentModel(listOf("terms", "privacy"))
         code = ""
@@ -113,12 +128,7 @@ class NativeAuthFlow(
 
     fun back() {
         if (busy) return
-        val target =
-            when (state.screen) {
-                Screen.LOGIN, Screen.PROFILE -> Screen.HOME
-                Screen.CODE -> if (purpose == CodePurpose.VERIFY_EMAIL) Screen.HOME else Screen.LOGIN
-                else -> Screen.LOGIN
-            }
+        val target = backTarget(state.screen, purpose, fromAccount)
         clear()
         state.screen = target
         state.error = ""
@@ -265,6 +275,19 @@ class NativeAuthFlow(
 
     fun openReset() {
         password = ""
+        state.screen = Screen.RESET
+    }
+
+    /** ログインしたまま、パスワードを忘れたとき（設定の本人確認・パスワードの変更から）。メールは今のアカウントのもの。 */
+    var fromAccount by mutableStateOf(false)
+        private set
+
+    fun openResetFor(accountEmail: String) {
+        if (busy) return
+        clear()
+        email = accountEmail
+        fromAccount = true
+        state.error = ""
         state.screen = Screen.RESET
     }
 

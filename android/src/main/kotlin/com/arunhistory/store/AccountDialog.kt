@@ -57,7 +57,15 @@ internal class AccountEditor(
     private val owner: String,
     val api: AccountApi,
     initial: AccountPage,
+    private val close: () -> Unit = {},
 ) {
+    /** 本人確認のパスワードを忘れたとき：画面を閉じ、メールのコードでパスワードを作り直す流れへ。 */
+    fun forgotPassword(email: String) {
+        if (busy) return
+        close()
+        activity.authFlow.openResetFor(email)
+    }
+
     var page by mutableStateOf(initial)
     var verified by mutableStateOf(false)
     var busy by mutableStateOf(false)
@@ -162,7 +170,7 @@ internal fun AccountDialog(
         if (id == null || activity.state.me?.id != me.id) {
             close()
         } else {
-            editor = AccountEditor(activity, scope, me.id, AccountApi(app.api, id), initial)
+            editor = AccountEditor(activity, scope, me.id, AccountApi(app.api, id), initial, close)
         }
     }
     val form = editor ?: return

@@ -73,6 +73,7 @@ internal fun VerifyAccount(
             password = ""
             form.execute({ start(value) }) { reply = it }
         }
+        if (me.has_password) ForgotPassword(form, me)
     } else {
         val factor = pending.method == "totp"
         val label = if (factor) R.string.auth_factor_code else R.string.account_email_code
@@ -143,6 +144,17 @@ internal fun PasswordForm(
         next = ""
         repeat = ""
         form.execute({ password(old, value) }) { form.updated(me.copy(has_password = true)) }
+    }
+    if (me.has_password) ForgotPassword(form, me)
+}
+
+@Composable
+private fun ForgotPassword(
+    form: AccountEditor,
+    me: Me,
+) {
+    TextButton(onClick = { form.forgotPassword(me.email) }, enabled = !form.busy) {
+        Text(stringResource(R.string.account_forgot))
     }
 }
 

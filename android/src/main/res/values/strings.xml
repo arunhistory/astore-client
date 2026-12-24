@@ -23,6 +23,8 @@
     <string name="account_question">秘密の質問の設定・変更</string>
     <string name="account_password">パスワードの設定・変更</string>
     <string name="account_current">現在のパスワード</string>
+    <string name="account_forgot">パスワードを忘れた場合</string>
+    <string name="reset_account_mail">%1$s に確認コードを送ります。届いたコードで新しいパスワードを決めます。</string>
     <string name="account_new">新しいパスワード（10〜128文字）</string>
     <string name="account_repeat">新しいパスワードをもう一度入力</string>
     <string name="account_email_code">メールに届いた6桁</string>

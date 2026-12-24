@@ -22,6 +22,8 @@
     <string name="account_question">Set or change your security question</string>
     <string name="account_password">Set or change your password</string>
     <string name="account_current">Current password</string>
+    <string name="account_forgot">Forgot your password?</string>
+    <string name="reset_account_mail">We will send a code to %1$s. Use it to set a new password.</string>
     <string name="account_new">New password (10–128 characters)</string>
     <string name="account_repeat">Repeat the new password</string>
     <string name="account_email_code">6-digit code from your email</string>

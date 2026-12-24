@@ -1,5 +1,9 @@
 {
   "test_only": false,
-  "pending": true,
-  "keys": []
+  "keys": [
+    {
+      "key_id": "c6a2acfec76bec2f",
+      "spki_b64url": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEC1joOij3SxriHI58if1w884May6sM9oCxJ0UttC35mNsAtqTP-NxktPJX45xpnE0CQt2Y9tXAtT36p_SAGLFMw"
+    }
+  ]
 }

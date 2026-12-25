@@ -236,12 +236,18 @@ private fun AppStrip(
     ) {
         apps.forEach { item ->
             Column(
-                Modifier.width(96.dp).clip(RoundedCornerShape(16.dp)).clickable { activity.detail(item.slug) },
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.width(96.dp).clip(RoundedCornerShape(16.dp)).clickable { activity.detail(item.slug) }
+                    .padding(bottom = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 AppIcon(item.name, item.slug, item.icon_url, 96.dp)
                 Text(item.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(priceText(item), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    priceText(item),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
             }
         }
     }
@@ -349,7 +355,6 @@ fun DetailScreen(
         AppIcon(app.name, app.slug, app.icon_url, 72.dp)
         Column(Modifier.padding(start = 16.dp)) {
             Text(app.name, style = MaterialTheme.typography.titleLarge)
-            Text("ある〜ん", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
             Text(
                 activity.state.genres.firstOrNull { it.id == app.genre }?.name ?: app.genre,
                 style = MaterialTheme.typography.bodySmall,

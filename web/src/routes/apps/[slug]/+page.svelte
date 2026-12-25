@@ -82,7 +82,7 @@
     <AppIcon {app} size={96} />
     <div>
       <h1>{app.name}</h1>
-      <p class="detail-maker">ある〜ん · {genreName}</p>
+      <p class="detail-maker">{genreName}</p>
       <p>{app.summary}</p>
     </div>
     <button class="button soft detail-share" type="button" on:click={share} aria-label="共有">

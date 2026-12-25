@@ -39,7 +39,6 @@ fun OrderHistoryScreen(activity: MainActivity) {
             error = Words.get(R.string.w_order_history_screen_2)
         }
     }
-    TextButton(onClick = { activity.state.screen = Screen.SETTINGS }) { Text(Words.get(R.string.w_inbox_screens_18)) }
     Text(Words.get(R.string.w_order_history_screen_3))
     val detail = selected
     if (detail != null) {

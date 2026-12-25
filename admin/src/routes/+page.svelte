@@ -55,6 +55,13 @@
       <h2>データセーフティ未入力</h2>
       <p>{(data.result.missing_data_safety ?? []).length}</p>
     </article>
+    <article>
+      <h2>アイコン未登録</h2>
+      <p>{(data.result.missing_icon ?? []).length}</p>
+      {#each data.result.missing_icon ?? [] as app (app.id)}<a href={'/admin/apps/' + app.id}
+          >{app.name}</a
+        >{/each}
+    </article>
   </div>
 {/if}
 {#if data.result.usage}

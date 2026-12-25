@@ -1,111 +1,312 @@
 package com.arunhistory.store
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MailOutline
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.work.WorkManager
 
+/** ライブラリの絞り込み。 */
+internal enum class LibraryFilter(val label: Int) {
+    ALL(R.string.ui_lib_filter_all),
+    UPDATE(R.string.ui_lib_filter_update),
+    INSTALLED(R.string.ui_lib_filter_installed),
+    NOT_INSTALLED(R.string.ui_lib_filter_not),
+    ;
+
+    fun matches(state: AppState) =
+        when (this) {
+            ALL -> true
+            UPDATE -> state == AppState.UPDATE
+            INSTALLED -> state == AppState.OPEN || state == AppState.UPDATE
+            NOT_INSTALLED -> state == AppState.INSTALL
+        }
+}
+
+/** ログインしていないときの案内（ライブラリ・マイページ共通）。 */
 @Composable
-fun LibraryScreen(activity: MainActivity) {
-    val state = activity.state
-    if (state.me == null) {
-        Text("ライブラリを利用するにはログインしてください")
-        Button(onClick = { state.screen = Screen.LOGIN }) { Text("ログイン") }
-        return
-    }
-    Row {
-        Text("更新 ${state.library.count { it.state == AppState.UPDATE }} 件", Modifier.weight(1f))
-        TextButton(onClick = { state.screen = Screen.DOWNLOADS }) { Text("ダウンロード") }
-    }
-    Button(onClick = activity::updateAll, enabled = state.library.any { it.state == AppState.UPDATE }) {
-        Text(state.text("library.update_all"))
-    }
-    PreregistrationList(activity)
-    if (state.library.isEmpty()) Text(state.text("library.empty"))
-    state.library.sortedBy { it.state != AppState.UPDATE }.forEach { entry ->
-        Card {
-            Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                Text(entry.detail.name, style = MaterialTheme.typography.titleMedium)
-                Text(stateText(entry.state))
-                Button(
-                    onClick = { activity.primary(entry) },
-                    enabled = entry.state !in listOf(AppState.HALTED, AppState.OTHER_SOURCE),
-                ) { Text(stateText(entry.state)) }
-            }
+private fun LoginCard(
+    activity: MainActivity,
+    body: Int,
+) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.ui_my_login_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(body), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Button(onClick = { activity.state.screen = Screen.LOGIN }) { Text(stringResource(R.string.ui_login)) }
         }
     }
 }
 
+/** Google Play の「アプリとデバイスの管理」と同じ形：上に更新の状態、絞り込み、アイコン付きの一覧。 */
+@Composable
+fun LibraryScreen(activity: MainActivity) {
+    val state = activity.state
+    if (state.me == null) {
+        LoginCard(activity, R.string.ui_lib_login)
+        return
+    }
+    val manager = remember { WorkManager.getInstance(activity) }
+    val work by manager.getWorkInfosForUniqueWorkFlow(DownloadJobs.CHAIN).collectAsState(initial = emptyList())
+    val running = work.count { !it.state.isFinished }
+    val updates = state.library.count { it.state == AppState.UPDATE }
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (updates > 0) {
+                        stringResource(R.string.ui_lib_updates, updates)
+                    } else {
+                        stringResource(R.string.ui_lib_no_updates)
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                if (running > 0) {
+                    Text(stringResource(R.string.ui_lib_downloading, running), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            if (updates > 0) {
+                Button(onClick = activity::updateAll, enabled = !state.busy) { Text(state.text("library.update_all")) }
+            }
+        }
+    }
+    GroupCard {
+        NavRow(
+            Icons.Default.Refresh,
+            stringResource(R.string.ui_title_downloads),
+            if (running > 0) stringResource(R.string.ui_lib_downloading, running) else null,
+        ) { state.screen = Screen.DOWNLOADS }
+    }
+    var filter by remember { mutableStateOf(LibraryFilter.ALL) }
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LibraryFilter.entries.forEach { option ->
+            val count = state.library.count { option.matches(it.state) }
+            FilterChip(
+                selected = filter == option,
+                onClick = { filter = option },
+                label = { Text(stringResource(option.label) + " $count") },
+            )
+        }
+    }
+    val shown =
+        state.library.filter { filter.matches(it.state) }
+            .sortedWith(compareBy<LibraryEntry> { it.state != AppState.UPDATE }.thenBy { it.detail.name })
+    if (state.library.isEmpty()) {
+        EmptyNote(stringResource(R.string.ui_lib_empty))
+    } else if (shown.isEmpty()) {
+        EmptyNote(stringResource(R.string.ui_lib_empty_filter))
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        shown.forEach { LibraryRow(activity, it) }
+    }
+    PreregistrationList(activity)
+}
+
+@Composable
+private fun LibraryRow(
+    activity: MainActivity,
+    entry: LibraryEntry,
+) {
+    val app = entry.detail
+    val size = entry.build?.files?.firstOrNull()?.size_bytes
+    val status =
+        when (entry.state) {
+            AppState.UPDATE -> stringResource(R.string.ui_lib_filter_update) + (size?.let { " ・ " + displaySize(it) }.orEmpty())
+            AppState.OPEN -> stringResource(R.string.ui_lib_filter_installed)
+            AppState.INSTALL -> stringResource(R.string.ui_lib_filter_not) + (size?.let { " ・ " + displaySize(it) }.orEmpty())
+            else -> stateText(entry.state)
+        }
+    Row(
+        Modifier.fillMaxWidth().clickable { activity.detail(app.slug) }.padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppIcon(app.name, app.slug, app.icon_url, 48.dp)
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Text(app.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                status,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        when (entry.state) {
+            AppState.UPDATE, AppState.INSTALL ->
+                Button(onClick = { activity.primary(entry) }, enabled = !activity.state.busy) { Text(stateText(entry.state)) }
+            AppState.OPEN ->
+                OutlinedButton(onClick = { activity.primary(entry) }) { Text(stateText(entry.state)) }
+            else -> {}
+        }
+    }
+}
+
+/** マイページ：自分のカード・アプリと購入・設定・ヘルプ・規約。Google Play の右上のメニューと同じ役目。 */
 @Composable
 fun SettingsScreen(activity: MainActivity) {
     val state = activity.state
-    Text("設定", style = MaterialTheme.typography.titleLarge)
-    Row {
-        Text("自動更新", Modifier.weight(1f))
-        Switch(state.auto, { activity.setting("auto_update", it) })
+    val me = state.me
+    if (me != null) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                Modifier.padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Avatar(me.display_name, 64.dp) { activity.openAccount() }
+                Text(me.display_name, style = MaterialTheme.typography.titleMedium)
+                Text(me.email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedButton(onClick = { activity.openAccount() }, modifier = Modifier.padding(top = 8.dp)) {
+                    Text(stringResource(R.string.ui_my_manage))
+                }
+            }
+        }
+    } else {
+        LoginCard(activity, R.string.ui_my_login_body)
     }
-    Row {
-        Text("通知", Modifier.weight(1f))
-        Switch(state.notifications, { activity.setting("notifications", it) })
+    GroupCard(stringResource(R.string.ui_my_section_apps)) {
+        NavRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.ui_my_library)) { state.screen = Screen.LIBRARY }
+        GroupDivider()
+        NavRow(Icons.Default.Refresh, stringResource(R.string.ui_my_downloads)) { state.screen = Screen.DOWNLOADS }
+        if (me != null) {
+            GroupDivider()
+            NavRow(Icons.Default.ShoppingCart, stringResource(R.string.ui_title_orders)) { state.screen = Screen.ORDERS }
+            GroupDivider()
+            NavRow(Icons.Default.Phone, stringResource(R.string.ui_title_devices)) { state.screen = Screen.DEVICES }
+        }
     }
-    Row {
-        Text(Words.get(R.string.settings_wifi_only), Modifier.weight(1f))
+    GroupCard(stringResource(R.string.ui_my_section_settings)) {
+        ToggleRow(
+            Icons.Default.Refresh,
+            stringResource(R.string.ui_set_auto),
+            stringResource(R.string.ui_set_auto_desc),
+            state.auto,
+        ) { activity.setting("auto_update", it) }
+        GroupDivider()
+        ToggleRow(
+            Icons.Default.Notifications,
+            stringResource(R.string.ui_set_notify),
+            stringResource(R.string.ui_set_notify_desc),
+            state.notifications,
+        ) { activity.setting("notifications", it) }
+        GroupDivider()
         var wifi by remember { mutableStateOf(activity.wifiOnly()) }
-        Switch(wifi, {
+        ToggleRow(Icons.Default.Settings, stringResource(R.string.settings_wifi_only), null, wifi) {
             wifi = it
             activity.setting("wifi_only", it)
-        })
-    }
-    Row {
-        Text(Words.get(R.string.push_always), Modifier.weight(1f))
+        }
+        GroupDivider()
         var always by remember { mutableStateOf(activity.inboxAlways()) }
-        Switch(always, {
+        ToggleRow(Icons.Default.Check, stringResource(R.string.push_always), null, always) {
             always = it
             activity.setInboxAlways(it)
-        })
+        }
     }
-    if (state.me != null) TextButton(onClick = { state.screen = Screen.DEVICES }) { Text("端末一覧") }
-    state.me?.let { AccountButton(activity, it) }
-    TextButton(onClick = { activity.openWeb("/help") }) { Text("ヘルプ") }
-    state.me?.let { me ->
-        var inquiry by remember { mutableStateOf(false) }
-        TextButton(onClick = { inquiry = true }) { Text("問い合わせ") }
-        if (inquiry) AccountDialog(activity, me, AccountPage.SUPPORT) { inquiry = false }
-    } ?: TextButton(onClick = { activity.openWeb("/contact") }) { Text("問い合わせ") }
-    listOf(
-        "terms" to "利用規約",
-        "privacy" to "プライバシーポリシー",
-        "guidelines" to "利用ガイドライン",
-        "license" to "ライセンス規約",
-    ).forEach {
-        TextButton(onClick = { activity.openLegal(it.first) }) { Text(it.second) }
+    GroupCard(stringResource(R.string.ui_my_section_help)) {
+        NavRow(Icons.Default.Info, stringResource(R.string.ui_my_help)) { activity.openWeb("/help") }
+        GroupDivider()
+        NavRow(Icons.Default.MailOutline, stringResource(R.string.ui_my_contact)) {
+            if (me != null) activity.openAccount(AccountPage.SUPPORT) else activity.openWeb("/contact")
+        }
     }
-    Text("ストアアプリ ${BuildConfig.VERSION_NAME}")
-    Text("All Rights Reserved")
-    TextButton(onClick = { activity.openLegal("license") }) { Text("ライセンス表示") }
-    if (state.me != null) {
-        TextButton(onClick = { state.screen = Screen.ORDERS }) { Text("購入履歴") }
-        Button(onClick = activity::logout) { Text("ログアウト") }
+    GroupCard(stringResource(R.string.ui_my_section_legal)) {
+        val legal =
+            listOf(
+                "terms" to R.string.ui_legal_terms,
+                "privacy" to R.string.ui_legal_privacy,
+                "guidelines" to R.string.ui_legal_guidelines,
+                "license" to R.string.ui_legal_license,
+            )
+        legal.forEachIndexed { i, (kind, label) ->
+            if (i > 0) GroupDivider()
+            NavRow(if (i == 1) Icons.Default.Lock else Icons.Default.Star, stringResource(label)) { activity.openLegal(kind) }
+        }
+    }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            stringResource(R.string.ui_my_version, BuildConfig.VERSION_NAME),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            "All Rights Reserved",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+    if (me != null) {
+        var confirm by remember { mutableIntStateOf(0) }
+        OutlinedButton(onClick = { confirm = 1 }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.ui_logout))
+        }
+        if (confirm == 1) {
+            AlertDialog(
+                onDismissRequest = { confirm = 0 },
+                title = { Text(stringResource(R.string.ui_logout_confirm)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirm = 0
+                        activity.logout()
+                    }) { Text(stringResource(R.string.ui_logout)) }
+                },
+                dismissButton = { TextButton(onClick = { confirm = 0 }) { Text(stringResource(R.string.ui_cancel)) } },
+            )
+        }
     }
 }
 

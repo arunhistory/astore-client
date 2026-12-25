@@ -23,11 +23,23 @@ enum class Screen {
     INBOX,
     DEVICES,
     ORDERS,
+    ACCOUNT,
 }
 
 class StoreUiState {
     var playProtectGuide by mutableStateOf(false)
     var screen by mutableStateOf(Screen.HOME)
+
+    /** 下のメニューで最後に選んだ画面。詳細などから戻る先。 */
+    var tab by mutableStateOf(Screen.HOME)
+
+    /** アカウントのページで開いている項目（一覧は MENU）。 */
+    internal val accountPageState = mutableStateOf(AccountPage.MENU)
+    internal var accountPage by accountPageState
+    internal var accountEditor by mutableStateOf<AccountEditor?>(null)
+
+    /** 本人確認が通っている期限（端末の時計のミリ秒）。サーバーの 10 分より少し短く持つ。 */
+    var reauthUntil by mutableStateOf(0L)
     var purchaseSku by mutableStateOf<String?>(null)
     var inquiry by mutableStateOf<Pair<String, String>?>(null)
     var config by mutableStateOf<Config?>(null)

@@ -178,6 +178,7 @@ export interface OpsMark {
 }
 export interface Dashboard {
   missing_data_safety?: Array<{ id: UUID; slug: string; name: string }>;
+  missing_icon?: Array<{ id: UUID; slug: string; name: string }>;
   usage?: Record<'day' | 'week' | 'month', { android: number; windows: number }>;
   week?: { signups: number; acquires: number };
   needs?: { recoveries: number; appeals: number; due_soon: number };

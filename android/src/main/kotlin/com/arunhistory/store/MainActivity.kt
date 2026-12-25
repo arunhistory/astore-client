@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -44,6 +45,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 上の時計・電池の帯を透明にし、明るい画面・暗い画面に合わせて文字の色を変える。
+        enableEdgeToEdge()
         setContent { StoreTheme { StoreScreen(this) } }
         task({ app.driven.cachedHome() to app.driven.cachedConfig() }) {
             state.drivenHome = it.first
@@ -574,7 +577,27 @@ class MainActivity : ComponentActivity() {
 
     fun back() {
         if (authFlow.busy) return
-        if (state.screen in NativeAuthFlow.screens) authFlow.back() else legalFlow.back()
+        when (state.screen) {
+            in NativeAuthFlow.screens -> authFlow.back()
+            Screen.LEGAL, Screen.CONSENT -> legalFlow.back()
+            Screen.ACCOUNT ->
+                if (state.accountEditor?.back() != true) {
+                    state.inquiry = null
+                    state.screen = Screen.SETTINGS
+                }
+            else -> state.screen = StoreNav.parent(state.screen, state.tab)
+        }
+    }
+
+    /** アカウントのページを開く（ポップアップにしない）。ログインしていなければログインへ。 */
+    internal fun openAccount(page: AccountPage = AccountPage.MENU) {
+        if (state.me == null) {
+            state.screen = Screen.LOGIN
+            return
+        }
+        val editor = state.accountEditor
+        if (editor != null && state.screen == Screen.ACCOUNT) editor.go(page) else state.accountPage = page
+        state.screen = Screen.ACCOUNT
     }
 
     fun openConsent() = legalFlow.openConsent()

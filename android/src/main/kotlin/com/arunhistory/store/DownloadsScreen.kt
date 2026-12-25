@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -38,8 +39,18 @@ fun DownloadsScreen(activity: MainActivity) {
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
     val currentRevision = revision
-    Text("ダウンロード", style = MaterialTheme.typography.titleLarge)
-    work.forEach { info ->
+    // 終わった作業の記録（「最新版です」など）は出さない。動いているものと、手当てが要るものだけ。
+    val shown =
+        work.filter { info ->
+            info.tags.any { it.startsWith("release:") } &&
+                DownloadsPolicy.visible(
+                    info.state.isFinished,
+                    DownloadJobs.command(activity, info.id),
+                    DownloadJobs.installationStatus(activity, info.id) ?: info.outputData.getString("message").orEmpty(),
+                )
+        }
+    if (shown.isEmpty()) EmptyNote(stringResource(R.string.ui_dl_empty))
+    shown.forEach { info ->
         val release =
             info.tags.firstOrNull { it.startsWith("release:") }?.substringAfter(":")
                 ?: return@forEach
@@ -51,7 +62,7 @@ fun DownloadsScreen(activity: MainActivity) {
             remember(info.id, currentRevision) {
                 DownloadJobs.command(activity, info.id)
             }
-        Card {
+        Card(shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
                 Text(DownloadJobs.displayName(activity, info.id) ?: release)
                 val size = info.progress.getLong("size", 0)
@@ -84,12 +95,7 @@ fun DownloadsScreen(activity: MainActivity) {
                             activity.task({ DownloadJobs.control(activity, info.id, "cancel") })
                         }) { Text("取消") }
                     }
-                } else if (command != "cancel" && (
-                        outcome == "一時停止" || outcome.contains("失敗") ||
-                            outcome.contains("許可") || outcome.contains("容量") ||
-                            outcome == DownloadJobs.CONSENT_MESSAGE
-                    )
-                ) {
+                } else if (command != "cancel" && DownloadsPolicy.needsAction(outcome)) {
                     Row {
                         TextButton(onClick = {
                             activity.task({ DownloadJobs.resume(activity, info.id) })
@@ -102,4 +108,18 @@ fun DownloadsScreen(activity: MainActivity) {
             }
         }
     }
+}
+
+/** ダウンロード画面に出すかどうか。 */
+object DownloadsPolicy {
+    /** 再開・取消のボタンが要る結果（失敗・一時停止・許可・空き容量・規約の同意）。 */
+    fun needsAction(outcome: String): Boolean =
+        outcome == "一時停止" || outcome.contains("失敗") || outcome.contains("許可") ||
+            outcome.contains("容量") || outcome == DownloadJobs.CONSENT_MESSAGE
+
+    fun visible(
+        finished: Boolean,
+        command: String,
+        outcome: String,
+    ): Boolean = !finished || (command != "cancel" && needsAction(outcome))
 }

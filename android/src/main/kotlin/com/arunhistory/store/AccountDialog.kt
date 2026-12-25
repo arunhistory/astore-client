@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +57,7 @@ internal class AccountEditor(
     private val scope: CoroutineScope,
     private val owner: String,
     val api: AccountApi,
-    initial: AccountPage,
+    pageState: MutableState<AccountPage>,
     private val close: () -> Unit = {},
 ) {
     /** 本人確認のパスワードを忘れたとき：画面を閉じ、メールのコードでパスワードを作り直す流れへ。 */
@@ -66,8 +67,21 @@ internal class AccountEditor(
         activity.authFlow.openResetFor(email)
     }
 
-    var page by mutableStateOf(initial)
-    var verified by mutableStateOf(false)
+    var page by pageState
+
+    /**
+     * 本人確認が通っているか。1 回通ったら期限（[ReauthWindow]）までは、どの項目を開いても聞き直さない。
+     * 期限はアプリ全体で 1 つ（サーバーもセッションごとに 1 つ）。
+     */
+    var verified: Boolean
+        get() = ReauthWindow.valid(activity.state.reauthUntil, System.currentTimeMillis())
+        set(value) {
+            activity.state.reauthUntil = if (value) ReauthWindow.until(System.currentTimeMillis()) else 0L
+            if (value) forceCheck = false
+        }
+
+    /** 本人確認の要らない項目でも、サーバーが確認を求めたら確認の欄を出す。 */
+    var forceCheck by mutableStateOf(false)
     var busy by mutableStateOf(false)
     var message by mutableStateOf("")
     var codes by mutableStateOf(emptyList<String>())
@@ -75,10 +89,19 @@ internal class AccountEditor(
 
     fun go(target: AccountPage) {
         if (busy) return
+        if (page == AccountPage.SUPPORT && target != AccountPage.SUPPORT) activity.state.inquiry = null
         message = ""
-        verified = false
+        forceCheck = false
         codes = emptyList()
         page = target
+    }
+
+    /** 左上の「←」。項目の中なら一覧へ戻して true。一覧なら false（呼んだ側がページを閉じる）。 */
+    fun back(): Boolean {
+        if (busy || page == AccountPage.CODES) return true
+        if (page == AccountPage.MENU) return false
+        go(AccountPage.MENU)
+        return true
     }
 
     fun <T> execute(
@@ -101,6 +124,7 @@ internal class AccountEditor(
                     when (failure.code) {
                         "reauth_required", "strong_reauth_required", "challenge_expired" -> {
                             verified = false
+                            forceCheck = true
                             R.string.account_expired
                         }
                         "secret_question_required" -> R.string.account_setup_first
@@ -121,7 +145,6 @@ internal class AccountEditor(
 
     fun done(text: Int) {
         page = AccountPage.MENU
-        verified = false
         message = activity.getString(text)
         activity.refreshAccount()
     }
@@ -129,7 +152,6 @@ internal class AccountEditor(
     fun updated(me: Me) {
         activity.state.me = me
         page = AccountPage.MENU
-        verified = false
         message = activity.getString(R.string.account_done)
     }
 }
@@ -143,16 +165,6 @@ internal fun PendingPreferences(
     if (later || me.settings?.needsChoice != true || me.status != "active") return
     if (activity.state.screen !in listOf(Screen.HOME, Screen.SETTINGS)) return
     AccountDialog(activity, me, AccountPage.CHOICES) { later = true }
-}
-
-@Composable
-internal fun AccountButton(
-    activity: MainActivity,
-    me: Me,
-) {
-    var open by remember(me.id) { mutableStateOf(false) }
-    TextButton(onClick = { open = true }) { Text(stringResource(R.string.account_settings)) }
-    if (open) key(me.id) { AccountDialog(activity, me, AccountPage.MENU) { open = false } }
 }
 
 @Composable
@@ -170,7 +182,7 @@ internal fun AccountDialog(
         if (id == null || activity.state.me?.id != me.id) {
             close()
         } else {
-            editor = AccountEditor(activity, scope, me.id, AccountApi(app.api, id), initial, close)
+            editor = AccountEditor(activity, scope, me.id, AccountApi(app.api, id), mutableStateOf(initial), close)
         }
     }
     val form = editor ?: return
@@ -199,7 +211,9 @@ internal fun AccountDialog(
                         val colors = MaterialTheme.colorScheme
                         Text(form.message, color = if (form.error) colors.error else colors.onSurface)
                     }
-                    AccountContent(form, me)
+                    AccountContent(form, me) {
+                        // ポップアップで項目を 1 つ済ませたあと：結果の文だけ出して閉じてもらう。
+                    }
                     if (form.page != AccountPage.CODES) {
                         TextButton(onClick = back, enabled = !form.busy) {
                             Text(stringResource(R.string.account_close))
@@ -212,9 +226,10 @@ internal fun AccountDialog(
 }
 
 @Composable
-private fun AccountContent(
+internal fun AccountContent(
     form: AccountEditor,
     me: Me,
+    menu: @Composable () -> Unit,
 ) {
     val needsCheck =
         when (form.page) {
@@ -224,42 +239,12 @@ private fun AccountContent(
             AccountPage.QUESTION, AccountPage.PASSWORD -> !me.has_password
             else -> false
         }
-    if (needsCheck && !form.verified) {
+    if ((needsCheck || form.forceCheck) && !form.verified) {
         VerifyAccount(form, me)
         return
     }
     when (form.page) {
-        AccountPage.MENU -> {
-            Text(me.display_name)
-            Text(me.email)
-            if (me.two_factor) Text(stringResource(R.string.account_remaining, me.recovery_remaining))
-            val links =
-                if (me.status == "suspended") {
-                    listOf(AccountPage.SUPPORT)
-                } else {
-                    buildList {
-                        if (me.settings != null) add(AccountPage.CHOICES)
-                        add(AccountPage.QUESTION)
-                        add(AccountPage.PASSWORD)
-                        if (me.two_factor) {
-                            add(AccountPage.DISABLE)
-                            add(AccountPage.REPLACE)
-                        } else {
-                            add(AccountPage.ENABLE)
-                        }
-                        add(AccountPage.REMOTE)
-                        add(AccountPage.BILLING)
-                        add(AccountPage.SUPPORT)
-                        add(AccountPage.EXPORT)
-                        add(AccountPage.DELETE)
-                    }
-                }
-            links.forEach { next ->
-                TextButton(enabled = !form.busy, onClick = { form.go(next) }) {
-                    Text(stringResource(next.title))
-                }
-            }
-        }
+        AccountPage.MENU -> menu()
         AccountPage.CHOICES -> me.settings?.let { PreferencesForm(form, me, it) }
         AccountPage.QUESTION -> QuestionForm(form, me)
         AccountPage.PASSWORD -> PasswordForm(form, me)

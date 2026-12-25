@@ -25,8 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.SecureFlagPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -197,7 +195,6 @@ internal fun AccountDialog(
     }
     Dialog(
         onDismissRequest = back,
-        properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
     ) {
         Surface(shape = MaterialTheme.shapes.large) {
             key(form.page, form.verified) {

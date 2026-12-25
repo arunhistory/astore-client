@@ -129,7 +129,7 @@ internal fun FamilyForm(
     form: AccountEditor,
     me: Me,
 ) {
-    val api = remember { FamilyApi((form.activity.application as StoreApplication).api, me.id) }
+    val api = remember { FamilyApi((form.activity.application as StoreApplication).api, form.api.identity) }
     var family by remember { mutableStateOf<Family?>(null) }
     var requests by remember { mutableStateOf(emptyList<FamilyRequest>()) }
     var step by remember { mutableStateOf(FamilyStep.MENU) }

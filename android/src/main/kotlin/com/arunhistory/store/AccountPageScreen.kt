@@ -1,6 +1,5 @@
 package com.arunhistory.store
 
-import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,13 +67,9 @@ fun AccountScreen(activity: MainActivity) {
                 }.also { state.accountEditor = it }
         }
     }
-    // 予備のコードや認証アプリの鍵を出すので、ポップアップのときと同じく画面の撮影を止める。
+    // 画面の撮影は止めない（オーナー判断：ストアの画面は撮られても問題ない）。
     DisposableEffect(Unit) {
-        activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose {
-            activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            state.accountEditor = null
-        }
+        onDispose { state.accountEditor = null }
     }
     val form = editor ?: return
     BackHandler(form.page != AccountPage.MENU) { form.back() }

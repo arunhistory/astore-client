@@ -126,7 +126,7 @@ internal fun SupportForm(
     form: AccountEditor,
     me: Me,
 ) {
-    val api = remember { SupportApi((form.activity.application as StoreApplication).api, me.id) }
+    val api = remember { SupportApi((form.activity.application as StoreApplication).api, form.api.identity) }
     var items by remember { mutableStateOf<List<TicketItem>?>(null) }
     var open by remember { mutableStateOf<TicketThread?>(null) }
     var reload by remember { mutableIntStateOf(0) }

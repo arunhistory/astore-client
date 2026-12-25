@@ -59,7 +59,8 @@ data class PostalAddress(
 // 画面を開いた時点と同じログインに限る。鍵の定期更新では識別子は変わらない。
 internal class AccountApi(
     private val api: StoreApi,
-    private val identity: String,
+    /** ログインの持ち主（トークンの指紋）。ユーザー ID ではない。 */
+    val identity: String,
 ) {
     private fun call(
         path: String,

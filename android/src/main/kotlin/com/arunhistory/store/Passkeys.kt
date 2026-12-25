@@ -155,7 +155,7 @@ internal fun PasskeyForm(
     OutlinedTextField(name, { if (it.length <= 40) name = it }, label = { Text(stringResource(R.string.passkey_name)) })
     AccountSubmit(form, name.isNotBlank() && !form.busy, R.string.passkey_add) {
         val api = (form.activity.application as StoreApplication).api
-        val client = api.passkeyClient(AndroidPasskeyBridge(form.activity), me.id)
+        val client = api.passkeyClient(AndroidPasskeyBridge(form.activity), form.api.identity)
         scope.launch {
             val added = runCatching { client.register(name) }
             added.onSuccess { ok ->

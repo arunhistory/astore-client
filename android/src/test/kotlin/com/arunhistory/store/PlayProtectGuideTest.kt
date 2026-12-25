@@ -32,6 +32,8 @@ class PlayProtectGuideTest {
             PlayProtectGuide.installResult(PackageInstaller.STATUS_FAILURE_BLOCKED),
         )
         assertEquals("インストール完了", PlayProtectGuide.installResult(PackageInstaller.STATUS_SUCCESS))
-        assertEquals("インストールに失敗しました（4）", PlayProtectGuide.installResult(4))
+        assertEquals("ファイルが壊れていたため、インストールに失敗しました", PlayProtectGuide.installResult(4))
+        assertEquals("インストールを取り消しました", PlayProtectGuide.installResult(PackageInstaller.STATUS_FAILURE_ABORTED))
+        assertEquals("インストールに失敗しました（99）", PlayProtectGuide.installResult(99))
     }
 }

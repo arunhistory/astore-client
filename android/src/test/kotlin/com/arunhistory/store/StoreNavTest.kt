@@ -10,7 +10,6 @@ class StoreNavTest {
     // 左上の「←」：下の画面は親へ、詳細やお知らせは来たもとのタブへ。
     @Test
     fun backGoesToParent() {
-        assertEquals(Screen.LIBRARY, StoreNav.parent(Screen.DOWNLOADS, Screen.HOME))
         assertEquals(Screen.SETTINGS, StoreNav.parent(Screen.ACCOUNT, Screen.HOME))
         assertEquals(Screen.SETTINGS, StoreNav.parent(Screen.ORDERS, Screen.SEARCH))
         assertEquals(Screen.SETTINGS, StoreNav.parent(Screen.DEVICES, Screen.LIBRARY))
@@ -27,7 +26,6 @@ class StoreNavTest {
         assertTrue(StoreNav.isTop(Screen.SETTINGS))
         assertFalse(StoreNav.isTop(Screen.ACCOUNT))
         assertEquals(R.string.ui_title_account, StoreNav.title(Screen.ACCOUNT))
-        assertEquals(R.string.ui_title_downloads, StoreNav.title(Screen.DOWNLOADS))
         assertNull(StoreNav.title(Screen.LOGIN))
     }
 
@@ -59,9 +57,13 @@ class StoreNavTest {
         assertFalse(DownloadsPolicy.visible(true, "", "最新版です"))
         assertFalse(DownloadsPolicy.visible(true, "", "インストール完了"))
         assertFalse(DownloadsPolicy.visible(true, "", "更新を準備しました"))
-        assertTrue(DownloadsPolicy.visible(true, "", "インストールに失敗しました（3）"))
+        // 確認画面で自分で取り消したもの（旧表示の（3）を含む）は残さない。失敗は残す。
+        assertFalse(DownloadsPolicy.visible(true, "", "インストールに失敗しました（3）"))
+        assertFalse(DownloadsPolicy.visible(true, "", "インストールを取り消しました"))
+        assertTrue(DownloadsPolicy.visible(true, "", "インストールに失敗しました（9）"))
+        assertTrue(DownloadsPolicy.visible(true, "", "空き容量が足りないため、インストールに失敗しました"))
         assertTrue(DownloadsPolicy.visible(true, "", "一時停止"))
         assertTrue(DownloadsPolicy.visible(true, "", DownloadJobs.CONSENT_MESSAGE))
-        assertFalse(DownloadsPolicy.visible(true, "cancel", "インストールに失敗しました（3）"))
+        assertFalse(DownloadsPolicy.visible(true, "cancel", "インストールに失敗しました（9）"))
     }
 }

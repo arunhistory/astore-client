@@ -432,7 +432,7 @@ class MainActivity : ComponentActivity() {
             }
             AppState.INSTALL, AppState.UPDATE ->
                 permissionThen {
-                    task({ enqueueUpdate(this, entry) }) { state.screen = Screen.DOWNLOADS }
+                    task({ enqueueUpdate(this, entry) }) {}
                 }
             AppState.OPEN -> {
                 val pkg = entry.detail.android_package ?: return
@@ -445,9 +445,7 @@ class MainActivity : ComponentActivity() {
     fun updateAll() =
         permissionThen {
             val updates = state.library.filter { it.state == AppState.UPDATE }
-            task({ updates.forEach { enqueueUpdate(this, it) } }) {
-                state.screen = Screen.DOWNLOADS
-            }
+            task({ updates.forEach { enqueueUpdate(this, it) } }) {}
         }
 
     fun updateSelf() {
@@ -487,7 +485,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handle(intent: Intent?) {
         if (intent?.getBooleanExtra("downloads", false) == true) {
-            state.screen = Screen.DOWNLOADS
+            state.screen = Screen.LIBRARY
         }
         // 24 §6.2：PenACE サービスの purchase からの購入画面（ストアアプリ自身の PendingIntent だけが付ける）。
         val buySlug = intent?.getStringExtra("purchase_slug")

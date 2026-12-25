@@ -143,6 +143,20 @@ object DownloadJobs {
             runCatching { Json.decodeFromString<JobSpec>(it).name }.getOrNull()
         }
 
+    /** 作業が入れるアプリ（パッケージ名）と、ストア自身の更新か、目当ての版。 */
+    data class Target(val packageName: String, val self: Boolean, val versionCode: Long?)
+
+    fun target(
+        context: Context,
+        id: UUID,
+    ): Target? =
+        prefs(context).getString("job:$id", null)?.let {
+            runCatching {
+                val job = Json.decodeFromString<JobSpec>(it)
+                Target(job.packageName, job.self, job.file.version_code)
+            }.getOrNull()
+        }
+
     fun resume(
         context: Context,
         id: UUID,

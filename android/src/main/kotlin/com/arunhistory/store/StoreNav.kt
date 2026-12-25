@@ -11,7 +11,6 @@ object StoreNav {
     ): Screen =
         when (screen) {
             in tabs -> screen
-            Screen.DOWNLOADS -> Screen.LIBRARY
             Screen.ACCOUNT, Screen.DEVICES, Screen.ORDERS -> Screen.SETTINGS
             else -> if (tab in tabs) tab else Screen.HOME
         }
@@ -19,7 +18,6 @@ object StoreNav {
     /** 上の帯に出す題名。null は題名なし（中身の側に題名がある画面）。 */
     fun title(screen: Screen): Int? =
         when (screen) {
-            Screen.DOWNLOADS -> R.string.ui_title_downloads
             Screen.DEVICES -> R.string.ui_title_devices
             Screen.ORDERS -> R.string.ui_title_orders
             Screen.INBOX -> R.string.ui_title_inbox

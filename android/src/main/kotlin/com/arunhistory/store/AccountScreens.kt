@@ -34,7 +34,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,7 +45,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.work.WorkManager
 
 /** ライブラリの絞り込み。 */
 internal enum class LibraryFilter(val label: Int) {
@@ -92,9 +90,8 @@ fun LibraryScreen(activity: MainActivity) {
         LoginCard(activity, R.string.ui_lib_login)
         return
     }
-    val manager = remember { WorkManager.getInstance(activity) }
-    val work by manager.getWorkInfosForUniqueWorkFlow(DownloadJobs.CHAIN).collectAsState(initial = emptyList())
-    val running = work.count { !it.state.isFinished }
+    val downloads = rememberDownloads(activity)
+    val running = downloads.count { !it.finished }
     val updates = state.library.count { it.state == AppState.UPDATE }
     Surface(
         shape = RoundedCornerShape(24.dp),
@@ -120,12 +117,14 @@ fun LibraryScreen(activity: MainActivity) {
             }
         }
     }
-    GroupCard {
-        NavRow(
-            Icons.Default.Refresh,
-            stringResource(R.string.ui_title_downloads),
-            if (running > 0) stringResource(R.string.ui_lib_downloading, running) else null,
-        ) { state.screen = Screen.DOWNLOADS }
+    // ストア自身の更新は一覧に無いので、動いているか手当てが要るときだけ上に出す。
+    downloads.filter { it.target.self }.forEach { job ->
+        GroupCard {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Text(stringResource(R.string.ui_dl_self, stringResource(R.string.app_name)), style = MaterialTheme.typography.titleSmall)
+                DownloadLine(activity, job)
+            }
+        }
     }
     var filter by remember { mutableStateOf(LibraryFilter.ALL) }
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -147,7 +146,9 @@ fun LibraryScreen(activity: MainActivity) {
         EmptyNote(stringResource(R.string.ui_lib_empty_filter))
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        shown.forEach { LibraryRow(activity, it) }
+        shown.forEach { entry ->
+            LibraryRow(activity, entry, downloads.firstOrNull { !it.target.self && it.target.packageName == entry.detail.android_package })
+        }
     }
     PreregistrationList(activity)
 }
@@ -156,6 +157,7 @@ fun LibraryScreen(activity: MainActivity) {
 private fun LibraryRow(
     activity: MainActivity,
     entry: LibraryEntry,
+    job: AppDownload?,
 ) {
     val app = entry.detail
     val size = entry.build?.files?.firstOrNull()?.size_bytes
@@ -180,14 +182,25 @@ private fun LibraryRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (job != null) DownloadLine(activity, job)
         }
-        when (entry.state) {
-            AppState.UPDATE, AppState.INSTALL ->
-                Button(onClick = { activity.primary(entry) }, enabled = !activity.state.busy) { Text(stateText(entry.state)) }
-            AppState.OPEN ->
-                OutlinedButton(onClick = { activity.primary(entry) }) { Text(stateText(entry.state)) }
-            else -> {}
+        if (job == null || job.finished) {
+            LibraryAction(activity, entry)
         }
+    }
+}
+
+@Composable
+private fun LibraryAction(
+    activity: MainActivity,
+    entry: LibraryEntry,
+) {
+    when (entry.state) {
+        AppState.UPDATE, AppState.INSTALL ->
+            Button(onClick = { activity.primary(entry) }, enabled = !activity.state.busy) { Text(stateText(entry.state)) }
+        AppState.OPEN ->
+            OutlinedButton(onClick = { activity.primary(entry) }) { Text(stateText(entry.state)) }
+        else -> {}
     }
 }
 
@@ -221,7 +234,6 @@ fun SettingsScreen(activity: MainActivity) {
     GroupCard(stringResource(R.string.ui_my_section_apps)) {
         NavRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.ui_my_library)) { state.screen = Screen.LIBRARY }
         GroupDivider()
-        NavRow(Icons.Default.Refresh, stringResource(R.string.ui_my_downloads)) { state.screen = Screen.DOWNLOADS }
         if (me != null) {
             GroupDivider()
             NavRow(Icons.Default.ShoppingCart, stringResource(R.string.ui_title_orders)) { state.screen = Screen.ORDERS }

@@ -9,7 +9,6 @@ enum class Screen {
     SEARCH,
     DETAIL,
     LIBRARY,
-    DOWNLOADS,
     LOGIN,
     SETTINGS,
     PERMISSION,

@@ -380,7 +380,9 @@ fun DetailScreen(
         if (app.status == "coming_soon") {
             PreregistrationActions(activity, app)
         } else {
-            AcquireAction(activity, entry)
+            val job = rememberDownloads(activity).firstOrNull { !it.target.self && it.target.packageName == app.android_package }
+            if (job == null || job.finished) AcquireAction(activity, entry)
+            if (job != null) DownloadLine(activity, job)
             WishlistButton(activity, app)
         }
     }

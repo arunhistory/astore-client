@@ -147,7 +147,6 @@ fun StoreScreen(activity: MainActivity) {
                     Screen.SEARCH -> SearchScreen(activity)
                     Screen.DETAIL -> state.detail?.let { DetailScreen(activity, it) }
                     Screen.LIBRARY -> LibraryScreen(activity)
-                    Screen.DOWNLOADS -> DownloadsScreen(activity)
                     Screen.LOGIN -> LoginScreen(activity)
                     Screen.CODE -> CodeScreen(activity)
                     Screen.SIGNUP -> SignupScreen(activity)

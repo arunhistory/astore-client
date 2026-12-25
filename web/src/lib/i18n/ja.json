@@ -71,5 +71,9 @@
   "passkey.lead": "PenACE.oc ランチャーにログインします。",
   "passkey.cancelled": "パスキーの操作が取り消されました。ランチャーからやり直してください",
   "passkey.use": "パスキーを使う",
-  "list.login": "ログインして「ほしいもの」に追加"
+  "list.login": "ログインして「ほしいもの」に追加",
+  "store_app.download": "{name} アプリをダウンロード",
+  "store_app.version": "バージョン {version} / {size}",
+  "store_app.none": "現在配信中の版はありません。",
+  "store_app.loading": "配信情報を確認中"
 }

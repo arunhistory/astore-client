@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { page } from '$app/stores';
   import Launcher from '$lib/ui/Launcher.svelte';
+  import StoreAppDownload from '$lib/ui/StoreAppDownload.svelte';
   import { publicConfig } from '$lib/features';
   import { request } from '$lib/session';
   import {
@@ -39,7 +40,8 @@
     <h1>{text($displayConfig, 'home.title', $publicConfig.store_name)}</h1>
     <p>Android と Windows のアプリを探せます。</p>
     <div class="download-actions">
-      <a class="button primary" href="/get-app">Android アプリを入手</a>
+      <StoreAppDownload size="md" details={false} />
+      <a class="button outline" href="/get-app">入れ方を見る</a>
       <Launcher />
     </div>
   </div>

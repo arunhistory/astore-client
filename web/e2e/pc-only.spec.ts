@@ -90,3 +90,25 @@ test('WP4E-E08 iPhoneの案内は未対応の文だけ', async ({ browser }) => 
     await context.close();
   }
 });
+
+test('WP4E-E09 パソコンでもストアアプリの APK をダウンロードできる（2026-12-25）', async ({
+  page,
+}) => {
+  await page.goto('/get-app');
+  const button = page.getByRole('button', { name: 'PenACE.oc アプリをダウンロード' });
+  await expect(button).toBeEnabled();
+  await expect(page.getByRole('img', { name: 'PenACE.oc アプリ入手用 QR コード' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Android アプリの入手方法' })).toHaveCount(0);
+  const download = page.waitForResponse(
+    (r) => r.url().includes('/v1/store-app/download') && r.request().method() === 'POST',
+  );
+  await button.click();
+  expect((await download).status()).toBe(200);
+  await page.goto('/');
+  await expect(
+    page.locator('.home-hero').getByRole('button', { name: 'PenACE.oc アプリをダウンロード' }),
+  ).toBeEnabled();
+  await expect(
+    page.locator('.home-hero').getByRole('link', { name: '入れ方を見る' }),
+  ).toHaveAttribute('href', '/get-app');
+});

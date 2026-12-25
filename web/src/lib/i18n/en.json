@@ -63,5 +63,9 @@
   "review.other": "Other",
   "review.submit": "Send report",
   "cancel": "Cancel",
-  "list.login": "Log in to add to your wishlist"
+  "list.login": "Log in to add to your wishlist",
+  "store_app.download": "Download the {name} app",
+  "store_app.version": "Version {version} / {size}",
+  "store_app.none": "No version is available right now.",
+  "store_app.loading": "Checking the latest version"
 }

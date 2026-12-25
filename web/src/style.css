@@ -970,7 +970,10 @@ main > .auth-card {
   align-items: center;
   gap: 8px 16px;
 }
-.download-actions > :not(a):not(button) {
+.home-hero .download-actions .store-app-download {
+  justify-items: start;
+}
+.download-actions > :not(a):not(button):not(.store-app-download) {
   color: var(--c-muted);
   font-size: 13px;
 }
@@ -1072,4 +1075,17 @@ main > .auth-card {
   .topbar-actions > a:first-child {
     display: none;
   }
+}
+/* 入手ページ（W16）は中央の 1 列：ボタン → QR → ランチャー → 入れ方。 */
+.store-guide {
+  text-align: center;
+}
+.store-guide .store-qr {
+  margin: 8px auto 0;
+  display: grid;
+  justify-items: center;
+}
+.store-guide .store-qr img {
+  border-radius: 12px;
+  background: #fff;
 }

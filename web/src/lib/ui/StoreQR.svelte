@@ -5,6 +5,8 @@
 
   export let compact = false;
   export let path = '/get-app';
+  /** 入手ページの中では、説明と「入手方法」のリンク（同じページ）を出さない。 */
+  export let bare = false;
   $: size = compact ? 96 : 160;
 
   let image = '';
@@ -23,9 +25,11 @@
 </script>
 
 <div class="store-qr">
-  <p>
-    {compact ? '' : 'Android 版は '}{$publicConfig.store_name} アプリから入手できます
-  </p>
+  {#if !bare}
+    <p>
+      {compact ? '' : 'Android 版は '}{$publicConfig.store_name} アプリから入手できます
+    </p>
+  {/if}
   {#if image}<img
       src={image}
       alt="{$publicConfig.store_name} アプリ入手用 QR コード"
@@ -33,5 +37,5 @@
       height={size}
     />{/if}
   {#if error}<p>QRコードを表示できませんでした。</p>{/if}
-  <p><a href={path}>{compact ? '入手方法' : 'Android アプリの入手方法'}</a></p>
+  {#if !bare}<p><a href={path}>{compact ? '入手方法' : 'Android アプリの入手方法'}</a></p>{/if}
 </div>

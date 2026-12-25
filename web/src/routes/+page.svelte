@@ -13,7 +13,9 @@
     type Home,
   } from '$lib/driven';
   import AppCardV from '$lib/ui/AppCardV.svelte';
+  import Icon from '$lib/ui/Icon.svelte';
   import InfoBanner from '$lib/ui/InfoBanner.svelte';
+  import AppIcon from '$lib/ui/AppIcon.svelte';
   import type { AppSummary, Notice } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
@@ -32,15 +34,20 @@
   });
 </script>
 
-<h1>{text($displayConfig, 'home.title', $publicConfig.store_name)}</h1>
-<p>Android と Windows のアプリを探せます。</p>
+<div class="home-hero">
+  <div>
+    <h1>{text($displayConfig, 'home.title', $publicConfig.store_name)}</h1>
+    <p>Android と Windows のアプリを探せます。</p>
+    <div class="download-actions">
+      <a class="button primary" href="/get-app">Android アプリを入手</a>
+      <Launcher />
+    </div>
+  </div>
+  <img src="/brand/astore-logo.svg" alt="" />
+</div>
 {#if $page.url.searchParams.get('signup') === 'app'}
   <p role="status">アカウントはアプリで作れます。</p>
 {/if}
-<div class="download-actions">
-  <a class="button primary" href="/get-app">Android アプリを入手</a>
-  <Launcher />
-</div>
 {#if banner}
   <InfoBanner kind={banner.level === 'warn' ? 'notice' : 'info'}>
     <a href={banner.url}>{banner.text}</a>
@@ -50,16 +57,26 @@
   {@const href = moreHref(section.more)}
   {#if section.kind !== 'age_popular'}
     <section data-kind={section.kind}>
-      {#if section.title}<h2>{section.title}</h2>{/if}
-      {#if href}<a {href}>すべて見る</a>{/if}
+      {#if section.title || href}
+        <div class="section-heading">
+          <h2>{section.title}</h2>
+          {#if href}<a class="more-link" {href} aria-label="すべて見る" title="すべて見る"
+              ><Icon name="chevron" /></a
+            >{/if}
+        </div>
+      {/if}
       {#if section.kind === 'banner'}
         {#each (section.items as (AppSummary & { image_url?: string })[]).slice(0, 1) as app (app.slug)}
-          <a class="driven-banner" href={'/apps/' + app.slug}>
-            {#if app.image_url || app.icon_url}
-              <img src={app.image_url || app.icon_url || undefined} alt={app.name} />
+          <a class="driven-banner" class:has-image={!!app.image_url} href={'/apps/' + app.slug}>
+            {#if app.image_url}
+              <img src={app.image_url} alt={app.name} />
+            {:else}
+              <AppIcon {app} size={96} />
             {/if}
-            <strong>{app.name}</strong>
-            <span>{section.caption ?? ''}</span>
+            <span class="banner-text">
+              <strong>{app.name}</strong>
+              <span>{section.caption || app.summary}</span>
+            </span>
           </a>
         {/each}
       {:else if section.kind === 'notice'}
@@ -78,19 +95,3 @@
     </section>
   {/if}
 {/each}
-
-<style>
-  .driven-banner {
-    display: grid;
-    gap: 12px;
-    padding: 16px;
-    background: var(--c-primary-soft);
-    border-radius: 18px;
-    color: var(--c-ink);
-  }
-  .driven-banner img {
-    width: 100%;
-    max-height: 280px;
-    object-fit: contain;
-  }
-</style>

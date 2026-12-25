@@ -70,5 +70,6 @@
   "passkey.returning": "ランチャーに戻っています。この画面は閉じてかまいません。",
   "passkey.lead": "PenACE.oc ランチャーにログインします。",
   "passkey.cancelled": "パスキーの操作が取り消されました。ランチャーからやり直してください",
-  "passkey.use": "パスキーを使う"
+  "passkey.use": "パスキーを使う",
+  "list.login": "ログインして「ほしいもの」に追加"
 }

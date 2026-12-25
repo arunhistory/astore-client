@@ -78,19 +78,16 @@
 </script>
 
 <div class="detail-page">
-  <div class="section-heading">
-    <a class="icon-link" href="/apps" aria-label="戻る"><Icon name="back" /></a>
-    <button class="button soft" type="button" on:click={share} aria-label="共有">
-      <Icon name="share" />
-    </button>
-  </div>
   <div class="detail-title">
-    <AppIcon {app} size={84} />
+    <AppIcon {app} size={96} />
     <div>
       <h1>{app.name}</h1>
-      <p>ある〜ん · {genreName}</p>
+      <p class="detail-maker">ある〜ん · {genreName}</p>
       <p>{app.summary}</p>
     </div>
+    <button class="button soft detail-share" type="button" on:click={share} aria-label="共有">
+      <Icon name="share" />
+    </button>
   </div>
   <StatsRow
     items={[
@@ -119,10 +116,9 @@
     </div>
     {#key [$me?.id ?? '', app.slug, app.status].join(':')}
       {#if app.status !== 'draft'}
-        <ProductLists slug={app.slug} upcoming={app.status === 'coming_soon'} />
-      {/if}
-      {#if app.status === 'published' && $displayConfig.reviews?.enabled !== false}
-        <Reviews slug={app.slug} />
+        <div class="detail-lists">
+          <ProductLists slug={app.slug} upcoming={app.status === 'coming_soon'} />
+        </div>
       {/if}
     {/key}
   {/if}
@@ -152,6 +148,13 @@
         : 'なし'}
     </p>
   {:else}<p>準備中</p>{/if}
+  {#if links}
+    {#key [$me?.id ?? '', app.slug, app.status].join(':')}
+      {#if app.status === 'published' && $displayConfig.reviews?.enabled !== false}
+        <Reviews slug={app.slug} />
+      {/if}
+    {/key}
+  {/if}
   <h2>新機能</h2>
   {#each history as entry (entry.platform + ':' + entry.version_name)}
     <article>
@@ -195,7 +198,9 @@
     {/each}
   </section>
   <h2>サポート</h2>
-  {#if app.help_url}<p><a href={app.help_url}>アプリのヘルプ</a></p>{/if}
-  <p><a href="/contact">不具合報告</a></p>
-  <p><a href="/legal/license">ライセンス規約</a></p>
+  <p class="detail-support">
+    {#if app.help_url}<a href={app.help_url}>アプリのヘルプ</a>{/if}
+    <a href="/contact">不具合報告</a>
+    <a href="/legal/license">ライセンス規約</a>
+  </p>
 </div>

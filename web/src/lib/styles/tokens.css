@@ -43,3 +43,33 @@
   --radius-pill: 999px;
   --radius-field: 12px;
 }
+
+/* 暗い画面：パソコンの設定に合わせる（Google Play と同じ）。 */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --c-primary: #8ab4ff;
+    --c-primary-strong: #b3ceff;
+    --c-primary-soft: #1d2f4f;
+    --c-ink: #e3e4ea;
+    --c-navy: #f2f3f7;
+    --c-ink-2: #c3c6d2;
+    --c-muted: #9a9eb0;
+    --c-line: #2b2e36;
+    --c-line-strong: #3d404a;
+    --c-bg: #121317;
+    --c-surface: #1b1d22;
+    --c-field: #23262d;
+    --c-success: #7fd6a5;
+    --c-success-bg: #163324;
+    --c-warn: #ffd57a;
+    --c-warn-bg: #3a2f10;
+    --c-notice-bg: #33290f;
+    --c-notice: #ffe7a6;
+    --c-danger: #ffb4ab;
+    --c-danger-bg: #3d1717;
+    --c-focus: #4f7fd1;
+    --shadow-card: 0 1px 4px rgba(0, 0, 0, 0.4);
+    --shadow-feature: 0 2px 10px rgba(0, 0, 0, 0.4);
+  }
+}

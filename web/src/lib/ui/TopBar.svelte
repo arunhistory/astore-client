@@ -44,7 +44,9 @@
         <a class="account-avatar" href="/me/lists" aria-label="ほしいものと事前登録">
           {Array.from($me.display_name)[0] ?? 'A'}
         </a>
-        <button type="button" disabled={leaving} on:click={logout}>ログアウト</button>
+        <button type="button" class="button outline sm" disabled={leaving} on:click={logout}
+          >ログアウト</button
+        >
       {:else}
         <a class="button outline sm" href="/login">ログイン</a>
       {/if}

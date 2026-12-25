@@ -19,7 +19,5 @@
       ></span
     >
   </a>
-  <a class="button outline sm" href={'/apps/' + app.slug}>
-    {owned ? '入手済み・詳細を見る' : '詳細を見る'}
-  </a>
+  {#if owned}<span class="owned-pill">入手済み</span>{/if}
 </article>

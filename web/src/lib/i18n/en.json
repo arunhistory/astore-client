@@ -62,5 +62,6 @@
   "review.spam": "Spam or advertising",
   "review.other": "Other",
   "review.submit": "Send report",
-  "cancel": "Cancel"
+  "cancel": "Cancel",
+  "list.login": "Log in to add to your wishlist"
 }

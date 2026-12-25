@@ -51,7 +51,7 @@
 </script>
 
 <h1>{t['rank.title']}</h1>
-<form on:submit|preventDefault={refresh}>
+<form class="inline-filters" on:submit|preventDefault={refresh}>
   <label
     >{t['rank.kind']}
     <select bind:value={kind}>

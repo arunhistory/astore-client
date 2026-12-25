@@ -17,8 +17,8 @@
 </script>
 
 <h1>{data.query.list === 'featured' ? '特集' : 'アプリ一覧'}</h1>
-<section>
-  <h2>絞り込み</h2>
+<section class="filters" aria-labelledby="filters-heading">
+  <h2 id="filters-heading" class="sr-only">絞り込み</h2>
   <ChipRow>
     <Chip href={filter('genre', '')} selected={!data.query.genre}>すべて</Chip>
     {#each data.genres.items as genre (genre.id)}
@@ -43,8 +43,8 @@
     <Chip href={filter('sort', 'popular')} selected={data.query.sort === 'popular'}>人気</Chip>
   </ChipRow>
 </section>
-<p>{data.apps.items.length}件</p>
-<div class="surface-card mobile-list">
+<p class="result-count">{data.apps.items.length}件</p>
+<div class="mobile-list">
   {#each data.apps.items as app (app.slug)}
     <AppRow {app} genres={data.genres.items} />
   {:else}<p>アプリがありません</p>{/each}

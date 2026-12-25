@@ -70,7 +70,9 @@
 </script>
 
 {#if !$me}
-  <a href={'/login?return_to=' + encodeURIComponent(returnTo)}>{t.login}</a>
+  <a class="button outline" href={'/login?return_to=' + encodeURIComponent(returnTo)}
+    >{slug ? t['list.login'] : t.login}</a
+  >
 {:else}
   {#if error}
     <p role="alert">{error}</p>

@@ -31,12 +31,12 @@
     flex: 0 0 var(--icon-size);
     border-radius: 25%;
     background: var(--icon-color);
-    color: var(--c-surface);
-    font: 800 22px var(--font-heading);
+    color: #fff;
+    font: 800 calc(var(--icon-size) * 0.36) var(--font-heading);
     overflow: hidden;
   }
   .gold {
-    color: var(--c-ink);
+    color: #15172b;
   }
   img {
     width: 100%;

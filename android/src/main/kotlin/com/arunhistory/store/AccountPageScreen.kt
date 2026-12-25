@@ -111,7 +111,9 @@ private fun AccountHome(
         return
     }
     GroupCard(stringResource(R.string.ui_acc_section_profile)) {
-        NavRow(Icons.Default.Email, stringResource(R.string.ui_acc_email), me.email, enabled = false) {}
+        NavRow(Icons.Default.Email, stringResource(R.string.ui_acc_email), me.email, enabled = enabled) {
+            form.go(AccountPage.EMAIL)
+        }
         if (me.settings != null) {
             GroupDivider()
             NavRow(

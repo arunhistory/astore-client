@@ -169,6 +169,12 @@ internal class AccountApi(
         }
     }
 
+    /** 新しいアドレスへ確認のメールを送る。リンクを開いたときに変わる。 */
+    fun requestEmail(email: String) {
+        require(AuthPolicy.email(email))
+        post("/email", mapOf("new_email" to email))
+    }
+
     fun exports(): List<DataExport> = api.json.decodeFromString<ExportList>(call("/exports")).items
 
     fun requestExport() {

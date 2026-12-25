@@ -2,7 +2,6 @@ package com.arunhistory.store
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Text
@@ -89,51 +88,4 @@ fun InboxScreen(activity: MainActivity) {
         }
     }
     if (more) Button(onClick = { load(false) }, enabled = !activity.state.busy) { Text(Words.get(R.string.w_inbox_screens_9)) }
-}
-
-@Composable
-fun DeviceListScreen(activity: MainActivity) {
-    val app = activity.application as StoreApplication
-    val owner = activity.state.me?.id ?: return
-    var items by remember(owner) { mutableStateOf(emptyList<AccountDevice>()) }
-    var selected by remember(owner) { mutableStateOf<AccountDevice?>(null) }
-
-    fun load() {
-        activity.task({ app.api.accountDevices() }) { result ->
-            if (activity.state.me?.id == owner && activity.state.screen == Screen.DEVICES) items = result
-        }
-    }
-    LaunchedEffect(owner) { load() }
-    Text(Words.get(R.string.w_inbox_screens_10))
-    TextButton(onClick = { load() }, enabled = !activity.state.busy) { Text(Words.get(R.string.w_inbox_2)) }
-    items.forEach { device ->
-        Card {
-            Column(Modifier.padding(12.dp)) {
-                Text(device.label + if (device.current) Words.get(R.string.w_inbox_screens_11) else "")
-                Text(listOfNotNull(device.platform, device.model, device.os_version).joinToString(" / "))
-                Text(Words.get(R.string.w_inbox_screens_12, device.last_seen))
-                Text(Words.get(R.string.w_inbox_screens_13, device.sessions))
-                if (!device.current && device.sessions > 0) {
-                    TextButton(onClick = { selected = device }) { Text(Words.get(R.string.w_inbox_screens_14)) }
-                }
-            }
-        }
-    }
-    selected?.let { device ->
-        AlertDialog(
-            onDismissRequest = { selected = null },
-            title = { Text(Words.get(R.string.w_inbox_screens_15)) },
-            text = { Text(Words.get(R.string.w_inbox_screens_16, device.label)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    selected = null
-                    activity.task({
-                        check(app.api.get<Me>("/v1/me").id == owner)
-                        app.api.logoutDevice(device.id)
-                    }) { load() }
-                }) { Text(Words.get(R.string.w_inbox_screens_17)) }
-            },
-            dismissButton = { TextButton(onClick = { selected = null }) { Text(Words.get(R.string.w_inbox_screens_18)) } },
-        )
-    }
 }

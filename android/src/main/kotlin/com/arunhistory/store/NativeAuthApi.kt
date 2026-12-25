@@ -58,6 +58,9 @@ object AuthPolicy {
 
     fun code(value: String): Boolean = value.matches(Regex("[0-9]{6}"))
 
+    /** 形だけの確認（細かい判定はサーバー）。前後の空白は呼ぶ側で落とす。 */
+    fun email(value: String): Boolean = value.length <= 254 && value.matches(Regex("[^@\\s]+@[^@\\s]+\\.[^@\\s]+"))
+
     fun factor(value: String): Boolean = code(value) || value.matches(Regex("[0-9]{8}"))
 
     fun factorFields(

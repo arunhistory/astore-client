@@ -48,6 +48,7 @@ internal enum class AccountPage(val title: Int) {
     FAMILY(R.string.family_title),
     PASSKEYS(R.string.passkey_title),
     CARDS(R.string.card_title),
+    EMAIL(R.string.ui_acc_email_change),
 }
 
 internal class AccountEditor(
@@ -231,7 +232,7 @@ internal fun AccountContent(
     val needsCheck =
         when (form.page) {
             AccountPage.ENABLE, AccountPage.DISABLE, AccountPage.REPLACE, AccountPage.BILLING,
-            AccountPage.EXPORT, AccountPage.DELETE,
+            AccountPage.EXPORT, AccountPage.DELETE, AccountPage.EMAIL,
             -> true
             AccountPage.QUESTION, AccountPage.PASSWORD -> !me.has_password
             else -> false
@@ -254,6 +255,7 @@ internal fun AccountContent(
         AccountPage.FAMILY -> FamilyForm(form, me)
         AccountPage.PASSKEYS -> PasskeyForm(form, me)
         AccountPage.CARDS -> CardsForm(form)
+        AccountPage.EMAIL -> EmailForm(form, me)
         else -> FactorForm(form, me)
     }
 }

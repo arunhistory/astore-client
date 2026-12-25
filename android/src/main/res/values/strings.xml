@@ -418,4 +418,24 @@
     <string name="ui_acc_prefs_desc">お知らせのメールとクラッシュ報告の送信</string>
     <string name="ui_acc_google">Google とつながっています</string>
     <string name="ui_acc_suspended">このアカウントは停止中です。問い合わせからご連絡ください。</string>
+    <string name="ui_dev_lead">このアカウントでログインしている端末です。心当たりのない端末があれば、ログアウトさせてください。</string>
+    <string name="ui_dev_this">この端末</string>
+    <string name="ui_dev_others">ほかの端末</string>
+    <string name="ui_dev_none">ほかにログインしている端末はありません。</string>
+    <string name="ui_dev_logout">ログアウト</string>
+    <string name="ui_dev_store_app">PenACE.oc アプリ</string>
+    <string name="ui_dev_browser_on">%1$s（%2$s）</string>
+    <string name="ui_dev_unknown">不明な端末</string>
+    <string name="ui_time_now">たった今</string>
+    <string name="ui_time_minutes">%1$d分前</string>
+    <string name="ui_time_hours">%1$d時間前</string>
+    <string name="ui_time_days">%1$d日前</string>
+    <string name="ui_time_date_pattern">yyyy年M月d日</string>
+    <string name="ui_acc_email_change">メールアドレスの変更</string>
+    <string name="ui_email_current">今のアドレス：%1$s</string>
+    <string name="ui_email_new">新しいメールアドレス</string>
+    <string name="ui_email_send">確認のメールを送る</string>
+    <string name="ui_email_note">新しいアドレスに確認のメールが届きます。メールのリンクを開くと切り替わります。それまでは今のアドレスのままです。</string>
+    <string name="ui_email_sent">%1$s に確認のメールを送りました。</string>
+    <string name="ui_email_sent_note">24時間以内にメールのリンクを開いてください。届かないときは迷惑メールのフォルダも見てください。</string>
 </resources>

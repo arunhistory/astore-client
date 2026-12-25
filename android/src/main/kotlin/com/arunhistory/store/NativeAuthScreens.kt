@@ -25,7 +25,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kotlinx.coroutines.delay
 
 @Composable
-private fun EmailField(
+internal fun EmailField(
     value: String,
     change: (String) -> Unit,
 ) {

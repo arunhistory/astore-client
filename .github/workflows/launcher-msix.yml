@@ -1,0 +1,79 @@
+name: Windows ランチャーの組み立て
+# 20 §3.1・21 §14。オーナーが手で動かすときだけ（Windows の機械は使った時間の 2 倍が月の上限から引かれる）。
+# 作るもの：試し用の zip（展開して PenACE.oc.exe を起動）と、Microsoft Store に出す MSIX（署名は Store がする）。
+# パッケージの ID は Repository Variables（MSIX_IDENTITY_NAME・MSIX_PUBLISHER・MSIX_PUBLISHER_DISPLAY。秘密ではない）。未登録なら仮の値。
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 版（1.0.0 の形）
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: launcher-msix
+  cancel-in-progress: true
+env:
+  ID_NAME: ${{ vars.MSIX_IDENTITY_NAME || 'PenACE.oc.Launcher' }}
+  PUBLISHER: ${{ vars.MSIX_PUBLISHER || 'CN=PenACE-oc' }}
+  PUBLISHER_DISPLAY: ${{ vars.MSIX_PUBLISHER_DISPLAY || 'arun.co' }}
+  VERSION: ${{ inputs.version }}
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: 版の形を確かめる
+        shell: pwsh
+        run: |
+          if ($env:VERSION -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw 'version は 1.0.0 の形' }
+          if ($env:ID_NAME -notmatch '^[A-Za-z0-9.\-]{3,50}$') { throw 'MSIX_IDENTITY_NAME が不正' }
+          if ($env:PUBLISHER -notmatch '^CN=[^"<>&]{1,120}$') { throw 'MSIX_PUBLISHER が不正' }
+      - name: 試験
+        working-directory: launcher
+        run: ./gradlew.bat --no-daemon test
+      - name: 組み立て（JVM 入りの app-image）
+        working-directory: launcher
+        run: ./gradlew.bat --no-daemon createDistributable
+      - name: 裏で起動する口（--background）を足す
+        shell: pwsh
+        working-directory: launcher/build/compose/binaries/main/app/PenACE.oc
+        run: |
+          Copy-Item PenACE.oc.exe PenACE.oc-startup.exe
+          $cfg = Get-Content app/PenACE.oc.cfg -Raw
+          if ($cfg -notmatch '\[ArgOptions\]') { $cfg += "`r`n[ArgOptions]`r`n" }
+          Set-Content app/PenACE.oc-startup.cfg ($cfg.TrimEnd() + "`r`n--background`r`n") -NoNewline
+      - name: 試し用の zip
+        shell: pwsh
+        run: Compress-Archive -Path launcher/build/compose/binaries/main/app/PenACE.oc -DestinationPath "PenACE.oc-launcher-$env:VERSION-x64.zip"
+      - name: MSIX
+        shell: pwsh
+        run: |
+          $root = 'msix'
+          New-Item -ItemType Directory $root | Out-Null
+          Copy-Item -Recurse launcher/build/compose/binaries/main/app/PenACE.oc "$root/PenACE.oc"
+          Copy-Item -Recurse launcher/packaging/Assets "$root/Assets"
+          $m = Get-Content launcher/packaging/AppxManifest.xml -Raw
+          $m = $m.Replace('__IDENTITY_NAME__', $env:ID_NAME).Replace('__PUBLISHER__', [System.Security.SecurityElement]::Escape($env:PUBLISHER))
+          $m = $m.Replace('__PUBLISHER_DISPLAY__', [System.Security.SecurityElement]::Escape($env:PUBLISHER_DISPLAY)).Replace('__VERSION__', "$env:VERSION.0")
+          Set-Content "$root/AppxManifest.xml" $m -Encoding utf8
+          $sdk = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin' -Directory | Where-Object Name -match '^10\.' | Sort-Object Name -Descending | Select-Object -First 1
+          & "$($sdk.FullName)\x64\makeappx.exe" pack /d $root /p "PenACE.oc-launcher-$env:VERSION-x64.msix" /o
+          if ($LASTEXITCODE -ne 0) { throw 'makeappx failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: penace-launcher-${{ inputs.version }}
+          retention-days: 14
+          path: |
+            PenACE.oc-launcher-${{ inputs.version }}-x64.zip
+            PenACE.oc-launcher-${{ inputs.version }}-x64.msix

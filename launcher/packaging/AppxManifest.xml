@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 20 §3.1・21 §14：PenACE.oc ランチャーの MSIX。Identity と Publisher は Microsoft Partner Center の登録で決まる値に置き換える（組み立ての時に入れる）。 -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap desktop rescap">
+  <Identity Name="__IDENTITY_NAME__" Publisher="__PUBLISHER__" Version="__VERSION__" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>PenACE.oc</DisplayName>
+    <PublisherDisplayName>__PUBLISHER_DISPLAY__</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <!-- 20 §3.1：Windows 10 21H2（19044）以降 -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19044.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="ja-JP" />
+  </Resources>
+  <Applications>
+    <Application Id="Launcher" Executable="PenACE.oc\PenACE.oc.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="PenACE.oc" Description="PenACE.oc ランチャー" BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- 20 §3.7：penaceoc:// のリンク（URL を引数で渡す） -->
+        <uap:Extension Category="windows.protocol">
+          <uap:Protocol Name="penaceoc" Parameters="&quot;%1&quot;">
+            <uap:DisplayName>PenACE.oc</uap:DisplayName>
+          </uap:Protocol>
+        </uap:Extension>
+        <!-- 20 §3.10：Windows と一緒に起動（最初はオン）。裏で起動する専用の起動口（--background 付き）を使う -->
+        <desktop:Extension Category="windows.startupTask" Executable="PenACE.oc\PenACE.oc-startup.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="PenaceLauncher" Enabled="true" DisplayName="PenACE.oc" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

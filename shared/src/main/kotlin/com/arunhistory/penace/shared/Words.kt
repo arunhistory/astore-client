@@ -35,9 +35,25 @@ object Words {
             }
         }
 
-    private fun load(name: String): Map<String, String> =
-        Words::class.java.getResourceAsStream("/i18n/$name.json")?.use { parse(it.readBytes().toString(Charsets.UTF_8)) }
-            ?: emptyMap()
+    // shared とランチャーがそれぞれ /i18n/<言語>.json を持つので、クラスパス上の全部をまとめる（キーの重複は不可）。
+    private fun load(name: String): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        val loader = Words::class.java.classLoader ?: ClassLoader.getSystemClassLoader()
+        loader.getResources("i18n/$name.json").toList().forEach { url ->
+            url.openStream().use { stream ->
+                parse(stream.readBytes().toString(Charsets.UTF_8)).forEach { (key, value) ->
+                    require(out.put(key, value) == null) { "duplicate key $key" }
+                }
+            }
+        }
+        return out
+    }
+
+    /** 置き換え口（{0}・{1}…）を埋めた言葉。 */
+    fun text(
+        key: String,
+        vararg args: Any,
+    ): String = args.foldIndexed(text(key)) { i, acc, v -> acc.replace("{$i}", v.toString()) }
 
     private val ja by lazy { load("ja") }
     private val en by lazy { load("en") }

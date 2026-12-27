@@ -43,6 +43,8 @@ class MainActivity : ComponentActivity() {
     private val legalFlow by lazy { LegalFlow(this, app.legal, app.api) }
     private val consentJobs by lazy { ConsentJobsObserver(this, ::requestConsent, ::requestProfile, ::requestEmail) }
 
+    private val installs by lazy { InstallObserver(this) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // 上の時計・電池の帯を透明にし、明るい画面・暗い画面に合わせて文字の色を変える。
@@ -56,6 +58,7 @@ class MainActivity : ComponentActivity() {
         }
         handle(intent)
         consentJobs.observe()
+        installs.observe()
         lifecycleScope.launch {
             app.vault.invalidations.collect { count ->
                 if (count > 0 && withContext(Dispatchers.IO) { app.vault.token() == null }) {
@@ -317,6 +320,8 @@ class MainActivity : ComponentActivity() {
             refreshAgePopular()
             legalFlow.accountChanged()
             state.library = it.library
+            // 通信を待つ間に終わったインストールを取りこぼさない。
+            installs.recheck()
             state.selfUpdate = it.self
             if (it.self != null && Build.VERSION.SDK_INT >= 33 &&
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
@@ -358,7 +363,7 @@ class MainActivity : ComponentActivity() {
         task({
             val detail = app.api.detail(slug)
             val build = detail.builds.firstOrNull { it.platform == "android" }
-            val owned = detail.products.any { it.owned && "android" in it.platforms }
+            val owned = InstallSync.owned(detail)
             LibraryEntry(
                 detail,
                 build,
@@ -369,8 +374,10 @@ class MainActivity : ComponentActivity() {
                 ),
             )
         }) {
+            if (state.installNotice?.packageName != it.detail.android_package) state.installNotice = null
             state.detail = it
             state.screen = Screen.DETAIL
+            installs.recheck()
         }
     }
 
@@ -432,6 +439,7 @@ class MainActivity : ComponentActivity() {
             }
             AppState.INSTALL, AppState.UPDATE ->
                 permissionThen {
+                    state.installNotice = null
                     task({ enqueueUpdate(this, entry) }) {}
                 }
             AppState.OPEN -> {

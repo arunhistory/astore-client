@@ -147,7 +147,7 @@ fun LibraryScreen(activity: MainActivity) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         shown.forEach { entry ->
-            LibraryRow(activity, entry, downloads.firstOrNull { !it.target.self && it.target.packageName == entry.detail.android_package })
+            LibraryRow(activity, entry, DownloadsPolicy.pick(downloads, entry))
         }
     }
     PreregistrationList(activity)
@@ -183,8 +183,9 @@ private fun LibraryRow(
                 overflow = TextOverflow.Ellipsis,
             )
             if (job != null) DownloadLine(activity, job)
+            InstallNoticeLine(activity, app.android_package)
         }
-        if (job == null || job.finished) {
+        if (job == null || job.idle) {
             LibraryAction(activity, entry)
         }
     }

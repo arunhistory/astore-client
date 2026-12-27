@@ -439,6 +439,11 @@
     <string name="ui_email_sent">%1$s に確認のメールを送りました。</string>
     <string name="ui_email_sent_note">24時間以内にメールのリンクを開いてください。届かないときは迷惑メールのフォルダも見てください。</string>
     <string name="ui_dl_confirming">インストール確認待ち</string>
+    <string name="ui_dl_installing">インストール中</string>
+    <string name="ui_install_updated">更新しました</string>
+    <string name="ui_install_installed">インストールしました</string>
+    <string name="ui_install_latest">すでに最新版が入っています</string>
+    <string name="ui_install_stopped">Android または Play プロテクトに止められ、インストールに失敗しました。「再開」を押すと確認画面を出してやり直します</string>
     <string name="ui_dl_pause">一時停止</string>
     <string name="ui_dl_cancel">取消</string>
     <string name="ui_dl_retry">再開</string>

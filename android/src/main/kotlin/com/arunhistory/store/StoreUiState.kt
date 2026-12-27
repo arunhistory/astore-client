@@ -60,6 +60,7 @@ class StoreUiState {
     var sort by mutableStateOf("new")
     var featuredOnly by mutableStateOf(false)
     var detail by mutableStateOf<LibraryEntry?>(null)
+    var installNotice by mutableStateOf<InstallNotice?>(null)
     var me by mutableStateOf<Me?>(null)
     var library by mutableStateOf<List<LibraryEntry>>(emptyList())
     var selfUpdate by mutableStateOf<StoreBuild?>(null)

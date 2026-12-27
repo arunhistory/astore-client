@@ -29,6 +29,9 @@ object DownloadJobs {
     const val CHAIN = "store-downloads"
     const val CHANNEL = "downloads"
     const val CONSENT_MESSAGE = "規約への同意が必要です"
+    const val SIGNOFF_MESSAGE = "運営者の署名を確かめられませんでした"
+    const val LATEST_MESSAGE = "最新版です"
+    const val CODE = "install-code:"
     private val lock = Any()
 
     internal fun prefs(context: Context) = context.getSharedPreferences("download_controls", Context.MODE_PRIVATE)
@@ -58,6 +61,7 @@ object DownloadJobs {
         id: UUID,
         release: String,
         result: String,
+        code: InstallCode,
     ) {
         synchronized(lock) {
             if (prefs(context).getString("install-owner:$release", null) != id.toString()) return
@@ -65,11 +69,37 @@ object DownloadJobs {
             check(
                 prefs(context).edit()
                     .putString("install:$id", result)
+                    .putString("$CODE$id", code.name)
+                    .remove("install-confirm:$id")
                     .remove("install-owner:$release")
                     .commit(),
             )
         }
     }
+
+    fun installCode(
+        context: Context,
+        id: UUID,
+    ): InstallCode? =
+        prefs(context).getString("$CODE$id", null)?.let { saved ->
+            InstallCode.entries.firstOrNull { it.name == saved }
+        }
+
+    /** Android の確認画面が要るとわかった。あとの「中断」が本人の取り消しかを見分けるために残す。 */
+    fun confirming(
+        context: Context,
+        id: UUID,
+    ) {
+        prefs(context).edit()
+            .putBoolean("install-confirm:$id", true)
+            .putString("install:$id", Words.get(R.string.ui_dl_confirming))
+            .commit()
+    }
+
+    fun confirmed(
+        context: Context,
+        id: UUID,
+    ): Boolean = prefs(context).getBoolean("install-confirm:$id", false)
 
     fun beginInstall(
         context: Context,
@@ -81,7 +111,7 @@ object DownloadJobs {
             if (installBusy(context)) return@synchronized false
             prefs(context).edit()
                 .putString("install-owner:$release", id.toString())
-                .putString("install:$id", "インストール確認待ち")
+                .putString("install:$id", Words.get(R.string.ui_dl_installing))
                 .commit()
         }
 
@@ -144,7 +174,7 @@ object DownloadJobs {
         }
 
     /** 作業が入れるアプリ（パッケージ名）と、ストア自身の更新か、目当ての版。 */
-    data class Target(val packageName: String, val self: Boolean, val versionCode: Long?)
+    data class Target(val packageName: String, val self: Boolean, val versionCode: Long?, val update: Boolean = false)
 
     fun target(
         context: Context,
@@ -153,7 +183,7 @@ object DownloadJobs {
         prefs(context).getString("job:$id", null)?.let {
             runCatching {
                 val job = Json.decodeFromString<JobSpec>(it)
-                Target(job.packageName, job.self, job.file.version_code)
+                Target(job.packageName, job.self, job.file.version_code, job.update)
             }.getOrNull()
         }
 
@@ -164,7 +194,22 @@ object DownloadJobs {
         val data = prefs(context).getString("job:$id", null) ?: return null
         val job = Json.decodeFromString<JobSpec>(data)
         if (!job.self && job.session != sessionFingerprint(context)) return null
-        return enqueue(context, job.file, job.packageName, job.self, job.name, false)
+        // 黙って進めて止められたものは、もう一度同じやり方にせず Android の確認画面を出す。
+        val confirm = installCode(context, id) == InstallCode.STOPPED
+        return enqueue(context, freshFile(context, id, job), job.packageName, job.self, job.name, false, confirm)
+    }
+
+    /** 署名で止まったものは、前に読んだ署名を使い回さず、ストアから取り直す（通信あり）。 */
+    private fun freshFile(
+        context: Context,
+        id: UUID,
+        job: JobSpec,
+    ): BuildFile {
+        val slug = job.file.app_slug
+        val outcome = WorkManager.getInstance(context).getWorkInfoById(id).get()?.outputData?.getString("message")
+        if (job.self || slug == null || outcome != SIGNOFF_MESSAGE) return job.file
+        val build = (context.applicationContext as StoreApplication).api.detail(slug).builds.firstOrNull { it.platform == "android" }
+        return build?.files?.singleOrNull { it.arch == "universal" }?.copy(signoff = build.signoff, app_slug = slug) ?: job.file
     }
 
     @kotlinx.serialization.Serializable
@@ -174,6 +219,7 @@ object DownloadJobs {
         val self: Boolean,
         val session: String? = null,
         val name: String = packageName,
+        val update: Boolean = false,
     )
 
     fun file(
@@ -191,6 +237,7 @@ object DownloadJobs {
         self: Boolean = false,
         name: String = packageName,
         automatic: Boolean = false,
+        confirm: Boolean = false,
     ): UUID {
         require(packageName.matches(Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")))
         file(context, file.release_file_id)
@@ -204,6 +251,7 @@ object DownloadJobs {
                         "self" to self,
                         "release" to file.release_file_id,
                         "session" to fingerprint,
+                        "confirm" to confirm,
                     ),
                 ).addTag("release:" + file.release_file_id)
                 .apply {
@@ -218,6 +266,7 @@ object DownloadJobs {
                 }
                 .build()
         val wm = WorkManager.getInstance(context)
+        val update = Packages.installed(context, packageName) != null
         synchronized(lock) {
             prefs(context).getString("install-owner:${file.release_file_id}", null)?.let {
                 return UUID.fromString(it)
@@ -231,12 +280,30 @@ object DownloadJobs {
             check(
                 prefs(context).edit().putString(
                     "job:${request.id}",
-                    Json.encodeToString(JobSpec(file, packageName, self, fingerprint, name)),
+                    Json.encodeToString(JobSpec(file, packageName, self, fingerprint, name, update)),
                 ).commit(),
             )
+            forgetFinished(context, wm, packageName)
             wm.enqueueUniqueWork(CHAIN, ExistingWorkPolicy.APPEND_OR_REPLACE, request).result.get()
         }
         return request.id
+    }
+
+    /** 同じアプリの前の失敗は、やり直したら出さない（インストール中のものは残す）。 */
+    private fun forgetFinished(
+        context: Context,
+        wm: WorkManager,
+        packageName: String,
+    ) {
+        val saved = prefs(context)
+        val owners = saved.all.filterKeys { it.startsWith("install-owner:") }.values
+        val old =
+            wm.getWorkInfosForUniqueWork(CHAIN).get().filter {
+                it.state.isFinished && it.id.toString() !in owners && target(context, it.id)?.packageName == packageName
+            }
+        val edit = saved.edit()
+        old.forEach { edit.remove("job:${it.id}") }
+        edit.commit()
     }
 
     fun notification(
@@ -329,7 +396,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 require(installed == null || installed.signer.equals(file.signer_sha256, true))
                 if (installed != null && installed.version >= (file.version_code ?: Long.MIN_VALUE)) {
                     part.delete()
-                    return@withContext outcome("最新版です")
+                    return@withContext outcome(DownloadJobs.LATEST_MESSAGE)
                 }
                 var reported = 0L
                 val owner = app.vault.identity()
@@ -383,7 +450,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 if (signoffError != null) {
                     part.delete()
                     android.util.Log.w("PenACE", signoffError)
-                    return@withContext outcome("運営者の署名を確かめられませんでした")
+                    return@withContext outcome(DownloadJobs.SIGNOFF_MESSAGE)
                 }
                 // 最初のインストールは案内を確認してから。バックグラウンドから画面を強制起動しない。
                 val guidePrefs = DownloadJobs.prefs(context)
@@ -414,9 +481,9 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     return@withContext stopOutcome()
                 }
                 try {
-                    install(context, part, pkg, file.release_file_id)
+                    install(context, part, pkg, file.release_file_id, inputData.getBoolean("confirm", false))
                 } catch (e: Exception) {
-                    DownloadJobs.finishInstall(context, id, file.release_file_id, "インストール失敗")
+                    DownloadJobs.finishInstall(context, id, file.release_file_id, "インストール失敗", InstallCode.FAILED)
                     throw e
                 }
                 outcome("インストール確認待ち")
@@ -463,13 +530,20 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         part: File,
         pkg: String,
         release: String,
+        confirm: Boolean,
     ) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(pkg)
         params.setSize(part.length())
         if (Build.VERSION.SDK_INT >= 31) {
-            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            params.setRequireUserAction(
+                if (confirm) {
+                    PackageInstaller.SessionParams.USER_ACTION_REQUIRED
+                } else {
+                    PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED
+                },
+            )
         }
         if (Build.VERSION.SDK_INT >= 34) {
             params.setRequestUpdateOwnership(true)

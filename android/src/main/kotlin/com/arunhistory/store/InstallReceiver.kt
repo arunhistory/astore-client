@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -45,6 +46,7 @@ class InstallReceiver : BroadcastReceiver() {
             )
         }
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            DownloadJobs.confirming(context, job)
             val confirmation =
                 if (Build.VERSION.SDK_INT >= 33) {
                     intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
@@ -80,8 +82,12 @@ class InstallReceiver : BroadcastReceiver() {
             )
             return
         }
-        val text = PlayProtectGuide.installResult(status)
-        DownloadJobs.finishInstall(context, job, release, text)
+        val detail = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+        val confirmed = DownloadJobs.confirmed(context, job)
+        val code = InstallSync.code(status, confirmed, detail)
+        if (code != InstallCode.DONE) Log.w("PenACE", "install $pkg status=$status confirmed=$confirmed $detail")
+        val text = InstallSync.text(status, code)
+        DownloadJobs.finishInstall(context, job, release, text, code)
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {

@@ -41,6 +41,23 @@ data class AppDownload(
 ) {
     val finished get() = state.isFinished
     val active get() = !finished && install == null && command.isEmpty()
+
+    /** 確認画面なしで Android が入れている最中。 */
+    val installing get() = install == Words.get(R.string.ui_dl_installing)
+
+    /** もう一度押せる。 */
+    val idle get() = finished && !installing
+}
+
+/** 「更新しました」など、終わったことの知らせ。 */
+@Composable
+fun InstallNoticeLine(
+    activity: MainActivity,
+    packageName: String?,
+) {
+    val notice = activity.state.installNotice ?: return
+    if (notice.packageName != packageName) return
+    Text(notice.text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
 }
 
 @Composable
@@ -92,7 +109,7 @@ fun DownloadLine(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (job.active && job.size > 0) {
             LinearProgressIndicator(progress = { job.bytes.toFloat() / job.size }, modifier = Modifier.fillMaxWidth())
-        } else if (job.active || job.install == Words.get(R.string.ui_dl_confirming)) {
+        } else if (job.active || job.installing || job.install == Words.get(R.string.ui_dl_confirming)) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
         }
         val problem = job.finished && DownloadsPolicy.needsAction(job.outcome)
@@ -154,12 +171,38 @@ object DownloadsPolicy {
                 outcome == Words.get(R.string.ui_dl_pause) ||
                     listOf(R.string.ui_dl_word_failed, R.string.ui_dl_word_permission, R.string.ui_dl_word_storage)
                         .any { outcome.contains(Words.get(it)) } ||
-                    outcome == DownloadJobs.CONSENT_MESSAGE
+                    outcome in
+                    setOf(
+                        DownloadJobs.CONSENT_MESSAGE,
+                        DownloadJobs.SIGNOFF_MESSAGE,
+                        Words.get(R.string.ui_install_stopped),
+                        PlayProtectGuide.BLOCKED,
+                    )
             )
 
     fun visible(
         finished: Boolean,
         command: String,
         outcome: String,
-    ): Boolean = !finished || (command != "cancel" && needsAction(outcome))
+    ): Boolean =
+        !finished ||
+            (
+                command != "cancel" &&
+                    (
+                        needsAction(outcome) ||
+                            outcome == Words.get(R.string.ui_dl_installing) ||
+                            outcome == Words.get(R.string.ui_dl_confirming)
+                    )
+            )
+
+    /** このアプリの行に出す 1 件。動いているものが先。もう最新版が入っていれば、前の失敗は出さない。 */
+    fun pick(
+        jobs: List<AppDownload>,
+        entry: LibraryEntry,
+    ): AppDownload? {
+        val own = jobs.filter { !it.target.self && it.target.packageName == entry.detail.android_package }
+        return own.firstOrNull { !it.finished }
+            ?: own.firstOrNull { it.installing }
+            ?: own.firstOrNull().takeIf { entry.state != AppState.OPEN }
+    }
 }

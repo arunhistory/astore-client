@@ -161,7 +161,7 @@ const user: AdminUser = {
       revoked_at: null,
     },
   ],
-  sessions: [{ id: id(23), device_label: '模擬端末', last_seen_at: now(), ip: null }],
+  sessions: [{ id: id(23), device_label: '模擬端末', last_seen_at: now() }],
   recent_security_events: [event],
 };
 const ticket: AdminTicket = {

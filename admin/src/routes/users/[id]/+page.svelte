@@ -182,7 +182,7 @@
 <section>
   <h2>セッション</h2>
   {#each user.sessions as row (row.id)}<p>
-      {row.device_label} / {timeLabel(row.last_seen_at)} / {row.ip ?? '—'}
+      {row.device_label} / {timeLabel(row.last_seen_at)}
     </p>{/each}
   <button disabled={busy} on:click={() => run(root + '/sessions/revoke-all')}
     >全セッション失効</button

@@ -354,7 +354,7 @@ export interface AdminUser extends AdminUserSummary {
     granted_at: Time;
     revoked_at: Time | null;
   }>;
-  sessions: Array<{ id: UUID; device_label: string; last_seen_at: Time; ip: string | null }>;
+  sessions: Array<{ id: UUID; device_label: string; last_seen_at: Time }>;
   recent_security_events: SecurityEvent[]; // 最新 20 件
   review_standing?: number;
   report_trust?: number;

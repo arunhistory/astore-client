@@ -40,7 +40,7 @@ export const userHandlers = [
       .filter((u) => [u.id, u.email, u.display_name].some((v) => match(v, q)))
       .map(({ id, email, display_name, status, created_at }) => ({
         id,
-        email,
+        email: email.replace(/^(.{1,2}).*@/, '$1***@'),
         display_name,
         status,
         created_at,
@@ -49,6 +49,7 @@ export const userHandlers = [
   }),
   endpoint('get', '/users/:id', (state, { params }) => {
     const row = userFor(state, params.id);
+    if (row) audit(state, 'user.viewed', row.id);
     return row ? HttpResponse.json(row) : missing();
   }),
   endpoint('get', '/products', (state, { request }) => {

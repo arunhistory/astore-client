@@ -1,6 +1,7 @@
 package com.arunhistory.store
 
 import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -71,9 +72,17 @@ class InstallReceiver : BroadcastReceiver() {
                     PendingIntent.FLAG_UPDATE_CURRENT or
                         PendingIntent.FLAG_IMMUTABLE,
                 )
+            // 見逃すとインストールが進まないので、音と画面の上への表示が出る通知にする。
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    DownloadJobs.CONFIRM_CHANNEL,
+                    context.getString(R.string.ui_install_confirm_channel),
+                    NotificationManager.IMPORTANCE_HIGH,
+                ),
+            )
             manager.notify(
                 id,
-                Notification.Builder(context, DownloadJobs.CHANNEL)
+                Notification.Builder(context, DownloadJobs.CONFIRM_CHANNEL)
                     .setSmallIcon(android.R.drawable.stat_sys_download_done)
                     .setContentTitle(DrivenPolicy.confirmationTitle(self))
                     .setContentIntent(pending)

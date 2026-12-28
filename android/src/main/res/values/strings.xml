@@ -444,6 +444,9 @@
     <string name="ui_install_installed">インストールしました</string>
     <string name="ui_install_latest">すでに最新版が入っています</string>
     <string name="ui_install_stopped">Android または Play プロテクトに止められ、インストールに失敗しました。「再開」を押すと確認画面を出してやり直します</string>
+    <string name="ui_install_lost">インストールが途中で止まりました。「再開」を押すと、確認画面を出してやり直します</string>
+    <string name="ui_install_restart">やり直す</string>
+    <string name="ui_install_confirm_channel">インストールの確認</string>
     <string name="ui_dl_pause">一時停止</string>
     <string name="ui_dl_cancel">取消</string>
     <string name="ui_dl_retry">再開</string>

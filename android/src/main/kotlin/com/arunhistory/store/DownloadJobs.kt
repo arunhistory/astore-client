@@ -32,6 +32,9 @@ object DownloadJobs {
     const val SIGNOFF_MESSAGE = "運営者の署名を確かめられませんでした"
     const val LATEST_MESSAGE = "最新版です"
     const val CODE = "install-code:"
+    const val CONFIRM_CHANNEL = "install-confirm"
+    private const val OWNER = "install-owner:"
+    private const val STARTED = "install-started:"
     private val lock = Any()
 
     internal fun prefs(context: Context) = context.getSharedPreferences("download_controls", Context.MODE_PRIVATE)
@@ -71,6 +74,7 @@ object DownloadJobs {
                     .putString("install:$id", result)
                     .putString("$CODE$id", code.name)
                     .remove("install-confirm:$id")
+                    .remove("$STARTED$id")
                     .remove("install-owner:$release")
                     .commit(),
             )
@@ -112,8 +116,83 @@ object DownloadJobs {
             prefs(context).edit()
                 .putString("install-owner:$release", id.toString())
                 .putString("install:$id", Words.get(R.string.ui_dl_installing))
+                .putLong("$STARTED$id", System.currentTimeMillis())
                 .commit()
         }
+
+    /** インストールを始めた時刻。記録が無い（1.3.2 までに始めた）ときは null。 */
+    fun installStarted(
+        context: Context,
+        id: UUID,
+    ): Long? = prefs(context).getLong("$STARTED$id", 0L).takeIf { it > 0L }
+
+    /**
+     * 結果が届かないまま残った「インストール中」を、端末の実際の様子で片付ける。
+     * 残したままだと、そのアプリだけでなく、ほかのアプリのインストールも始まらない。
+     */
+    fun heal(context: Context) {
+        val owners = prefs(context).all.filterKeys { it.startsWith(OWNER) }
+        for ((key, value) in owners) {
+            val release = key.removePrefix(OWNER)
+            val id = runCatching { UUID.fromString(value as String) }.getOrNull()
+            val target = id?.let { target(context, it) }
+            if (id == null || target == null) {
+                synchronized(lock) { prefs(context).edit().remove(key).commit() }
+                continue
+            }
+            val age = installStarted(context, id)?.let { System.currentTimeMillis() - it }
+            when (InstallSync.stuck(Packages.installed(context, target.packageName)?.version, target.versionCode, sessions(context, target.packageName).isNotEmpty(), age)) {
+                InstallStuck.WAIT -> Unit
+                InstallStuck.DONE -> finishInstall(context, id, release, InstallSync.doneText(target.update), InstallCode.DONE)
+                InstallStuck.LOST -> release(context, id)
+            }
+        }
+    }
+
+    private fun sessions(
+        context: Context,
+        packageName: String,
+    ) = context.packageManager.packageInstaller.mySessions.filter { it.appPackageName == packageName }
+
+    /** 止まったインストールを手放す。ダウンロード済みのファイルは残し、「再開」でそのまま使う。 */
+    private fun release(
+        context: Context,
+        id: UUID,
+    ): Boolean {
+        val packageName = target(context, id)?.packageName ?: return false
+        synchronized(lock) {
+            val key = prefs(context).all.entries.firstOrNull { it.key.startsWith(OWNER) && it.value == id.toString() }?.key ?: return false
+            check(
+                prefs(context).edit()
+                    .putString("install:$id", Words.get(R.string.ui_install_lost))
+                    .putString("$CODE$id", InstallCode.STOPPED.name)
+                    .remove("install-confirm:$id")
+                    .remove("$STARTED$id")
+                    .remove(key)
+                    .commit(),
+            )
+        }
+        // 持ち主の記録を消したあとなので、ここで届く「中断」の知らせは画面に出ない。
+        val installer = context.packageManager.packageInstaller
+        sessions(context, packageName).forEach { runCatching { installer.abandonSession(it.sessionId) } }
+        return true
+    }
+
+    /** 画面の「やり直す」。Android の確認画面を必ず出す。 */
+    fun restartInstall(
+        context: Context,
+        id: UUID,
+    ) {
+        if (release(context, id)) resume(context, id)
+    }
+
+    /** 画面の「取消」。 */
+    fun cancelInstall(
+        context: Context,
+        id: UUID,
+    ) {
+        if (release(context, id)) discardPaused(context, id)
+    }
 
     fun command(
         context: Context,
@@ -428,6 +507,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     }
                 }
                 if (stopped() || !sameSession()) return@withContext stopOutcome()
+                DownloadJobs.heal(context)
                 if (self) {
                     val required = app.driven.config().min_store_version_code > BuildConfig.VERSION_CODE
                     if (!DrivenPolicy.installAllowed(

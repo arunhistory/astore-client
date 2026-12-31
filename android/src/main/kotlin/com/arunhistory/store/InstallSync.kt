@@ -21,6 +21,9 @@ import java.util.UUID
 /** インストールの結果。画面の言葉とは別に残し、本人の取り消しと、止められたものを見分ける。 */
 enum class InstallCode { DONE, CANCELLED, STOPPED, FAILED }
 
+/** 「インストール中」の記録をどうするか。 */
+enum class InstallStuck { WAIT, DONE, LOST }
+
 data class InstallNotice(val packageName: String, val text: String)
 
 /** 詳細とライブラリの状態を、端末に入っている版で決め直す（通信はしない）。 */
@@ -40,6 +43,35 @@ object InstallSync {
         if (pkg !in found) return entry
         return entry.copy(state = StorePolicy.state(owned, entry.build, found[pkg]))
     }
+
+    /** この時間を過ぎたら、画面に「やり直す」を出す。端末側の作業が無くなっていれば自動で手放す。 */
+    const val PATIENCE = 2 * 60_000L
+    private const val LIMIT = 24 * 60 * 60_000L
+
+    /**
+     * 結果の知らせが届いていない記録の扱い。age は始めてからのミリ秒（時刻の記録が無い古いものは null）。
+     * 目当ての版以上が入っていれば完了。端末側の作業が消えた・古すぎるものは手放して、やり直せる形にする。
+     */
+    fun stuck(
+        installed: Long?,
+        target: Long?,
+        session: Boolean,
+        age: Long?,
+    ): InstallStuck =
+        when {
+            installed != null && target != null && installed >= target -> InstallStuck.DONE
+            age == null || age < 0 || age >= LIMIT -> InstallStuck.LOST
+            !session && age >= PATIENCE -> InstallStuck.LOST
+            else -> InstallStuck.WAIT
+        }
+
+    /** 「やり直す」「取消」を出すか。確認待ちは見逃しがあるので、すぐ出す。 */
+    fun mayRestart(
+        install: String?,
+        age: Long?,
+    ): Boolean =
+        install == Words.get(R.string.ui_dl_confirming) ||
+            (install == Words.get(R.string.ui_dl_installing) && (age == null || age < 0 || age >= PATIENCE))
 
     fun owned(detail: AppDetail): Boolean = detail.products.any { it.owned && "android" in it.platforms }
 
@@ -132,7 +164,13 @@ class InstallObserver(private val activity: MainActivity) : DefaultLifecycleObse
             },
         )
         DownloadJobs.prefs(activity).registerOnSharedPreferenceChangeListener(results)
+        heal()
         recheck()
+    }
+
+    /** 詳細やライブラリを開いていなくても、止まった記録は片付ける。 */
+    private fun heal() {
+        activity.lifecycleScope.launch(Dispatchers.IO) { runCatching { DownloadJobs.heal(activity) } }
     }
 
     override fun onResume(owner: LifecycleOwner) = recheck()
@@ -156,6 +194,7 @@ class InstallObserver(private val activity: MainActivity) : DefaultLifecycleObse
         if (names.isEmpty()) return
         val turn = ++generation
         activity.lifecycleScope.launch {
+            withContext(Dispatchers.IO) { runCatching { DownloadJobs.heal(activity) } }
             val found = withContext(Dispatchers.IO) { names.associateWith { Packages.installed(activity, it) } }
             if (turn != generation) return@launch
             state.detail = state.detail?.let { InstallSync.recheck(it, InstallSync.owned(it.detail), found) }

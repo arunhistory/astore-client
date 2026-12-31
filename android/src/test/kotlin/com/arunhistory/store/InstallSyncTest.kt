@@ -124,4 +124,34 @@ class InstallSyncTest {
         // 止められても、前の版が残っていればボタンは「更新」のまま。
         assertEquals(AppState.UPDATE, after(entry(AppState.UPDATE), old).state)
     }
+
+    // 「インストール中」のまま戻れなくなった不具合（2026-12-28）。
+    @Test
+    fun stuckInstallIsReleased() {
+        val minute = 60_000L
+        assertEquals(InstallStuck.DONE, InstallSync.stuck(16, 16, false, null))
+        assertEquals(InstallStuck.DONE, InstallSync.stuck(17, 16, true, minute))
+        assertEquals(InstallStuck.WAIT, InstallSync.stuck(null, 16, true, 30 * minute))
+        assertEquals(InstallStuck.WAIT, InstallSync.stuck(15, 16, false, minute))
+        assertEquals(InstallStuck.LOST, InstallSync.stuck(null, 16, false, 2 * minute))
+        assertEquals(InstallStuck.LOST, InstallSync.stuck(null, 16, true, 24 * 60 * minute))
+        // 1.3.2 までに始めて残ったもの（時刻の記録が無い）
+        assertEquals(InstallStuck.LOST, InstallSync.stuck(null, 1, true, null))
+        // 時計が戻されたもの
+        assertEquals(InstallStuck.LOST, InstallSync.stuck(null, 1, true, -1))
+    }
+
+    @Test
+    fun restartButtonAppears() {
+        val installing = Words.get(R.string.ui_dl_installing)
+        assertTrue(InstallSync.mayRestart(Words.get(R.string.ui_dl_confirming), 0))
+        assertFalse(InstallSync.mayRestart(installing, 119_000))
+        assertTrue(InstallSync.mayRestart(installing, 120_000))
+        assertTrue(InstallSync.mayRestart(installing, null))
+        assertFalse(InstallSync.mayRestart(null, null))
+        val lost = job(Words.get(R.string.ui_install_lost))
+        assertTrue(DownloadsPolicy.needsAction(lost.outcome))
+        assertTrue(DownloadsPolicy.visible(true, "", lost.outcome))
+        assertTrue(lost.idle)
+    }
 }

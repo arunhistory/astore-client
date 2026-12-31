@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -23,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import kotlinx.coroutines.delay
 import java.util.UUID
 
 /**
@@ -112,6 +114,15 @@ fun DownloadLine(
         } else if (job.active || job.installing || job.install == Words.get(R.string.ui_dl_confirming)) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
         }
+        // 止まっていないかを、開いている間も時々見直す。
+        var now by remember(job.id) { mutableLongStateOf(System.currentTimeMillis()) }
+        LaunchedEffect(job.id, job.install) {
+            while (job.install != null) {
+                now = System.currentTimeMillis()
+                delay(10_000)
+            }
+        }
+        val restartable = job.finished && InstallSync.mayRestart(job.install, DownloadJobs.installStarted(activity, job.id)?.let { now - it })
         val problem = job.finished && DownloadsPolicy.needsAction(job.outcome)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -125,6 +136,13 @@ fun DownloadLine(
                     Text(stringResource(R.string.ui_dl_pause))
                 }
                 TextButton(onClick = { activity.task({ DownloadJobs.control(activity, job.id, "cancel") }) }) {
+                    Text(stringResource(R.string.ui_dl_cancel))
+                }
+            } else if (restartable) {
+                TextButton(onClick = { activity.task({ DownloadJobs.restartInstall(activity, job.id) }) }) {
+                    Text(stringResource(R.string.ui_install_restart))
+                }
+                TextButton(onClick = { activity.task({ DownloadJobs.cancelInstall(activity, job.id) }) }) {
                     Text(stringResource(R.string.ui_dl_cancel))
                 }
             } else if (job.command != "cancel" && problem) {
@@ -177,6 +195,7 @@ object DownloadsPolicy {
                         DownloadJobs.SIGNOFF_MESSAGE,
                         Words.get(R.string.ui_install_stopped),
                         PlayProtectGuide.BLOCKED,
+                        Words.get(R.string.ui_install_lost),
                     )
             )
 

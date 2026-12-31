@@ -23,3 +23,8 @@ it('WP4D-U11 無料', () => expect(priceLabel(null)).toBe('無料'));
 it('WP4D-U12 価格', () => expect(priceLabel(1200)).toBe('¥1,200'));
 it('WP4D-U13 色の決定性', () => expect(iconColor('kingdom30')).toBe(iconColor('kingdom30')));
 it('WP4D-U14 6色', () => expect(iconColors).toContain(iconColor('kingdom30')));
+it('0時台も時を省かない', async () => {
+  const { timeLabel } = await import('./format');
+  expect(timeLabel('2026-12-31T15:21:00Z')).toBe('1月1日 0:21');
+  expect(timeLabel('2026-12-31T00:05:00Z')).toBe('12月31日 9:05');
+});

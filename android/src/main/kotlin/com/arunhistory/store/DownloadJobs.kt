@@ -141,7 +141,9 @@ object DownloadJobs {
                 continue
             }
             val age = installStarted(context, id)?.let { System.currentTimeMillis() - it }
-            when (InstallSync.stuck(Packages.installed(context, target.packageName)?.version, target.versionCode, sessions(context, target.packageName).isNotEmpty(), age)) {
+            val installed = Packages.installed(context, target.packageName)?.version
+            val busy = sessions(context, target.packageName).isNotEmpty()
+            when (InstallSync.stuck(installed, target.versionCode, busy, age)) {
                 InstallStuck.WAIT -> Unit
                 InstallStuck.DONE -> finishInstall(context, id, release, InstallSync.doneText(target.update), InstallCode.DONE)
                 InstallStuck.LOST -> release(context, id)

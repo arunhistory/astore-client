@@ -122,7 +122,8 @@ fun DownloadLine(
                 delay(10_000)
             }
         }
-        val restartable = job.finished && InstallSync.mayRestart(job.install, DownloadJobs.installStarted(activity, job.id)?.let { now - it })
+        val age = DownloadJobs.installStarted(activity, job.id)?.let { now - it }
+        val restartable = job.finished && InstallSync.mayRestart(job.install, age)
         val problem = job.finished && DownloadsPolicy.needsAction(job.outcome)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(

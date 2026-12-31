@@ -31,6 +31,12 @@
     locked: 'まちがえすぎて使えません',
     done: '本人がパスワードを決めました',
   };
+  async function toggleStaff() {
+    const next = !user.is_staff;
+    if (!confirm(next ? '自社アプリの全機能を使えるようにしますか？' : '運営用を外しますか？'))
+      return;
+    await run(root + '/staff', { is_staff: next });
+  }
   async function issueInitial() {
     if (busy) return;
     if (
@@ -97,6 +103,18 @@
     {#if issued}<InitialPassword {issued} />{/if}
   </section>
 {/if}
+<section>
+  <h2>運営用アカウント</h2>
+  <p>
+    {user.is_staff
+      ? 'オン：自社アプリの有料機能・広告の制限が外れます。'
+      : 'オフ：ふつうのアカウントです。'}
+  </p>
+  <p>切り替えは、遅くとも7日（外すときは3日）でアプリに届きます。</p>
+  <button disabled={busy} on:click={toggleStaff}
+    >{user.is_staff ? '運営用を外す' : '運営用にする'}</button
+  >
+</section>
 <section>
   <h2>登録の状況</h2>
   <p>

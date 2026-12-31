@@ -8,6 +8,7 @@
   export let data: PageData;
   let email = '';
   let name = '';
+  let staff = true;
   let issued: InitialIssued | null = null;
   let issuedEmail = '';
   let error = '';
@@ -22,6 +23,7 @@
       issued = await request<InitialIssued>('/admin/v1/users', 'POST', {
         email: address,
         display_name: name.trim(),
+        is_staff: staff,
       });
       issuedEmail = address;
       email = '';
@@ -48,6 +50,12 @@
   <form on:submit|preventDefault={create}>
     <label>メール<input type="email" maxlength="254" bind:value={email} required /></label>
     <label>表示名<input maxlength="40" bind:value={name} required /></label>
+    <label
+      ><input
+        type="checkbox"
+        bind:checked={staff}
+      />運営用にする（自社アプリの全機能を使える・広告なし）</label
+    >
     <button disabled={busy || !email.trim() || !name.trim()}>アカウントを作る</button>
   </form>
   {#if error}<p role="alert">{error}</p>{/if}

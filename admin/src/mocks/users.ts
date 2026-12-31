@@ -57,7 +57,11 @@ export const userHandlers = [
     'post',
     '/users',
     async (state, { request }) => {
-      const b = (await request.json()) as { email: string; display_name: string };
+      const b = (await request.json()) as {
+        email: string;
+        display_name: string;
+        is_staff?: boolean;
+      };
       if (!b.email?.includes('@') || !b.display_name?.trim()) return invalid();
       if (state.users.some((u) => u.email === b.email))
         return error(409, 'email_taken', '登録済みのメールアドレスです');
@@ -66,6 +70,7 @@ export const userHandlers = [
         id: crypto.randomUUID(),
         email: b.email,
         display_name: b.display_name,
+        is_staff: b.is_staff === true,
         created_at: now(),
       };
       state.users.push(row);
@@ -148,6 +153,14 @@ export const userHandlers = [
     if (typeof b.is_tester !== 'boolean') return invalid();
     u.is_tester = b.is_tester;
   }),
+  update(
+    'staff',
+    (u, b) => {
+      if (typeof b.is_staff !== 'boolean') return invalid();
+      u.is_staff = b.is_staff;
+    },
+    dangerous,
+  ),
   update('sessions/revoke-all', (u) => {
     u.sessions = [];
   }),

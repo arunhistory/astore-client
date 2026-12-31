@@ -371,6 +371,8 @@ export interface AdminUser extends AdminUserSummary {
   dormant_delete_on?: string | null;
   dormant_notices_sent?: number;
   // 運営が作ったアカウントだけ（本人が登録したものは null）
+  // 運営用アカウント（自社アプリの制限と広告を外す）
+  is_staff?: boolean;
   initial_password?: { state: InitialState; expires_at: Time | null } | null;
 }
 export type InitialState = 'not_issued' | 'issued' | 'expired' | 'locked' | 'done';

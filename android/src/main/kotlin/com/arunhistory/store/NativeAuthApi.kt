@@ -145,7 +145,8 @@ object AuthPolicy {
     fun loginScreen(result: LoginOutcome): Screen =
         when (result) {
             is LoginOutcome.SignedIn -> signedInScreen(result.me, false)
-            is LoginOutcome.Challenge -> Screen.CODE
+            is LoginOutcome.Challenge ->
+                if (result.value.purpose == InitialPassword.PURPOSE) Screen.INITIAL_PASSWORD else Screen.CODE
         }
 
     fun signupIds(model: ConsentModel): List<String>? =
@@ -275,6 +276,21 @@ class NativeAuthApi(
                         "device_key" to vault.deviceKey(),
                     ),
                 ),
+            ),
+        )
+    }
+
+    fun initialPassword(
+        id: String,
+        password: String,
+        email: String,
+    ): Me {
+        require(AuthPolicy.password(password))
+        val fields = mapOf("challenge_id" to id, "new_password" to password, "device_key" to vault.deviceKey())
+        return save(
+            publicCall(
+                "/v1/app/auth/login/initial-password",
+                payload(if (email.isEmpty()) fields else fields + ("new_email" to email)),
             ),
         )
     }

@@ -469,4 +469,12 @@
     <string name="ui_dl_word_failed">失敗</string>
     <string name="ui_dl_word_permission">許可</string>
     <string name="ui_dl_word_storage">容量</string>
+    <string name="initial_title">自分のパスワードを決める</string>
+    <string name="initial_lead">初回パスワードで入りました。自分だけのパスワードに変えると、ログインできます。</string>
+    <string name="initial_new">新しいパスワード</string>
+    <string name="initial_confirm">新しいパスワード（確認）</string>
+    <string name="initial_email_lead">普段使うメール（おすすめ・あとからでも変えられます）</string>
+    <string name="initial_email_bad">メールアドレスを確認してください</string>
+    <string name="initial_email_note">ログインのメールは今 %1$s です。自分のメールを入れると確認のメールを送ります。リンクを開くと切り替わり、新しい端末の確認コードも自分に届くようになります。切り替わったあとは、もう一度ログインしてください。</string>
+    <string name="initial_submit">決めてログイン</string>
 </resources>

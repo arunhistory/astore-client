@@ -18,6 +18,7 @@ enum class Screen {
     SIGNUP,
     RESET,
     NEW_PASSWORD,
+    INITIAL_PASSWORD,
     PROFILE,
     INBOX,
     DEVICES,

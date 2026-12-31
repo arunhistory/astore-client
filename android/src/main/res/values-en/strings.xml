@@ -69,4 +69,12 @@
     <string name="pw_confirm_empty">Enter the same password in the confirmation field</string>
     <string name="pw_confirm_differs">The confirmation does not match</string>
     <string name="pw_ok">Password: OK</string>
+    <string name="initial_title">Choose your own password</string>
+    <string name="initial_lead">You signed in with a first-time password. Choose your own password to finish logging in.</string>
+    <string name="initial_new">New password</string>
+    <string name="initial_confirm">New password (again)</string>
+    <string name="initial_email_lead">Your usual email (recommended, can be changed later)</string>
+    <string name="initial_email_bad">Check the email address</string>
+    <string name="initial_email_note">Your login email is now %1$s. If you enter your own email, we will send a confirmation. Opening the link switches your login email, and codes for new devices will reach you there. After the switch, log in again.</string>
+    <string name="initial_submit">Set password and log in</string>
 </resources>

@@ -75,5 +75,16 @@
   "store_app.download": "{name} アプリをダウンロード",
   "store_app.version": "バージョン {version} / {size}",
   "store_app.none": "現在配信中の版はありません。",
-  "store_app.loading": "配信情報を確認中"
+  "store_app.loading": "配信情報を確認中",
+  "initial.title": "自分のパスワードを決める",
+  "initial.lead": "初回パスワードで入りました。自分だけのパスワードに変えると、ログインできます。",
+  "initial.new": "新しいパスワード",
+  "initial.confirm": "新しいパスワード（確認）",
+  "initial.email": "普段使うメール（おすすめ・あとからでも変えられます）",
+  "initial.email_note": "ログインのメールは今 {email} です。自分のメールを入れると確認のメールを送ります。リンクを開くと切り替わり、新しい端末の確認コードも自分に届くようになります。",
+  "initial.submit": "決めてログイン",
+  "initial.restart": "やり直す",
+  "initial.length": "パスワードは10〜128文字です",
+  "initial.again": "確認のため、もう一度入れてください",
+  "initial.differs": "2つのパスワードが違います"
 }

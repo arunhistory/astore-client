@@ -2,7 +2,36 @@
   import StatusPill from '$lib/ui/StatusPill.svelte';
   import type { PageData } from './$types';
   import { page } from '$app/stores';
+  import InitialPassword from '$lib/InitialPassword.svelte';
+  import { request, errorMessage } from '$lib/session';
+  import type { InitialIssued } from '$lib/types';
   export let data: PageData;
+  let email = '';
+  let name = '';
+  let issued: InitialIssued | null = null;
+  let issuedEmail = '';
+  let error = '';
+  let busy = false;
+  async function create() {
+    if (busy) return;
+    busy = true;
+    error = '';
+    issued = null;
+    const address = email.trim();
+    try {
+      issued = await request<InitialIssued>('/admin/v1/users', 'POST', {
+        email: address,
+        display_name: name.trim(),
+      });
+      issuedEmail = address;
+      email = '';
+      name = '';
+    } catch (e) {
+      error = errorMessage(e);
+    } finally {
+      busy = false;
+    }
+  }
 </script>
 
 <h1>アカウント検索</h1>
@@ -10,6 +39,23 @@
   <label>検索<input name="q" value={$page.url.searchParams.get('q') ?? ''} /></label>
   <button>検索</button>
 </form>
+<section>
+  <h2>アカウントを作る</h2>
+  <p>
+    作ると初回パスワードが出ます。相手に渡し、最初のログインで自分のパスワードに変えてもらいます。
+    メールは、相手が普段使うものでもかまいません。
+  </p>
+  <form on:submit|preventDefault={create}>
+    <label>メール<input type="email" maxlength="254" bind:value={email} required /></label>
+    <label>表示名<input maxlength="40" bind:value={name} required /></label>
+    <button disabled={busy || !email.trim() || !name.trim()}>アカウントを作る</button>
+  </form>
+  {#if error}<p role="alert">{error}</p>{/if}
+  {#if issued}
+    <InitialPassword {issued} email={issuedEmail} />
+    <p><a href={'/admin/users/' + issued.user.id}>アカウント詳細を開く</a></p>
+  {/if}
+</section>
 <div class="mobile-records">
   {#each data.result.items as row (row.id)}
     <article>

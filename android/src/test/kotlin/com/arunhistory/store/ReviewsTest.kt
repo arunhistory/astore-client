@@ -17,6 +17,7 @@ class ReviewsTest {
         assertEquals(R.string.review_blocked, ReviewPolicy.refusal("review_blocked", null))
         assertEquals(R.string.review_suspended, ReviewPolicy.refusal("account_suspended", null))
         assertEquals(R.string.review_parent, ReviewPolicy.refusal("blocked_by_parent", null))
+        assertEquals(R.string.review_staff, ReviewPolicy.refusal("staff_review", null))
         assertNull(ReviewPolicy.refusal("rate_limited", null))
     }
 

@@ -140,6 +140,7 @@
   "launcher.review.inactive": "今はレビューを書けません",
   "launcher.review.blocked": "しばらくレビューを書けません",
   "launcher.review.suspended": "アカウントが停止中のため書けません",
+  "launcher.review.staff": "運営用アカウントではレビューを書けません",
   "launcher.review.parent": "保護者の設定で止められています",
   "launcher.account.back": "アカウントへ戻る",
   "launcher.account.group.personal": "個人情報",

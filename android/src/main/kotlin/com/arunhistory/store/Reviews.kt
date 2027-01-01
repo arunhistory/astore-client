@@ -76,6 +76,7 @@ object ReviewPolicy {
             code == "review_blocked" -> R.string.review_blocked
             code == "account_suspended" -> R.string.review_suspended
             code == "blocked_by_parent" -> R.string.review_parent
+            code == "staff_review" -> R.string.review_staff
             else -> null
         }
 

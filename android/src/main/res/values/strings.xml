@@ -91,6 +91,7 @@
     <string name="review_inactive">今のアカウントの状態ではレビューを書けません</string>
     <string name="review_blocked">このアカウントは今レビューを書けません</string>
     <string name="review_suspended">アカウントが停止中のためレビューを書けません</string>
+    <string name="review_staff">運営用アカウントではレビューを書けません</string>
     <string name="review_parent">保護者の設定によりレビューを書けません</string>
     <string name="report_offensive">不快な内容</string>
     <string name="report_personal">個人情報</string>

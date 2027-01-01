@@ -45,9 +45,9 @@ export const userHandlers = [
     const q = new URL(request.url).searchParams.get('q');
     const rows = state.users
       .filter((u) => [u.id, u.email, u.display_name].some((v) => match(v, q)))
-      .map(({ id, email, display_name, status, created_at }) => ({
+      .map(({ id, email, display_name, status, created_at, is_staff }) => ({
         id,
-        email: email.replace(/^(.{1,2}).*@/, '$1***@'),
+        email: is_staff ? email : email.replace(/^(.{1,2}).*@/, '$1***@'),
         display_name,
         status,
         created_at,

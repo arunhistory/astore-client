@@ -100,7 +100,7 @@
           : '初回パスワードを発行し直す'}</button
       >
     {/if}
-    {#if issued}<InitialPassword {issued} />{/if}
+    {#if issued}<InitialPassword {issued} email={user.is_staff ? user.email : ''} />{/if}
   </section>
 {/if}
 {#if user.own_domain || user.is_staff}

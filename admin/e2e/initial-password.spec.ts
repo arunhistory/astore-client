@@ -13,6 +13,7 @@ test('アカウントを作ると初回パスワードが1回だけ出て、発�
   await page.getByRole('button', { name: '運営用アカウントを作る' }).click();
   await expect(page.getByText('mock-pass-0001', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'アカウント詳細を開く' }).click();
+  await expect(page.getByText('new.one@store.example')).toBeVisible();
   await expect(page.getByText(/発行済み/)).toBeVisible();
   await expect(page.getByText('mock-pass-0001', { exact: true })).toHaveCount(0);
   page.on('dialog', (d) => d.accept());

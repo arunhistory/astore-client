@@ -56,7 +56,8 @@ class InstallReceiver : BroadcastReceiver() {
                 } ?: return
             confirmation.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             val self = intent.getStringExtra("package") == context.packageName
-            if (StoreApplication.inForeground && !self) {
+            // ストア自身は、本人が「今すぐ更新」を押したとき（と更新が必須のとき）だけ、その場で確認を出す。
+            if (StoreApplication.inForeground && (!self || intent.getBooleanExtra("front", false))) {
                 try {
                     context.startActivity(confirmation)
                     return

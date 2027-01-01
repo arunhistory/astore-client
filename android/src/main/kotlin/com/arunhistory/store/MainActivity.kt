@@ -306,7 +306,7 @@ class MainActivity : ComponentActivity() {
             AccountData(
                 me,
                 library,
-                latest?.takeIf { own != null && StorePolicy.selfUpdate(own, it) },
+                latest?.takeIf { SelfUpdatePolicy.offered(own, it, app.releaseTrust.pending) },
                 app.vault.setting("auto_update", true),
                 app.vault.setting("notifications", true),
             )
@@ -458,7 +458,7 @@ class MainActivity : ComponentActivity() {
 
     fun updateSelf() {
         permissionThen {
-            SelfUpdates.schedule(this)
+            task({ SelfUpdates.start(app) }) { reason -> if (reason != null) state.error = reason }
         }
     }
 

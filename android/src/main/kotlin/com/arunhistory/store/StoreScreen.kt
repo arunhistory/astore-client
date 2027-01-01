@@ -76,7 +76,9 @@ fun StoreScreen(activity: MainActivity) {
             verticalArrangement = Arrangement.Center,
         ) {
             Text(state.text("update.required"))
-            Button(onClick = activity::updateSelf) { Text("更新") }
+            Button(onClick = activity::updateSelf, enabled = !state.busy) { Text("更新") }
+            if (state.error.isNotEmpty()) Text(state.error, color = MaterialTheme.colorScheme.error)
+            SelfUpdateProgress(activity, rememberDownloads(activity))
             if (state.screen == Screen.PERMISSION) {
                 TextButton(onClick = activity::installSettings) { Text("設定を開く") }
             }
@@ -135,12 +137,9 @@ fun StoreScreen(activity: MainActivity) {
                         return@Column
                     }
                 }
-                if (state.screen == Screen.HOME && state.selfUpdate != null) {
-                    Notice(
-                        state.text("update.available"),
-                        if (!activity.packageManager.canRequestPackageInstalls()) "インストールを許可" else null,
-                        activity::updateSelf,
-                    )
+                if (state.screen == Screen.HOME) {
+                    SelfUpdateNotice(activity)
+                    SelfUpdateProgress(activity, rememberDownloads(activity))
                 }
                 when (state.screen) {
                     Screen.HOME -> HomeScreen(activity)

@@ -42,7 +42,7 @@ const subscriptions: AdminSubscription[] = [
     period_end: '2027-02-01',
     grace_until: null,
     stop_reason: null,
-    remote_id: 'ps0123456789abcdef0123456789ab',
+    remote_id: 'ps0123456789abcdef012345',
     remote_pending: false,
     paid_jpy: 500,
     created_at: new Date().toISOString(),

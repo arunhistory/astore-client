@@ -30,6 +30,14 @@ const defaultConfig: Config = {
   announcement: null,
   min_store_version_code: 0,
   texts: {},
+  payments: {
+    enabled: false,
+    consumable_enabled: false,
+    subscription_enabled: false,
+    methods: ['Card'],
+    konbini_term_days: 3,
+    transfer_term_days: 3,
+  },
 };
 const read = <T>(key: string, fallback: T): T => {
   try {
@@ -64,7 +72,8 @@ export const drivenHandlers = [
   }),
   endpoint('get', '/client-config', () => HttpResponse.json(config())),
   endpoint('put', '/client-config', async (_, { request }) => {
-    const body = (await request.json()) as Config;
+    // 本物と同じく、送った項目だけを置き換える。
+    const body = { ...config(), ...((await request.json()) as Partial<Config>) };
     if (Object.keys(body.texts).some((key) => !keys.includes(key))) return invalid();
     sessionStorage.setItem('astore-driven-config', JSON.stringify(body));
     return HttpResponse.json(body);

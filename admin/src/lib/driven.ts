@@ -25,6 +25,7 @@ export interface Config {
   announcement: { text: string; url: string; level: 'info' | 'warn' } | null;
   min_store_version_code: number;
   texts: Record<string, string>;
+  payments?: Record<string, unknown>;
 }
 export interface Preview {
   version: string;

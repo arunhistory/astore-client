@@ -2,6 +2,7 @@ import { HttpResponse } from 'msw';
 import { endpoint, invalid, missing } from './http';
 import { launchItems, canSaveCheck, type LaunchCheck } from '../lib/payment-launch';
 import type { AdminOrder, Wallet } from '../lib/payments-admin';
+import type { AdminSubscription } from '../lib/subscriptions-admin';
 
 const orders: AdminOrder[] = [
   {
@@ -25,6 +26,27 @@ const orders: AdminOrder[] = [
     manual_refund_jpy: null,
     manual_refunded_on: null,
     pay_due_at: null,
+  },
+];
+const subscriptions: AdminSubscription[] = [
+  {
+    id: '22222222-2222-4222-8222-222222222222',
+    user_id: 'u-demo',
+    product_name: 'プロ（月額）',
+    app_name: '30日王国',
+    period: 'month',
+    amount_jpy: 500,
+    status: 'active',
+    in_trial: false,
+    renew: true,
+    period_end: '2027-02-01',
+    grace_until: null,
+    stop_reason: null,
+    remote_id: 'ps0123456789abcdef0123456789ab',
+    remote_pending: false,
+    paid_jpy: 500,
+    created_at: new Date().toISOString(),
+    ended_at: null,
   },
 ];
 const wallets: Wallet[] = [
@@ -80,6 +102,26 @@ export const paymentHandlers = [
     'post',
     '/payments/orders/:id/chargeback',
     () => new HttpResponse(null, { status: 204 }),
+    { dangerous: true },
+  ),
+  endpoint('get', '/products/paid', () => HttpResponse.json({ items: [] })),
+  endpoint('get', '/payments/subscriptions', (_s, { request }) => {
+    const status = new URL(request.url).searchParams.get('status');
+    return HttpResponse.json({
+      items: subscriptions.filter((s) => !status || s.status === status),
+    });
+  }),
+  endpoint(
+    'post',
+    '/payments/subscriptions/:id/cancel',
+    async (_s, { params, request }) => {
+      const found = subscriptions.find((s) => s.id === params.id);
+      if (!found) return missing();
+      const b = (await request.json()) as { reason: string };
+      if (!b.reason) return invalid();
+      Object.assign(found, { renew: false, stop_reason: 'admin' });
+      return new HttpResponse(null, { status: 204 });
+    },
     { dangerous: true },
   ),
   endpoint('get', '/payments/sales', () =>

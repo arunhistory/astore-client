@@ -459,6 +459,10 @@
     <string name="ui_dl_failed">ダウンロードに失敗しました</string>
     <string name="ui_dl_done">完了</string>
     <string name="ui_dl_self">%1$s の更新</string>
+    <string name="ui_self_available">新しい版（%1$s）があります。更新が終わるとアプリは閉じるので、もう一度開いてください</string>
+    <string name="ui_self_now">今すぐ更新</string>
+    <string name="ui_self_unsigned">新しい版は、運営者の署名を待っています。しばらくしてからもう一度お試しください</string>
+    <string name="ui_self_signer">新しい版の作り手の署名が合わないため、更新できません</string>
     <string name="ui_install_failed">インストールに失敗しました。もう一度お試しください</string>
     <string name="ui_install_aborted">インストールを取り消しました</string>
     <string name="ui_install_invalid">ファイルが壊れていたため、インストールに失敗しました</string>

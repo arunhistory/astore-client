@@ -118,14 +118,8 @@ fun LibraryScreen(activity: MainActivity) {
         }
     }
     // ストア自身の更新は一覧に無いので、動いているか手当てが要るときだけ上に出す。
-    downloads.filter { it.target.self }.forEach { job ->
-        GroupCard {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Text(stringResource(R.string.ui_dl_self, stringResource(R.string.app_name)), style = MaterialTheme.typography.titleSmall)
-                DownloadLine(activity, job)
-            }
-        }
-    }
+    SelfUpdateNotice(activity)
+    SelfUpdateProgress(activity, downloads)
     var filter by remember { mutableStateOf(LibraryFilter.ALL) }
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         LibraryFilter.entries.forEach { option ->

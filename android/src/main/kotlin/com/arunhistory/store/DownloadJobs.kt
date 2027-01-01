@@ -35,6 +35,7 @@ object DownloadJobs {
     const val CONFIRM_CHANNEL = "install-confirm"
     private const val OWNER = "install-owner:"
     private const val STARTED = "install-started:"
+    private const val SELF_ASKED = "self-asked"
     private val lock = Any()
 
     internal fun prefs(context: Context) = context.getSharedPreferences("download_controls", Context.MODE_PRIVATE)
@@ -196,6 +197,34 @@ object DownloadJobs {
         if (release(context, id)) discardPaused(context, id)
     }
 
+    /** 「今すぐ更新」を押した版。このときだけ、開いている間でも Android の確認画面を出して入れる。 */
+    fun selfAsked(
+        context: Context,
+        release: String,
+    ): Boolean = prefs(context).getString(SELF_ASKED, null) == release
+
+    fun forgetSelfAsked(context: Context) {
+        prefs(context).edit().remove(SELF_ASKED).commit()
+    }
+
+    /** 画面の「今すぐ更新」（ストア自身）。確認を見逃して止まっていたものは手放し、出し直す。 */
+    fun updateSelf(
+        context: Context,
+        latest: StoreBuild,
+    ): UUID {
+        val waiting = prefs(context).getString(OWNER + latest.release_file_id, null)
+        if (waiting != null) runCatching { release(context, UUID.fromString(waiting)) }
+        check(prefs(context).edit().putString(SELF_ASKED, latest.release_file_id).commit())
+        return enqueue(
+            context,
+            latest.file(),
+            context.packageName,
+            true,
+            context.getString(R.string.app_name),
+            confirm = true,
+        )
+    }
+
     fun command(
         context: Context,
         id: UUID,
@@ -274,7 +303,12 @@ object DownloadJobs {
     ): UUID? {
         val data = prefs(context).getString("job:$id", null) ?: return null
         val job = Json.decodeFromString<JobSpec>(data)
-        if (!job.self && job.session != sessionFingerprint(context)) return null
+        if (job.self) {
+            // 前に読んだ版と署名は使い回さず、今の配信版で始め直す。
+            val app = context.applicationContext as StoreApplication
+            return updateSelf(context, SelfUpdates.latest(app))
+        }
+        if (job.session != sessionFingerprint(context)) return null
         // 黙って進めて止められたものは、もう一度同じやり方にせず Android の確認画面を出す。
         val confirm = installCode(context, id) == InstallCode.STOPPED
         return enqueue(context, freshFile(context, id, job), job.packageName, job.self, job.name, false, confirm)
@@ -288,7 +322,7 @@ object DownloadJobs {
     ): BuildFile {
         val slug = job.file.app_slug
         val outcome = WorkManager.getInstance(context).getWorkInfoById(id).get()?.outputData?.getString("message")
-        if (job.self || slug == null || outcome != SIGNOFF_MESSAGE) return job.file
+        if (slug == null || outcome != SIGNOFF_MESSAGE) return job.file
         val build = (context.applicationContext as StoreApplication).api.detail(slug).builds.firstOrNull { it.platform == "android" }
         return build?.files?.singleOrNull { it.arch == "universal" }?.copy(signoff = build.signoff, app_slug = slug) ?: job.file
     }
@@ -430,7 +464,10 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     fingerprint == DownloadJobs.sessionFingerprint(context)
             val part = DownloadJobs.file(context, file.release_file_id)
 
-            fun outcome(message: String) = Result.success(workDataOf("message" to message))
+            fun outcome(message: String): Result {
+                if (self) DownloadJobs.forgetSelfAsked(context)
+                return Result.success(workDataOf("message" to message))
+            }
             var lastCheck = 0L
             var validSession = sameSession()
 
@@ -455,6 +492,10 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
             if (stopped()) return@withContext stopOutcome()
             if (!context.packageManager.canRequestPackageInstalls()) {
                 return@withContext outcome("インストールの許可が必要です")
+            }
+            // 署名がまだの版は、落としても入れられない。通信を使う前に止める。
+            if (SelfUpdatePolicy.unsigned(file.signoff, app.releaseTrust.pending)) {
+                return@withContext outcome(DownloadJobs.SIGNOFF_MESSAGE)
             }
             val notification = DownloadJobs.notification(context, "ダウンロード中", pkg)
             val info =
@@ -510,20 +551,18 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 }
                 if (stopped() || !sameSession()) return@withContext stopOutcome()
                 DownloadJobs.heal(context)
+                var front = false
                 if (self) {
                     val required = app.driven.config().min_store_version_code > BuildConfig.VERSION_CODE
-                    if (!DrivenPolicy.installAllowed(
-                            required,
-                            StoreApplication.inForeground,
-                            DownloadJobs.installBusy(context) || DownloadJobs.otherDownloads(context, id),
-                        )
-                    ) {
+                    val asked = DownloadJobs.selfAsked(context, file.release_file_id)
+                    front = required || asked
+                    val busy = DownloadJobs.installBusy(context) || DownloadJobs.otherDownloads(context, id)
+                    when (SelfUpdatePolicy.step(required, asked, StoreApplication.inForeground, busy)) {
+                        SelfStep.INSTALL -> Unit
                         // 前面中は完了ファイルを残し、通常のダウンロード列を塞がない。
-                        // ON_STOP・起動時・定期確認で同じ版を再検証して入れる。
-                        if (!required && StoreApplication.inForeground) {
-                            return@withContext outcome("更新を準備しました")
-                        }
-                        return@withContext Result.retry()
+                        // ON_STOP・起動時・定期確認・「今すぐ更新」で同じ版を再検証して入れる。
+                        SelfStep.PREPARED -> return@withContext outcome("更新を準備しました")
+                        SelfStep.WAIT -> return@withContext Result.retry()
                     }
                 } else if (DownloadJobs.installBusy(context)) {
                     return@withContext Result.retry()
@@ -563,7 +602,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     return@withContext stopOutcome()
                 }
                 try {
-                    install(context, part, pkg, file.release_file_id, inputData.getBoolean("confirm", false))
+                    install(context, part, pkg, file.release_file_id, inputData.getBoolean("confirm", false) || front, front)
                 } catch (e: Exception) {
                     DownloadJobs.finishInstall(context, id, file.release_file_id, "インストール失敗", InstallCode.FAILED)
                     throw e
@@ -613,6 +652,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         pkg: String,
         release: String,
         confirm: Boolean,
+        front: Boolean,
     ) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
@@ -642,6 +682,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                         .putExtra("release", release)
                         .putExtra("package", pkg)
                         .putExtra("job", id.toString())
+                        .putExtra("front", front)
                 val flags =
                     PendingIntent.FLAG_UPDATE_CURRENT or
                         if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0

@@ -5,7 +5,8 @@
   import { request, errorMessage } from '$lib/session';
   import { validReason } from '$lib/model';
   import WalletPanel from '$lib/WalletPanel.svelte';
-  import type { AdminUser } from '$lib/types';
+  import InitialPassword from '$lib/InitialPassword.svelte';
+  import type { AdminUser, InitialIssued, InitialState } from '$lib/types';
   import type { PageData } from './$types';
   export let data: PageData;
   let user = data.user;
@@ -22,6 +23,40 @@
   let message = '';
   let busy = false;
   const root = '/admin/v1/users/' + user.id;
+  let issued: InitialIssued | null = null;
+  const initialLabels: Record<InitialState, string> = {
+    not_issued: 'まだ発行していません',
+    issued: '発行済み（本人の変更待ち）',
+    expired: '期限切れ',
+    locked: 'まちがえすぎて使えません',
+    done: '本人がパスワードを決めました',
+  };
+  async function toggleStaff() {
+    const next = !user.is_staff;
+    if (!confirm(next ? '自社アプリの全機能を使えるようにしますか？' : '運営用を外しますか？'))
+      return;
+    await run(root + '/staff', { is_staff: next });
+  }
+  async function issueInitial() {
+    if (busy) return;
+    if (
+      user.initial_password?.state === 'issued' &&
+      !confirm('発行し直しますか？ 前の初回パスワードは使えなくなります。')
+    )
+      return;
+    busy = true;
+    error = '';
+    message = '';
+    issued = null;
+    try {
+      issued = await request<InitialIssued>(root + '/initial-password', 'POST', {});
+      user = issued.user;
+    } catch (e) {
+      error = errorMessage(e);
+    } finally {
+      busy = false;
+    }
+  }
   const causes: Record<string, string> = {
     admin: '運営が止めた',
     review: 'レビューの違反が続いた',
@@ -50,6 +85,38 @@
 <p>確認：{user.email_verified ? '済' : '未'} / 連携：{user.identities.join(', ')}</p>
 {#if error}<p role="alert">{error}</p>{/if}
 {#if message}<p role="status">{message}</p>{/if}
+{#if user.initial_password}
+  <section>
+    <h2>初回パスワード</h2>
+    <p>
+      {initialLabels[user.initial_password.state]}{user.initial_password.expires_at
+        ? '・期限 ' + timeLabel(user.initial_password.expires_at)
+        : ''}
+    </p>
+    {#if user.initial_password.state !== 'done'}
+      <button disabled={busy || user.status !== 'active'} on:click={issueInitial}
+        >{user.initial_password.state === 'not_issued'
+          ? '初回パスワードを発行'
+          : '初回パスワードを発行し直す'}</button
+      >
+    {/if}
+    {#if issued}<InitialPassword {issued} />{/if}
+  </section>
+{/if}
+{#if user.own_domain || user.is_staff}
+  <section>
+    <h2>運営用アカウント</h2>
+    <p>
+      {user.is_staff
+        ? 'オン：自社アプリの有料機能・広告の制限が外れます。'
+        : 'オフ：ふつうのアカウントです。'}
+    </p>
+    <p>切り替えは、遅くとも7日（外すときは3日）でアプリに届きます。</p>
+    <button disabled={busy} on:click={toggleStaff}
+      >{user.is_staff ? '運営用を外す' : '運営用にする'}</button
+    >
+  </section>
+{/if}
 <section>
   <h2>登録の状況</h2>
   <p>

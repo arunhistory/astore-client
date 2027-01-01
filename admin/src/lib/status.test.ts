@@ -14,3 +14,8 @@ it('WP5D-U05 halted・rejected', () => {
 });
 it('WP5D-U06 superseded', () =>
   expect(statusColors('superseded')).toEqual(['--c-field', '--c-muted']));
+it('0時台も時を省かない', async () => {
+  const { timeLabel } = await import('./format');
+  expect(timeLabel('2026-12-31T15:21:00Z')).toBe('1月1日 0:21');
+  expect(timeLabel('2026-12-31T00:05:00Z')).toBe('12月31日 9:05');
+});

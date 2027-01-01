@@ -126,6 +126,13 @@ export const authHandlers = [
         state.busyOnce = true;
         return error(503, 'busy', '混雑しています', 1);
       }
+      // 初回パスワードの確認用（模擬）
+      if (b.email === 'initial@example.test' && b.password === 'mock-pass-0001') {
+        return HttpResponse.json({
+          challenge_id: '00000000-0000-4000-8000-0000000000aa',
+          purpose: 'initial_password',
+        });
+      }
       if (b.email !== state.user.email || (await sha256(b.password)) !== state.passwordHash) {
         return error(401, 'invalid_credentials', 'メールアドレスまたはパスワードが違います');
       }
@@ -137,6 +144,17 @@ export const authHandlers = [
       state.user.status = 'active';
       state.user.purge_at = null;
       state.user.reauth_valid_until = null;
+      return userJson(state);
+    }),
+  ),
+  http.post(
+    '/v1/auth/login/initial-password',
+    wrap(async (state, { request }) => {
+      const b = (await request.json()) as { new_password: string };
+      if (b.new_password === 'mock-pass-0001') {
+        return error(400, 'same_password', '初回パスワードとは別のパスワードにしてください');
+      }
+      state.logged = true;
       return userJson(state);
     }),
   ),

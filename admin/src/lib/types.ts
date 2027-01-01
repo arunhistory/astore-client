@@ -370,6 +370,19 @@ export interface AdminUser extends AdminUserSummary {
   last_used_at?: Time | null;
   dormant_delete_on?: string | null;
   dormant_notices_sent?: number;
+  // 運営が作ったアカウントだけ（本人が登録したものは null）
+  // 運営用アカウント（自社アプリの制限と広告を外す）
+  is_staff?: boolean;
+  // 運営のドメインのメールか（運営用にできるのはこれだけ）
+  own_domain?: boolean;
+  initial_password?: { state: InitialState; expires_at: Time | null } | null;
+}
+export type InitialState = 'not_issued' | 'issued' | 'expired' | 'locked' | 'done';
+// 初回パスワードの原文は、この応答にしか入らない。
+export interface InitialIssued {
+  user: AdminUser;
+  initial_password: string;
+  expires_at: Time;
 }
 export interface FamilyMember {
   id: UUID;

@@ -25,7 +25,7 @@ export function timeLabel(value: string | null | undefined) {
     minute: '2-digit',
     hourCycle: 'h23',
   }).format(date);
-  return day + ' ' + time.replace(/^0/, '');
+  return day + ' ' + time.replace(/^0(?=\d)/, '');
 }
 export function sizeLabel(bytes: number | null | undefined) {
   if (bytes == null) return '—';

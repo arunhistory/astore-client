@@ -50,6 +50,7 @@ object ReviewPolicy {
             code == "review_blocked" -> "launcher.review.blocked"
             code == "account_suspended" -> "launcher.review.suspended"
             code == "blocked_by_parent" -> "launcher.review.parent"
+            code == "staff_review" -> "launcher.review.staff"
             else -> null
         }
 

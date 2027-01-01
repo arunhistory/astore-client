@@ -75,6 +75,7 @@ export async function api<T>(path: string, init: RequestInit = {}, opts: Options
     const verification = [
       '/v1/me/reauth/verify',
       '/v1/auth/login/verify',
+      '/v1/auth/login/initial-password',
       '/v1/auth/password-reset/confirm',
       '/v1/me/email/confirm',
     ].includes(path);

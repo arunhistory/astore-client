@@ -31,7 +31,7 @@ test('WP13C-E02 公開状態の選択肢を日本語で表示', async ({ page })
   await apps(page);
   await page.locator('article h2 a').first().click();
   const state = page.getByLabel('公開状態');
-  await expect(state.locator('option')).toHaveText(['下書き', '公開', '非公開']);
+  await expect(state.locator('option')).toHaveText(['下書き', '予告中', '公開', '非公開']);
   await state.selectOption({ label: '非公開' });
   await expect(state).toHaveValue('hidden');
 });

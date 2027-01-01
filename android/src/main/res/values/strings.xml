@@ -91,6 +91,7 @@
     <string name="review_inactive">今のアカウントの状態ではレビューを書けません</string>
     <string name="review_blocked">このアカウントは今レビューを書けません</string>
     <string name="review_suspended">アカウントが停止中のためレビューを書けません</string>
+    <string name="review_staff">運営用アカウントではレビューを書けません</string>
     <string name="review_parent">保護者の設定によりレビューを書けません</string>
     <string name="report_offensive">不快な内容</string>
     <string name="report_personal">個人情報</string>
@@ -473,4 +474,9 @@
     <string name="ui_dl_word_failed">失敗</string>
     <string name="ui_dl_word_permission">許可</string>
     <string name="ui_dl_word_storage">容量</string>
+    <string name="initial_title">自分のパスワードを決める</string>
+    <string name="initial_lead">初回パスワードで入りました。自分だけのパスワードに変えると、ログインできます。</string>
+    <string name="initial_new">新しいパスワード</string>
+    <string name="initial_confirm">新しいパスワード（確認）</string>
+    <string name="initial_submit">決めてログイン</string>
 </resources>

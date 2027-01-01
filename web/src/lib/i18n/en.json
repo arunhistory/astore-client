@@ -67,5 +67,14 @@
   "store_app.download": "Download the {name} app",
   "store_app.version": "Version {version} / {size}",
   "store_app.none": "No version is available right now.",
-  "store_app.loading": "Checking the latest version"
+  "store_app.loading": "Checking the latest version",
+  "initial.title": "Choose your own password",
+  "initial.lead": "You signed in with a first-time password. Choose your own password to finish logging in.",
+  "initial.new": "New password",
+  "initial.confirm": "New password (again)",
+  "initial.submit": "Set password and log in",
+  "initial.restart": "Start over",
+  "initial.length": "Use 10 to 128 characters",
+  "initial.again": "Enter it once more to confirm",
+  "initial.differs": "The two passwords do not match"
 }

@@ -33,6 +33,13 @@ function update(
     options,
   );
 }
+const staffDomain = 'store.example';
+let issues = 0;
+function issue(u: AdminUser) {
+  const expires_at = future(7 * 86400000);
+  u.initial_password = { state: 'issued', expires_at };
+  return { user: u, initial_password: 'mock-pass-000' + ++issues, expires_at };
+}
 export const userHandlers = [
   endpoint('get', '/users', (state, { request }) => {
     const q = new URL(request.url).searchParams.get('q');
@@ -47,6 +54,47 @@ export const userHandlers = [
       }));
     return HttpResponse.json(paged(rows, request));
   }),
+  endpoint(
+    'post',
+    '/users',
+    async (state, { request }) => {
+      const b = (await request.json()) as {
+        mailbox: string;
+        display_name: string;
+      };
+      if (!/^[a-z0-9._-]+$/.test(b.mailbox ?? '') || !b.display_name?.trim()) return invalid();
+      const email = b.mailbox + '@' + staffDomain;
+      if (state.users.some((u) => u.email === email))
+        return error(409, 'email_taken', 'このアドレスは使われています');
+      const row: AdminUser = {
+        ...structuredClone(state.users[0]),
+        id: crypto.randomUUID(),
+        email,
+        display_name: b.display_name,
+        is_staff: true,
+        own_domain: true,
+        created_at: now(),
+      };
+      state.users.push(row);
+      audit(state, 'user.staff_created', row.id);
+      return HttpResponse.json(issue(row), { status: 201 });
+    },
+    dangerous,
+  ),
+  endpoint(
+    'post',
+    '/users/:id/initial-password',
+    (state, { params }) => {
+      const row = userFor(state, params.id);
+      if (!row) return missing();
+      if (!row.initial_password || row.initial_password.state === 'done')
+        return error(409, 'invalid_state', 'この状態では実行できません');
+      audit(state, 'user.initial_password_issued', row.id);
+      return HttpResponse.json(issue(row));
+    },
+    dangerous,
+  ),
+  endpoint('get', '/users/staff-domain', () => HttpResponse.json({ domain: staffDomain })),
   endpoint('get', '/users/:id', (state, { params }) => {
     const row = userFor(state, params.id);
     if (row) audit(state, 'user.viewed', row.id);
@@ -108,6 +156,14 @@ export const userHandlers = [
     if (typeof b.is_tester !== 'boolean') return invalid();
     u.is_tester = b.is_tester;
   }),
+  update(
+    'staff',
+    (u, b) => {
+      if (typeof b.is_staff !== 'boolean') return invalid();
+      u.is_staff = b.is_staff;
+    },
+    dangerous,
+  ),
   update('sessions/revoke-all', (u) => {
     u.sessions = [];
   }),

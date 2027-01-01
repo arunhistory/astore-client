@@ -18,7 +18,16 @@ class NativeAuthFlow(
     private val legal: LegalStore,
 ) {
     companion object {
-        val screens = setOf(Screen.LOGIN, Screen.CODE, Screen.SIGNUP, Screen.RESET, Screen.NEW_PASSWORD, Screen.PROFILE)
+        val screens =
+            setOf(
+                Screen.LOGIN,
+                Screen.CODE,
+                Screen.SIGNUP,
+                Screen.RESET,
+                Screen.NEW_PASSWORD,
+                Screen.INITIAL_PASSWORD,
+                Screen.PROFILE,
+            )
 
         /** 戻る先。ログインしたまま設定から「パスワードを忘れた」に来たときは、設定に戻す。 */
         fun backTarget(
@@ -94,6 +103,10 @@ class NativeAuthFlow(
                         state.screen = Screen.CODE
                         code = ""
                     }
+                    if (state.screen == Screen.INITIAL_PASSWORD && InitialPassword.restart(error.code)) {
+                        challenge = ""
+                        state.screen = Screen.LOGIN
+                    }
                     state.error = error.message ?: "通信に失敗しました"
                 }
             } catch (_: Exception) {
@@ -159,8 +172,11 @@ class NativeAuthFlow(
                     activity.signedIn(it.me)
                 }
                 is LoginOutcome.Challenge -> {
-                    check(AuthPolicy.loginScreen(it) == Screen.CODE)
-                    if (it.value.purpose == "totp" || it.value.method == "totp") {
+                    if (AuthPolicy.loginScreen(it) == Screen.INITIAL_PASSWORD) {
+                        password = ""
+                        challenge = it.value.challenge_id
+                        state.screen = Screen.INITIAL_PASSWORD
+                    } else if (it.value.purpose == "totp" || it.value.method == "totp") {
                         password = ""
                         showCode(CodePurpose.TOTP, it.value, sent = false)
                     } else {
@@ -168,6 +184,19 @@ class NativeAuthFlow(
                     }
                 }
             }
+        }
+    }
+
+    /** 初回パスワードのあと、自分のパスワードを決める。ここで初めてログインになる。 */
+    fun setInitialPassword(
+        value: String,
+        confirmation: String,
+    ) {
+        if (!AuthPolicy.password(value) || value != confirmation || challenge.isEmpty()) return
+        val id = challenge
+        run({ api.initialPassword(id, value) }) {
+            clear()
+            activity.signedIn(it)
         }
     }
 

@@ -63,6 +63,7 @@ object PenaceTokens {
         audience: String,
         nowSec: Long,
         checkSignature: Boolean = true,
+        audienceClaim: String = "aud",
     ): Checked {
         val parts = jws.split('.')
         if (parts.size != 3) throw Rejected("bad_token")
@@ -77,7 +78,7 @@ object PenaceTokens {
             runCatching { Json.decodeFromString<JsonObject>(String(bytes(parts[1]), Charsets.UTF_8)) }.getOrNull()
                 ?.let(::Checked) ?: throw Rejected("bad_token")
         if (claims.text("typ") != typ) throw Rejected("bad_token")
-        if (claims.text("aud") != audience) throw Rejected("wrong_audience")
+        if (claims.text(audienceClaim) != audience) throw Rejected("wrong_audience")
         if (claims.number("exp") <= nowSec) throw Rejected("expired")
         return claims
     }

@@ -264,6 +264,11 @@ class Connection internal constructor(
             fetchLicense = { call { service.getLicense(it) } },
         )
 
+    private val subscribed =
+        SubscriptionKeeper(PrefsStorage(context), context.packageName, keys = { keeper.keys() }) {
+            call { service.getSubscriptions(it) }
+        }
+
     suspend fun accountToken(scope: Scope = Scope.ID): PenaceResult<AccountToken> {
         val a = call { service.getAccountToken(scope.wire, it) }
         return Codes.map(a.code, a.json, a.resolution) { it }.let { r ->
@@ -357,6 +362,35 @@ class Connection internal constructor(
                 IapParse.purchaseFound(owned, sku)?.let { return@need PenaceResult.Ok(PurchaseResult(PurchaseStatus.PAID, it)) }
             }
             PenaceResult.Ok(PurchaseResult(PurchaseStatus.PENDING))
+        }()
+
+    /** このアプリで使えるプラン（29 §6）。申し込みの前に、値段と期間を見せるときに使う。 */
+    suspend fun plans(): PenaceResult<List<Plan>> =
+        need(4) { call { service.getPlans(it) }.let { a -> Codes.map(a.code, a.json, a.resolution, SubscriptionParse::plans) } }()
+
+    /**
+     * 今使える機能。署名と期限を確かめたものだけを返す。通信できないときは、前に確かめた分を期限まで返す（fromCache）。
+     * 起動のたびと、画面に戻ったときに呼ぶこと（最長 7 日で確かめ直しが要る）。
+     */
+    suspend fun subscriptions(): PenaceResult<List<Subscribed>> = need(4) { subscribed.current() }()
+
+    /** ストアアプリの申し込みの画面を出し、終わったら結果（2 秒ごとに見て、2 分で PENDING）。 */
+    suspend fun subscribe(
+        activity: Activity,
+        sku: String,
+    ): PenaceResult<PurchaseStatus> =
+        need(4) {
+            val a = call { service.subscribe(sku, it) }
+            if (a.code != 0) return@need Codes.map(a.code, a.json, a.resolution) { PurchaseStatus.FAILED }
+            val screen = a.resolution ?: return@need PenaceResult.Failed("no_screen")
+            runCatching { activity.startIntentSender(screen.intentSender, null, 0, 0, 0) }
+                .onFailure { return@need PenaceResult.Ok(PurchaseStatus.CANCELED) }
+            repeat(60) {
+                delay(2_000)
+                val now = subscriptions()
+                if (now is PenaceResult.Ok && now.value.any { it.sku == sku && !it.fromCache }) return@need PenaceResult.Ok(PurchaseStatus.PAID)
+            }
+            PenaceResult.Ok(PurchaseStatus.PENDING)
         }()
 
     override fun close() = unbind()

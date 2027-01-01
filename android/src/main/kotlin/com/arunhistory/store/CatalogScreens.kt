@@ -387,6 +387,7 @@ fun DetailScreen(
             WishlistButton(activity, app)
         }
     }
+    if (app.status != "coming_soon") PlanSection(activity, entry)
     val shots = app.media.filter { it.kind == "screenshot" && it.platform != "windows" }
     if (shots.isNotEmpty()) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

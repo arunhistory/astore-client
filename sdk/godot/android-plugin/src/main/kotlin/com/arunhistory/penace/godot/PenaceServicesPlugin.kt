@@ -67,6 +67,11 @@ class PenaceServicesPlugin(godot: Godot) : GodotPlugin(godot) {
         emitSignal("penace_result", id, code, json, resolution != null)
     }
 
+    private fun items(
+        list: Any?,
+        one: (Any?) -> JsonObject,
+    ) = buildJsonObject { put("items", kotlinx.serialization.json.JsonArray((list as List<*>).map(one))) }.toString()
+
     private fun raw(value: Any?) = (value as? JsonObject)?.toString() ?: "{}"
 
     @UsedByGodot
@@ -184,6 +189,40 @@ class PenaceServicesPlugin(godot: Godot) : GodotPlugin(godot) {
                             put("status", p.status.name.lowercase())
                             p.receipt?.let { r -> put("receipt", r.jws) }
                         }.toString()
+                    }
+                }
+                bare == "/services/v1/subscriptions/plans" ->
+                    emit(id, conn.plans()) { list ->
+                        items(list) { p ->
+                            val x = p as com.arunhistory.penace.sdk.Plan
+                            buildJsonObject {
+                                put("sku", x.sku)
+                                put("name", x.name)
+                                put("description", x.description)
+                                put("price_jpy", x.priceJpy)
+                                put("period", x.period)
+                                put("trial_days", x.trialDays)
+                                put("features", kotlinx.serialization.json.JsonArray(x.features.map { f -> kotlinx.serialization.json.JsonPrimitive(f) }))
+                                put("owned", x.owned)
+                            }
+                        }
+                    }
+                bare == "/services/v1/subscriptions" ->
+                    emit(id, conn.subscriptions()) { list ->
+                        items(list) { s ->
+                            val x = s as com.arunhistory.penace.sdk.Subscribed
+                            buildJsonObject {
+                                put("feature", x.feature)
+                                put("sku", x.sku)
+                                put("expires_at", x.expiresAt.epochSecond)
+                                put("from_cache", x.fromCache)
+                            }
+                        }
+                    }
+                bare == "/services/v1/subscriptions/subscribe" -> {
+                    val activity = activity ?: return@launch emit(id, PenaceResult.StoreMissing) { "{}" }
+                    emit(id, conn.subscribe(activity, text("sku"))) {
+                        buildJsonObject { put("status", (it as com.arunhistory.penace.sdk.PurchaseStatus).name.lowercase()) }.toString()
                     }
                 }
                 else -> emit(id, PenaceResult.Failed("unknown_call")) { "{}" }

@@ -80,6 +80,10 @@ func _run() -> void:
 	# purchase_result の信号（環境が無ければ unsupported）。
 	client.purchase("gold")
 	verify((await _wait(client, "purchase_result")) == {"code": "unsupported"}, "G04 purchase_result")
+	client.subscribe("utamita.pro")
+	verify((await _wait(client, "subscribe_result")) == {"code": "unsupported"}, "G05 subscribe_result")
+	client.get_subscriptions()
+	verify((await _wait(client, "subscriptions_result")) == {"code": "unsupported"}, "G06 subscriptions_result")
 	# 環境変数が無ければ unsupported（Windows の形）。
 	client.use_launcher("", "")
 	client.get_license()

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Face
@@ -183,6 +184,13 @@ private fun AccountHome(
         NavRow(Icons.Default.ShoppingCart, stringResource(R.string.ui_acc_cards), enabled = enabled) {
             form.go(AccountPage.CARDS)
         }
+        GroupDivider()
+        NavRow(
+            Icons.Default.DateRange,
+            stringResource(R.string.sub_title),
+            stringResource(R.string.sub_desc),
+            enabled = enabled,
+        ) { form.go(AccountPage.SUBSCRIPTIONS) }
     }
     GroupCard(stringResource(R.string.ui_acc_section_family)) {
         NavRow(

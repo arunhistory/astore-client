@@ -22,7 +22,7 @@ object ServiceCodes {
     const val OTHER = 7
     const val NOT_FOUND = 10
     const val OUT_OF_RANGE = 11
-    const val API_VERSION = 3
+    const val API_VERSION = 4
 }
 
 @Serializable
@@ -156,7 +156,7 @@ object ServiceInput {
     fun skus(value: String?): List<String>? =
         value?.split(',')?.filter { it.isNotEmpty() }?.takeIf {
                 list ->
-            list.size <= 50 && list.all { it.matches(Regex("[a-z0-9_.]{1,64}")) }
+            list.size <= 50 && list.all { it.matches(Regex("[a-z0-9_.-]{1,64}")) }
         }
 
     fun currency(value: String?) = value?.takeIf { it.matches(Regex("[a-z0-9_]{1,32}")) }

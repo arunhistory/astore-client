@@ -48,6 +48,7 @@ internal enum class AccountPage(val title: Int) {
     FAMILY(R.string.family_title),
     PASSKEYS(R.string.passkey_title),
     CARDS(R.string.card_title),
+    SUBSCRIPTIONS(R.string.sub_title),
     EMAIL(R.string.ui_acc_email_change),
 }
 
@@ -128,7 +129,7 @@ internal class AccountEditor(
                         }
                         "secret_question_required" -> R.string.account_setup_first
                         "totp_locked" -> R.string.account_locked
-                        else -> null
+                        else -> SubscriptionRules.error(failure.code)
                     }
                 message =
                     fallback?.let { activity.getString(it) }
@@ -255,6 +256,7 @@ internal fun AccountContent(
         AccountPage.FAMILY -> FamilyForm(form, me)
         AccountPage.PASSKEYS -> PasskeyForm(form, me)
         AccountPage.CARDS -> CardsForm(form)
+        AccountPage.SUBSCRIPTIONS -> SubscriptionsForm(form)
         AccountPage.EMAIL -> EmailForm(form, me)
         else -> FactorForm(form, me)
     }

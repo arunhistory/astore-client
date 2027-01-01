@@ -11,13 +11,21 @@ import kotlinx.serialization.json.JsonObject
 data class PurchaseSettings(
     val enabled: Boolean = false,
     val consumable_enabled: Boolean = false,
+    val subscription_enabled: Boolean = false,
     val methods: List<String> = emptyList(),
     val konbini_term_days: Int = 3,
     val transfer_term_days: Int = 3,
 )
 
 @Serializable
-data class PurchasePrecheck(val price_jpy: Long)
+data class PurchasePrecheck(
+    val price_jpy: Long,
+    // サブスクだけ（29 §3.1）
+    val period: String? = null,
+    val trial_days: Int = 0,
+    val first_charge_on: String? = null,
+    val next_charge_on: String? = null,
+)
 
 @Serializable
 data class PurchaseEmailRequest(val product_id: String, val expected_price_jpy: Long)
@@ -131,7 +139,10 @@ class PurchaseApi(internal val api: StoreApi) {
 
     fun history(): Page<PurchaseOrder> = api.json.decodeFromString(call("/v1/me/orders"))
 
-    internal fun get(path: String) = call(path)
+    internal fun get(
+        path: String,
+        query: Map<String, String> = emptyMap(),
+    ) = call(path, query)
 
     internal fun post(
         path: String,

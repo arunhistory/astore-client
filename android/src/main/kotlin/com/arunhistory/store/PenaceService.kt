@@ -353,6 +353,21 @@ class PenaceService : Service() {
                 val s = ServiceInput.skus(sku)?.singleOrNull() ?: return@run Reply(ServiceCodes.NOT_FOUND)
                 Reply(ServiceCodes.OK, buildJsonObject { put("sku", s) }.toString(), purchaseIntent(target.slug, s))
             }
+
+            override fun getPlans(cb: IPenaceCallback?) =
+                run(cb) { target -> Reply(ServiceCodes.OK, get("/v1/services/plans", target.slug)) }
+
+            override fun getSubscriptions(cb: IPenaceCallback?) =
+                run(cb) { target -> Reply(ServiceCodes.OK, get("/v1/services/subscriptions", target.slug)) }
+
+            // 申し込みの画面（29 §6）。製品ページを開き、そのプランを開いておく。結果はアプリが getSubscriptions で見る。
+            override fun subscribe(
+                sku: String?,
+                cb: IPenaceCallback?,
+            ) = run(cb) { target ->
+                val s = ServiceInput.skus(sku)?.singleOrNull() ?: return@run Reply(ServiceCodes.NOT_FOUND)
+                Reply(ServiceCodes.OK, buildJsonObject { put("sku", s) }.toString(), purchaseIntent(target.slug, s))
+            }
         }
 }
 

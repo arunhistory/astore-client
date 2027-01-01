@@ -498,7 +498,7 @@ class MainActivity : ComponentActivity() {
         // 24 §6.2：PenACE サービスの purchase からの購入画面（ストアアプリ自身の PendingIntent だけが付ける）。
         val buySlug = intent?.getStringExtra("purchase_slug")
         val buySku = intent?.getStringExtra("purchase_sku")
-        if (buySlug != null && buySku != null && buySlug.matches(Regex("[a-z0-9-]+")) && buySku.matches(Regex("[a-z0-9_.]{1,64}"))) {
+        if (buySlug != null && buySku != null && buySlug.matches(Regex("[a-z0-9-]+")) && buySku.matches(Regex("[a-z0-9_.-]{1,64}"))) {
             intent.removeExtra("purchase_slug")
             intent.removeExtra("purchase_sku")
             state.purchaseSku = buySku

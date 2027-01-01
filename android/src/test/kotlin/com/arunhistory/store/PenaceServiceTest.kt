@@ -45,7 +45,7 @@ class PenaceServiceTest {
     // 20 §15.2・24 §6.2：AIDL の apiVersion（WP30 で 2、WP40 で 3）と、足したメソッドがある。
     @Test
     fun aidlVersion() {
-        assertEquals(3, ServiceCodes.API_VERSION)
+        assertEquals(4, ServiceCodes.API_VERSION)
         val names = IPenaceServices::class.java.methods.map { it.name }.toSet()
         listOf(
             "unlockAchievement",
@@ -110,6 +110,8 @@ class PenaceServiceTest {
     fun inputs() {
         assertNull(ServiceInput.scope("admin"))
         assertEquals(listOf("gold", "gem_10"), ServiceInput.skus("gold,gem_10"))
+        // サーバーの SKU は「-」も使える（24 §2）。
+        assertEquals(listOf("utamita-a.pro"), ServiceInput.skus("utamita-a.pro"))
         assertNull(ServiceInput.skus("../x"))
         assertNull(ServiceInput.requestId("short"))
         assertNull(ServiceInput.amount(0))

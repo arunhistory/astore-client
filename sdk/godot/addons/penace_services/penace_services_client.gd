@@ -15,6 +15,9 @@ signal owned_result(result: Dictionary)
 signal balance_result(result: Dictionary)
 signal spend_result(result: Dictionary)
 signal purchase_result(result: Dictionary)
+signal plans_result(result: Dictionary)
+signal subscriptions_result(result: Dictionary)
+signal subscribe_result(result: Dictionary)
 
 const CODES := {
 	0: "ok", 1: "not_signed_in", 2: "not_penace_app", 3: "offline", 4: "not_entitled",
@@ -154,6 +157,23 @@ func spend(currency: String, amount: int, request_id: String) -> void:
 
 func purchase(sku: String) -> void:
 	_request("purchase_result", HTTPClient.METHOD_POST, "/services/v1/iap/purchase", {"sku": sku})
+
+## サブスク（29 §6）。ランチャー（Windows）からの契約はまだ無いので、Android だけ。
+func get_plans() -> void:
+	_android_only("plans_result", HTTPClient.METHOD_GET, "/services/v1/subscriptions/plans")
+
+## 今使える機能（items の feature）。つながらないときは前の分が期限まで返る（from_cache）。
+func get_subscriptions() -> void:
+	_android_only("subscriptions_result", HTTPClient.METHOD_GET, "/services/v1/subscriptions")
+
+func subscribe(sku: String) -> void:
+	_android_only("subscribe_result", HTTPClient.METHOD_POST, "/services/v1/subscriptions/subscribe", {"sku": sku})
+
+func _android_only(signal_name: String, method: int, path: String, body: Dictionary = {}) -> void:
+	if _plugin == null:
+		_unsupported(signal_name)
+		return
+	_request(signal_name, method, path, body)
 
 ## 直前の結果の resolution（ログイン・詳細・購入の画面）を開く。無ければ何もしない。
 func open_resolution() -> void:

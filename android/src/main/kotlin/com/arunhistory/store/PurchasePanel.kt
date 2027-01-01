@@ -50,13 +50,15 @@ fun PaidAppAction(
     }
 }
 
+/** [plan] があればサブスクの申し込み（29 §3）。条件・本人の確認は買い切りと同じ。 */
 @Composable
-private fun PurchasePanel(
+internal fun PurchasePanel(
     activity: MainActivity,
     entry: LibraryEntry,
     product: Product,
     me: Me,
     settings: PurchaseSettings,
+    plan: Plan? = null,
     close: () -> Unit,
 ) {
     val app = activity.application as StoreApplication
@@ -81,6 +83,10 @@ private fun PurchasePanel(
     var setup by remember { mutableStateOf<AccountPage?>(null) }
     var openSetup by remember { mutableStateOf(false) }
     var attempt by remember { mutableStateOf(UUID.randomUUID().toString()) }
+    var terms by remember { mutableStateOf<PurchasePrecheck?>(null) }
+    var subscribed by remember { mutableStateOf<Subscription?>(null) }
+    var addingCard by remember { mutableStateOf(false) }
+    var reloadCards by remember { mutableStateOf(0) }
     var order by remember { mutableStateOf<PurchaseOrder?>(null) }
     var cards by remember { mutableStateOf<List<SavedCard>>(emptyList()) }
     var payWith by remember { mutableStateOf<PayChoice>(PayChoice.Other) }
@@ -89,11 +95,13 @@ private fun PurchasePanel(
     var keyGuide by remember { mutableStateOf<Int?>(null) }
     var adultAttest by remember { mutableStateOf(false) }
     var adultNeeded by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(me.id) {
+    androidx.compose.runtime.LaunchedEffect(me.id, reloadCards) {
         runCatching { withContext(Dispatchers.IO) { api.cards() } }.onSuccess { list ->
             cards = list
             payWith = CardRules.choices(list).first()
         }
+    }
+    androidx.compose.runtime.LaunchedEffect(me.id) {
         runCatching { withContext(Dispatchers.IO) { api.currentDevice() } }.getOrNull()?.let { device ->
             if (PurchaseKeys.supported() && runCatching { PurchaseKeys.has(device) }.getOrDefault(false)) keyDevice = device
         }
@@ -162,7 +170,12 @@ private fun PurchasePanel(
                         confirmation = null
                         message = Words.get(R.string.w_purchase_panel_5)
                     }
-                    else -> message = e.message ?: Words.get(R.string.w_purchase_panel_6)
+                    else -> {
+                        // 断られた申し込みの番号は使い終わっている。次は新しい番号で送る。
+                        if (e.code == "card_declined") attempt = UUID.randomUUID().toString()
+                        val known = SubscriptionRules.error(e.code)?.let(activity::getString)
+                        message = known ?: e.message ?: Words.get(R.string.w_purchase_panel_6)
+                    }
                 }
             } catch (_: Exception) {
                 message = Words.get(R.string.w_purchase_panel_7)
@@ -177,6 +190,11 @@ private fun PurchasePanel(
             val reply = withContext(Dispatchers.IO) { api.precheck(product.id, ageAck, adultAttest) }
             if (activity.state.me?.id == me.id) {
                 setup = null
+                if (plan != null && !SubscriptionRules.complete(reply)) {
+                    message = Words.get(R.string.w_purchase_panel_6)
+                    return@launch
+                }
+                terms = reply
                 confirmation = PurchaseConfirmationState(reply.price_jpy)
                 needsAttest = false
                 needsApproval = false
@@ -243,7 +261,11 @@ private fun PurchasePanel(
                 // 購入確認券を送らないため、途中で許可されても課金は起きない。
                 try {
                     withContext(Dispatchers.IO) {
-                        api.create(PurchaseOrderRequest(product.id, "", attempt, ageAck))
+                        if (plan != null) {
+                            api.subscribe(SubscribeRequest(product.id, "", attempt, "", ageAck, adultAttest))
+                        } else {
+                            api.create(PurchaseOrderRequest(product.id, "", attempt, ageAck))
+                        }
                     }
                 } catch (e: ApiException) {
                     if (e.status != 202 || e.code != "approval_required") throw e
@@ -253,46 +275,62 @@ private fun PurchasePanel(
             }
         }) { Text(Words.get(R.string.w_purchase_panel_12)) }
     }
-    if (confirmation == null && !needsAttest) {
+    if (confirmation == null && !needsAttest && subscribed == null) {
         Button(
             enabled = !busy && (decision != AgeConfirmation.WARNING || ageAck),
             onClick = { check() },
         ) { Text(Words.get(R.string.w_purchase_panel_13)) }
     }
     val current = confirmation
-    if (current != null && order == null) {
+    if (current != null && order == null && subscribed == null) {
         val price = PaymentFlow.priceLabel(current.price)
         // 24 §3.2A：最後の確認画面。全部この 1 画面に出し、価格はボタンのすぐ上。
-        PaymentRules.finalItems(product.kind).forEach { item ->
-            Text(
-                when (item) {
-                    R.string.final_platforms ->
-                        activity.getString(
-                            item,
-                            product.platforms.joinToString(Words.get(R.string.w_purchase_panel_14)),
-                        )
-                    R.string.final_price -> activity.getString(item, price)
-                    R.string.final_methods ->
-                        activity.getString(
-                            item,
-                            methods.joinToString(Words.get(R.string.w_purchase_panel_14)) { paymentMethodName(it) },
-                        )
-                    R.string.final_kind_app, R.string.final_kind_iap, R.string.final_kind_consumable ->
-                        activity.getString(
-                            item,
-                            product.name,
-                        )
-                    else -> activity.getString(item)
-                },
-            )
+        val asked = terms
+        if (plan != null && asked != null) {
+            SubscriptionRules.finalLines(plan, asked, price).forEach { Text(lineText(it)) }
+        } else {
+            PaymentRules.finalItems(product.kind).forEach { item ->
+                Text(
+                    when (item) {
+                        R.string.final_platforms ->
+                            activity.getString(
+                                item,
+                                product.platforms.joinToString(Words.get(R.string.w_purchase_panel_14)),
+                            )
+                        R.string.final_price -> activity.getString(item, price)
+                        R.string.final_methods ->
+                            activity.getString(
+                                item,
+                                methods.joinToString(Words.get(R.string.w_purchase_panel_14)) { paymentMethodName(it) },
+                            )
+                        R.string.final_kind_app, R.string.final_kind_iap, R.string.final_kind_consumable ->
+                            activity.getString(
+                                item,
+                                product.name,
+                            )
+                        else -> activity.getString(item)
+                    },
+                )
+            }
         }
         TextButton(onClick = { activity.openWeb("/legal/refund") }) { Text(activity.getString(R.string.final_link_refund)) }
         TextButton(onClick = { activity.openLegal("terms") }) { Text(activity.getString(R.string.final_link_terms)) }
         TextButton(onClick = { activity.openLegal("license") }) { Text(activity.getString(R.string.final_link_license)) }
         TextButton(onClick = { activity.openWeb("/legal/tokushoho") }) { Text(activity.getString(R.string.final_link_tokushoho)) }
+        if (plan != null && cards.isEmpty()) {
+            // 契約には保存したカードが要る（29 §3）。登録して戻ったら一覧を取り直す。
+            Text(activity.getString(R.string.sub_need_card))
+            Button(enabled = !busy, onClick = { addingCard = true }) { Text(activity.getString(R.string.card_add)) }
+            if (addingCard) {
+                AccountDialog(activity, me, AccountPage.CARDS) {
+                    addingCard = false
+                    reloadCards++
+                }
+            }
+        }
         if (cards.isNotEmpty()) {
             Text(activity.getString(R.string.card_choose))
-            CardRules.choices(cards).forEach { choice ->
+            CardRules.choices(cards).filter { plan == null || it is PayChoice.Saved }.forEach { choice ->
                 Row {
                     androidx.compose.material3.RadioButton(selected = payWith == choice, onClick = { payWith = choice }, enabled = !busy)
                     Text(
@@ -326,10 +364,10 @@ private fun PurchasePanel(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        Text(price)
+        Text(if (plan != null) activity.getString(SubscriptionRules.every(plan.period), price) else price)
         Button(
             enabled =
-                !busy && methods.isNotEmpty() &&
+                !busy && methods.isNotEmpty() && (plan == null || payWith is PayChoice.Saved) &&
                     (useKey || (credential.isNotEmpty() && (me.has_password || codeSent))),
             onClick = {
                 val typed = credential
@@ -382,6 +420,24 @@ private fun PurchasePanel(
                                 )
                             withContext(Dispatchers.IO) { api.confirm(input) }
                         }
+                    if (plan != null) {
+                        val made =
+                            withContext(Dispatchers.IO) {
+                                kotlin.check(activity.state.me?.id == me.id)
+                                api.subscribe(
+                                    SubscribeRequest(
+                                        product.id,
+                                        token.purchase_token,
+                                        attempt,
+                                        checkNotNull(card),
+                                        ageAck,
+                                        adultAttest,
+                                    ),
+                                )
+                            }
+                        if (activity.state.me?.id == me.id) subscribed = made
+                        return@launch
+                    }
                     val result =
                         withContext(Dispatchers.IO) {
                             kotlin.check(activity.state.me?.id == me.id)
@@ -406,9 +462,10 @@ private fun PurchasePanel(
                     }
                 }
             },
-        ) { Text(activity.getString(PaymentRules.CONFIRM_BUTTON)) }
+        ) { Text(activity.getString(if (plan != null) R.string.sub_confirm else PaymentRules.CONFIRM_BUTTON)) }
     }
     if (message.isNotBlank()) Text(message)
+    subscribed?.let { made -> SubscribedPanel(api, made) { subscribed = it } }
     order?.let { placed ->
         PaymentOrderPanel(activity, api, placed) {
             order = it

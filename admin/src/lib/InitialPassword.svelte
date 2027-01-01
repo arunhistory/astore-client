@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { copyText } from '$lib/copy';
   import { timeLabel } from '$lib/format';
   import type { InitialIssued } from '$lib/types';
   export let issued: InitialIssued;
@@ -12,12 +13,7 @@
     'アプリか ' + location.origin + '/login でログインし、自分のパスワードを決めてください。',
   ].join('\n');
   async function copy(value: string, done: string) {
-    try {
-      await navigator.clipboard.writeText(value);
-      copied = done;
-    } catch {
-      copied = 'コピーできませんでした。長押しで選んでください';
-    }
+    copied = (await copyText(value)) ? done : 'コピーできませんでした。長押しで選んでください';
   }
 </script>
 

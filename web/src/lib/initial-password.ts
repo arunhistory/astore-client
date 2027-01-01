@@ -8,8 +8,3 @@ export function initialProblem(password: string, confirmation: string) {
   if (password !== confirmation) return t['initial.differs'];
   return '';
 }
-/** 今のアドレスのままなら送らない（変更の申し込みにしない）。 */
-export function newEmail(value: string, current: string) {
-  const next = value.trim();
-  return next && next.toLowerCase() !== current.trim().toLowerCase() ? next : undefined;
-}

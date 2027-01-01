@@ -6,9 +6,8 @@
   import { request, errorMessage } from '$lib/session';
   import type { InitialIssued } from '$lib/types';
   export let data: PageData;
-  let email = '';
+  let mailbox = '';
   let name = '';
-  let staff = true;
   let issued: InitialIssued | null = null;
   let issuedEmail = '';
   let error = '';
@@ -18,15 +17,14 @@
     busy = true;
     error = '';
     issued = null;
-    const address = email.trim();
+    const box = mailbox.trim().toLowerCase();
     try {
       issued = await request<InitialIssued>('/admin/v1/users', 'POST', {
-        email: address,
+        mailbox: box,
         display_name: name.trim(),
-        is_staff: staff,
       });
-      issuedEmail = address;
-      email = '';
+      issuedEmail = box + '@' + data.domain;
+      mailbox = '';
       name = '';
     } catch (e) {
       error = errorMessage(e);
@@ -42,22 +40,28 @@
   <button>検索</button>
 </form>
 <section>
-  <h2>アカウントを作る</h2>
+  <h2>運営用アカウントを作る</h2>
   <p>
-    作ると初回パスワードが出ます。相手に渡し、最初のログインで自分のパスワードに変えてもらいます。
-    メールは、相手が普段使うものでもかまいません。
+    運営の人だけが使うアカウントです。自社アプリの全機能を使えて、広告が出ません。
+    初回パスワードを相手に渡し、最初のログインで自分のパスワードに変えてもらいます。
   </p>
-  <form on:submit|preventDefault={create}>
-    <label>メール<input type="email" maxlength="254" bind:value={email} required /></label>
-    <label>表示名<input maxlength="40" bind:value={name} required /></label>
-    <label
-      ><input
-        type="checkbox"
-        bind:checked={staff}
-      />運営用にする（自社アプリの全機能を使える・広告なし）</label
-    >
-    <button disabled={busy || !email.trim() || !name.trim()}>アカウントを作る</button>
-  </form>
+  {#if data.domain}
+    <form on:submit|preventDefault={create}>
+      <label
+        >メールの @ の前<input
+          maxlength="64"
+          autocapitalize="none"
+          autocomplete="off"
+          spellcheck="false"
+          bind:value={mailbox}
+          required
+        /></label
+      >
+      <p>アドレス：{mailbox.trim().toLowerCase() || '…'}@{data.domain}</p>
+      <label>表示名<input maxlength="40" bind:value={name} required /></label>
+      <button disabled={busy || !mailbox.trim() || !name.trim()}>運営用アカウントを作る</button>
+    </form>
+  {:else}<p role="alert">運営のドメインが設定されていないので、作れません。</p>{/if}
   {#if error}<p role="alert">{error}</p>{/if}
   {#if issued}
     <InitialPassword {issued} email={issuedEmail} />

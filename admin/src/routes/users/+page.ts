@@ -6,5 +6,9 @@ import type { PageLoad } from './$types';
 export const load: PageLoad = async ({ parent, url }) => {
   await parent();
   if (!get(session).authenticated) redirect(303, '/admin/login');
-  return { result: await request<Page<AdminUserSummary>>('/admin/v1/users?' + url.searchParams) };
+  const [result, staff] = await Promise.all([
+    request<Page<AdminUserSummary>>('/admin/v1/users?' + url.searchParams),
+    request<{ domain: string }>('/admin/v1/users/staff-domain'),
+  ]);
+  return { result, domain: staff.domain };
 };

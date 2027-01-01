@@ -191,11 +191,10 @@ class NativeAuthFlow(
     fun setInitialPassword(
         value: String,
         confirmation: String,
-        newEmail: String,
     ) {
         if (!AuthPolicy.password(value) || value != confirmation || challenge.isEmpty()) return
         val id = challenge
-        run({ api.initialPassword(id, value, newEmail) }) {
+        run({ api.initialPassword(id, value) }) {
             clear()
             activity.signedIn(it)
         }

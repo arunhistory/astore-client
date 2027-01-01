@@ -150,12 +150,9 @@ export const authHandlers = [
   http.post(
     '/v1/auth/login/initial-password',
     wrap(async (state, { request }) => {
-      const b = (await request.json()) as { new_password: string; new_email?: string };
+      const b = (await request.json()) as { new_password: string };
       if (b.new_password === 'mock-pass-0001') {
         return error(400, 'same_password', '初回パスワードとは別のパスワードにしてください');
-      }
-      if (b.new_email === 'taken@example.test') {
-        return error(400, 'email_taken', '登録済みのメールアドレスです');
       }
       state.logged = true;
       return userJson(state);

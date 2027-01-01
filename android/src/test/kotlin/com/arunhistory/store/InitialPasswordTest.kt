@@ -2,7 +2,6 @@ package com.arunhistory.store
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -14,14 +13,6 @@ class InitialPasswordTest {
         assertEquals(Screen.CODE, AuthPolicy.loginScreen(LoginOutcome.Challenge(NativeChallenge("id", "new_device"))))
         assertTrue(Screen.INITIAL_PASSWORD in NativeAuthFlow.screens)
         assertEquals(Screen.LOGIN, NativeAuthFlow.backTarget(Screen.INITIAL_PASSWORD, CodePurpose.NEW_DEVICE, fromAccount = false))
-    }
-
-    @Test
-    fun emailIsOptional() {
-        assertEquals("", InitialPassword.newEmail(" ", "a@example.test"))
-        assertEquals("", InitialPassword.newEmail("A@example.test", "a@example.test"))
-        assertEquals("b@example.test", InitialPassword.newEmail(" b@example.test ", "a@example.test"))
-        assertNull(InitialPassword.newEmail("b@", "a@example.test"))
     }
 
     @Test

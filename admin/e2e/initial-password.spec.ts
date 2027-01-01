@@ -7,9 +7,10 @@ test('アカウントを作ると初回パスワードが1回だけ出て、発�
   await page.getByRole('button', { name: 'ログイン', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'ダッシュボード' })).toBeVisible();
   await page.getByRole('link', { name: 'アカウント', exact: true }).click();
-  await page.getByLabel('メール', { exact: true }).fill('new@example.test');
+  await page.getByLabel('メールの @ の前').fill('New.One');
+  await expect(page.getByText('アドレス：new.one@store.example')).toBeVisible();
   await page.getByLabel('表示名', { exact: true }).fill('新しい人');
-  await page.getByRole('button', { name: 'アカウントを作る' }).click();
+  await page.getByRole('button', { name: '運営用アカウントを作る' }).click();
   await expect(page.getByText('mock-pass-0001', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'アカウント詳細を開く' }).click();
   await expect(page.getByText(/発行済み/)).toBeVisible();

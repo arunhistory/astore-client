@@ -87,7 +87,6 @@
 {#if initial}
   <InitialPassword
     challenge={initial}
-    {email}
     done={signedIn}
     restart={(message) => {
       initial = '';

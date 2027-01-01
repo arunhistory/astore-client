@@ -16,12 +16,11 @@ test('初回パスワードは自分のパスワードに変えるまでログ�
   await expect(page.getByRole('alert')).toContainText('別のパスワード');
   await next.fill('my-own-password');
   await again.fill('my-own-password');
-  await page.getByLabel(/普段使うメール/).fill('taken@example.test');
-  await submit.click();
-  await expect(page.getByRole('alert')).toContainText('登録済み');
-  await page.getByLabel(/普段使うメール/).fill('self@example.test');
   const sent = page.waitForRequest('**/v1/auth/login/initial-password');
   await submit.click();
-  expect((await sent).postDataJSON().new_email).toBe('self@example.test');
+  expect((await sent).postDataJSON()).toEqual({
+    challenge_id: expect.any(String),
+    new_password: 'my-own-password',
+  });
   await expect(page.getByRole('button', { name: 'ログアウト', exact: true }).first()).toBeVisible();
 });

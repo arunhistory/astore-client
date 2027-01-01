@@ -103,18 +103,20 @@
     {#if issued}<InitialPassword {issued} />{/if}
   </section>
 {/if}
-<section>
-  <h2>運営用アカウント</h2>
-  <p>
-    {user.is_staff
-      ? 'オン：自社アプリの有料機能・広告の制限が外れます。'
-      : 'オフ：ふつうのアカウントです。'}
-  </p>
-  <p>切り替えは、遅くとも7日（外すときは3日）でアプリに届きます。</p>
-  <button disabled={busy} on:click={toggleStaff}
-    >{user.is_staff ? '運営用を外す' : '運営用にする'}</button
-  >
-</section>
+{#if user.own_domain || user.is_staff}
+  <section>
+    <h2>運営用アカウント</h2>
+    <p>
+      {user.is_staff
+        ? 'オン：自社アプリの有料機能・広告の制限が外れます。'
+        : 'オフ：ふつうのアカウントです。'}
+    </p>
+    <p>切り替えは、遅くとも7日（外すときは3日）でアプリに届きます。</p>
+    <button disabled={busy} on:click={toggleStaff}
+      >{user.is_staff ? '運営用を外す' : '運営用にする'}</button
+    >
+  </section>
+{/if}
 <section>
   <h2>登録の状況</h2>
   <p>

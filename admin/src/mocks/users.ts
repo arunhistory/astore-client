@@ -33,6 +33,7 @@ function update(
     options,
   );
 }
+const staffDomain = 'store.example';
 let issues = 0;
 function issue(u: AdminUser) {
   const expires_at = future(7 * 86400000);
@@ -58,23 +59,24 @@ export const userHandlers = [
     '/users',
     async (state, { request }) => {
       const b = (await request.json()) as {
-        email: string;
+        mailbox: string;
         display_name: string;
-        is_staff?: boolean;
       };
-      if (!b.email?.includes('@') || !b.display_name?.trim()) return invalid();
-      if (state.users.some((u) => u.email === b.email))
-        return error(409, 'email_taken', '登録済みのメールアドレスです');
+      if (!/^[a-z0-9._-]+$/.test(b.mailbox ?? '') || !b.display_name?.trim()) return invalid();
+      const email = b.mailbox + '@' + staffDomain;
+      if (state.users.some((u) => u.email === email))
+        return error(409, 'email_taken', 'このアドレスは使われています');
       const row: AdminUser = {
         ...structuredClone(state.users[0]),
         id: crypto.randomUUID(),
-        email: b.email,
+        email,
         display_name: b.display_name,
-        is_staff: b.is_staff === true,
+        is_staff: true,
+        own_domain: true,
         created_at: now(),
       };
       state.users.push(row);
-      audit(state, 'user.created_by_admin', row.id);
+      audit(state, 'user.staff_created', row.id);
       return HttpResponse.json(issue(row), { status: 201 });
     },
     dangerous,
@@ -92,6 +94,7 @@ export const userHandlers = [
     },
     dangerous,
   ),
+  endpoint('get', '/users/staff-domain', () => HttpResponse.json({ domain: staffDomain })),
   endpoint('get', '/users/:id', (state, { params }) => {
     const row = userFor(state, params.id);
     if (row) audit(state, 'user.viewed', row.id);

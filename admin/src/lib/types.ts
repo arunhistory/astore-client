@@ -373,6 +373,8 @@ export interface AdminUser extends AdminUserSummary {
   // 運営が作ったアカウントだけ（本人が登録したものは null）
   // 運営用アカウント（自社アプリの制限と広告を外す）
   is_staff?: boolean;
+  // 運営のドメインのメールか（運営用にできるのはこれだけ）
+  own_domain?: boolean;
   initial_password?: { state: InitialState; expires_at: Time | null } | null;
 }
 export type InitialState = 'not_issued' | 'issued' | 'expired' | 'locked' | 'done';

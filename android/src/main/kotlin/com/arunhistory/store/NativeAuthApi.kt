@@ -283,14 +283,13 @@ class NativeAuthApi(
     fun initialPassword(
         id: String,
         password: String,
-        email: String,
     ): Me {
         require(AuthPolicy.password(password))
         val fields = mapOf("challenge_id" to id, "new_password" to password, "device_key" to vault.deviceKey())
         return save(
             publicCall(
                 "/v1/app/auth/login/initial-password",
-                payload(if (email.isEmpty()) fields else fields + ("new_email" to email)),
+                payload(fields),
             ),
         )
     }
